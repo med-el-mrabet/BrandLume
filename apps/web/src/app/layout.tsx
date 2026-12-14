@@ -24,8 +24,13 @@ export default function RootLayout({
   children,
 }: Readonly<{ children: React.ReactNode }>) {
   return (
-    <html lang="en">
-      <body className={`${geist.variable} ${instrumentSerif.variable} antialiased`}>
+    // suppressHydrationWarning: browser extensions (e.g. Grammarly) inject attributes into
+    // <html>/<body> before hydration. This only silences attribute diffs on these two tags.
+    <html lang="en" suppressHydrationWarning>
+      <body
+        className={`${geist.variable} ${instrumentSerif.variable} antialiased`}
+        suppressHydrationWarning
+      >
         {children}
       </body>
     </html>
