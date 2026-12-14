@@ -1,0 +1,98 @@
+# Banner Studio — LinkedIn banner & profile-kit generator
+
+Design quality comes from hand-built templates + theme tokens. AI only fills personal content
+(words, photo, colours). Never use AI image generation for the banner itself.
+
+## Monorepo (pnpm workspaces)
+
+```
+apps/web             Next.js 15 app (UI, editor later). Hosts the canvas route /render/[style].
+packages/templates   @banner/templates — zod BannerSpec, theme tokens, React banner templates, test specs.
+packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache.
+services/vision      Python FastAPI stub for the photo pipeline (cutout, face crop, colour grade).
+references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
+out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
+```
+
+Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/next.config.ts`); no build step.
+
+## Commands
+
+| Command | What it does |
+|---|---|
+| `pnpm install` | Install everything (Node ≥ 20, pnpm 10). First time: `pnpm exec playwright install chromium`. |
+| `pnpm dev` | Next.js on http://localhost:3000 (gallery at `/`, canvas at `/render/<style>?sample=default`). |
+| `pnpm render:test` | Render every test spec × every style to `out/` (`-- --debug` draws the avatar safe zone). Starts the web app if it isn't running. |
+| `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
+| `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`; `?debug=1`. |
+| `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
+| `pnpm typecheck` / `pnpm lint` | All packages / web app. |
+| `pnpm vision:dev` | FastAPI stub on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`). |
+
+## The spec — one JSON per design (`packages/templates/src/spec.ts`)
+
+Every design renders from a single `BannerSpec`, validated with zod. Import the schema and type
+from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecInput` = authored type).
+
+```jsonc
+{
+  "style": "midnight-glow",               // theme id (packages/templates/src/themes)
+  "layout": "text-right-photo-left",      // default
+  "eyebrow": "Senior Analytics Engineer", // ≤ 60 chars
+  "headline": [                           // ≥ 1 part, AT MOST ONE accent part
+    { "t": "Reliable data." }, { "t": "Clear", "accent": true }, { "t": "dashboards." }
+  ],
+  "subline": "One supporting line",       // optional, ≤ 140
+  "chips": ["SQL", "dbt", "Snowflake"],   // ≤ 4, each ≤ 28 chars; default []
+  "proof": { "type": "avatars", "count": 50, "label": "teams supported", "initials": ["AL"] },
+        // | { "type": "logos", "items": ["Acme", …] }                 (1–4)
+        // | { "type": "stats", "items": [{ "value": "14", "label": "countries" }] }  (1–3)
+  "cta": "Book 30 min",                   // optional, ≤ 24
+  "photo": "https://…/cutout.png"         // optional transparent cutout
+}
+```
+
+When the schema changes, update `test-specs.ts` and this section.
+
+## Rendering & cache
+- Renderer validates the spec, then `hash = sha256(canonicalJson(spec) + templates-source fingerprint + RENDERER_VERSION + scale + debug)`.
+  Key order never matters; editing any file in `packages/templates/src` invalidates the cache automatically.
+  Bump `RENDERER_VERSION` (`packages/renderer/src/hash.ts`) when renderer behaviour changes pixels.
+- Cached PNG: `.cache/renders/<hash>.png` (written atomically). Identical specs never re-render.
+- The page loads `/render/<style>?d=<base64url spec>`; templates set `data-ready="true"` after fonts load and the headline is fitted — the renderer waits for that.
+- Fonts (Geist, Instrument Serif) are loaded by `apps/web/src/app/layout.tsx` via `next/font` and exposed as `--font-geist` / `--font-instrument-serif`. New fonts go there too.
+
+## Adding a style
+1. `packages/templates/src/themes/<id>.ts` implementing `Theme`; register in `themes/index.ts`.
+2. If it needs a new layout, add a template component and route it in `Banner.tsx`.
+3. `pnpm render:test`, look at `out/`, compare with `references/Banners/`, fix, repeat.
+
+## Hard design rules (every template, every style)
+1. **Two-font headline**: heavy, tightly tracked sans + exactly ONE word in an italic serif.
+2. **One accent colour** only: accent word, chip dots, CTA. Nowhere else.
+3. **Lighting, not flat colour**: deep base gradient + soft glow + diagonal light streak + vignette + 2–5% grain.
+4. **Glass pills**: translucent white fill, thin light border, backdrop blur.
+5. **Social proof**: avatar stack + "+N", OR white logos at ~60% opacity, OR a stats row.
+6. **Photo** (when present): cutout, colour-graded to the style, with a rim light.
+7. **Hierarchy**: eyebrow label → headline → one supporting line → chips/proof/CTA.
+8. **LinkedIn crop**: canvas 1584×396; the profile photo covers the bottom-left
+   (`AVATAR_SAFE_ZONE`). Text lives on the right. Check with `--debug`.
+
+Quality rules enforced in code: headline auto-fits (78→34px, max 2 lines, column must fit);
+chips drop to 3 when proof + CTA share the row; free commercial fonts only (Google Fonts / Fontshare).
+
+## Workflow — always use the visual feedback loop
+After any template/theme change: `pnpm render:test`, open the PNGs in `out/`, compare against
+`references/Banners/`, list the differences, fix, repeat. Work on one style at a time.
+Refactors that must not change the look: save `out/` first, then `pnpm compare <saved> out` must report IDENTICAL.
+
+## Product constraints
+- Never scrape LinkedIn. Intake = user form or the user's own LinkedIn profile PDF export.
+- Users download and upload images to LinkedIn themselves (no API for member banners).
+
+## Roadmap
+1. ✅ Midnight Glow template + renderer + monorepo. Next: Ember Noir, Gold Prestige.
+2. Intake form → PNG export.
+3. Photo pipeline in services/vision: background removal (Photoroom/remove.bg → later BiRefNet), MediaPipe face crop, colour grade.
+4. Claude API copywriter (strict JSON: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation.
+5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets, Company mode.

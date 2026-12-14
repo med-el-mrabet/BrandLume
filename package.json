@@ -1,0 +1,17 @@
+{
+  "name": "banner-studio",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@10.34.10",
+  "scripts": {
+    "dev": "pnpm --filter web dev",
+    "build": "pnpm --filter web build",
+    "render:test": "pnpm --filter @banner/renderer render:test",
+    "render": "pnpm --filter @banner/renderer render",
+    "renderer:serve": "pnpm --filter @banner/renderer serve",
+    "compare": "pnpm --filter @banner/renderer compare",
+    "vision:dev": "cd services/vision && .venv/bin/uvicorn app.main:app --reload --port 8100",
+    "typecheck": "pnpm -r typecheck",
+    "lint": "pnpm --filter web lint"
+  }
+}

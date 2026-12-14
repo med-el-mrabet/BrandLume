@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-sans: var(--font-geist);
+  --font-serif: var(--font-instrument-serif);
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: #0b0d12;
+  color: #f4f6fb;
+  font-family: var(--font-geist), system-ui, sans-serif;
+}
+
+/* Render route: canvas only, no page chrome. */
+body:has(.render-root) {
+  background: transparent;
+}

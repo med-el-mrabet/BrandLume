@@ -1,0 +1,28 @@
+{
+  "name": "@banner/renderer",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "banner-render": "./src/cli.ts" },
+  "scripts": {
+    "render": "tsx src/cli.ts",
+    "render:test": "tsx src/render-test.ts",
+    "serve": "tsx src/http.ts",
+    "compare": "tsx src/compare.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@banner/templates": "workspace:*",
+    "playwright": "^1.66.0",
+    "pngjs": "^7.0.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/pngjs": "^6.0.5",
+    "@types/react": "^19",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  }
+}

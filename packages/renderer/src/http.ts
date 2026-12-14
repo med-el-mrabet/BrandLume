@@ -1,0 +1,49 @@
+/**
+ * Minimal render service.  POST /render  body: BannerSpec JSON  → image/png
+ * Headers: X-Spec-Hash, X-Cache: HIT|MISS.   GET /health → ok
+ */
+import { createServer } from "node:http";
+import { readFileSync } from "node:fs";
+import { ZodError } from "zod";
+import { Renderer } from "./renderer";
+
+const PORT = Number(process.env.RENDERER_PORT ?? 4100);
+const MAX_BODY = 256 * 1024;
+const renderer = new Renderer();
+
+const server = createServer(async (req, res) => {
+  if (req.method === "GET" && req.url === "/health") return void res.end("ok");
+  if (req.method !== "POST" || req.url?.split("?")[0] !== "/render") {
+    res.statusCode = 404;
+    return void res.end("not found");
+  }
+  let body = "";
+  for await (const chunk of req) {
+    body += chunk;
+    if (body.length > MAX_BODY) {
+      res.statusCode = 413;
+      return void res.end("spec too large");
+    }
+  }
+  try {
+    const debug = new URL(req.url, "http://x").searchParams.get("debug") === "1";
+    const r = await renderer.render(JSON.parse(body), { debug });
+    res.setHeader("Content-Type", "image/png");
+    res.setHeader("X-Spec-Hash", r.hash);
+    res.setHeader("X-Cache", r.cached ? "HIT" : "MISS");
+    res.end(readFileSync(r.path));
+  } catch (err) {
+    res.statusCode = err instanceof ZodError || err instanceof SyntaxError ? 400 : 500;
+    res.setHeader("Content-Type", "application/json");
+    res.end(JSON.stringify({ error: err instanceof ZodError ? err.issues : String(err) }));
+  }
+});
+
+server.listen(PORT, () => console.log(`renderer listening on http://localhost:${PORT}`));
+const shutdown = async () => {
+  server.close();
+  await renderer.close();
+  process.exit(0);
+};
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);
