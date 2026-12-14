@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "title": "Banner Studio",
+    "description": "Personalised, premium LinkedIn banners and profile kits."
+  },
+  "nav": {
+    "gallery": "Gallery",
+    "preview": "Profile preview",
+    "uiLanguage": "Interface language"
+  },
+  "langs": {
+    "en": "English",
+    "fr": "French",
+    "ar": "Arabic"
+  },
+  "gallery": {
+    "title": "Banner Studio",
+    "intro": "Style presets × QA fixtures. Each frame is the live 1584×396 render route.",
+    "previewLink": "Profile preview (desktop / mobile)",
+    "bannerLanguage": "Banner language",
+    "rtlNote": "Right-to-left: mirrored layout, profile photo on the right (as in an Arabic LinkedIn interface)."
+  },
+  "fixtures": {
+    "default": "Default",
+    "long": "Long",
+    "short": "Short"
+  },
+  "preview": {
+    "title": "Profile preview",
+    "desktop": "Desktop",
+    "mobile": "Mobile",
+    "showZones": "Show safe zones",
+    "style": "Style {style}",
+    "unknownStyle": "{style} (unknown)",
+    "geometry": "generic mockup, geometry from {file}",
+    "zonesNote": "red = hidden by the profile photo or the mobile crop",
+    "viewerUi": "Viewer's interface",
+    "viewerLtr": "Left-to-right",
+    "viewerRtl": "Right-to-left",
+    "mismatch": "This banner is laid out for a {bannerDir} interface; viewers with a {viewerDir} interface see the profile photo on the other side.",
+    "inSentenceLtr": "left-to-right",
+    "inSentenceRtl": "right-to-left",
+    "shuffleLight": "Shuffle light",
+    "canonicalLight": "Back to the style's canonical lighting",
+    "seed": "seed {seed}"
+  },
+  "profile": {
+    "name": "Your Name",
+    "headline": "Your headline",
+    "location": "City, Country",
+    "contactInfo": "Contact info",
+    "connections": "500+ connections",
+    "connect": "Connect",
+    "message": "Message",
+    "more": "More",
+    "fullBanner": "Full banner — red = cropped off or covered on mobile (and the desktop photo)"
+  }
+}

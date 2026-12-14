@@ -14,6 +14,12 @@ body {
   font-family: var(--font-geist), system-ui, sans-serif;
 }
 
+/* Arabic UI: Arabic letters in IBM Plex Sans Arabic, Latin falls through to Geist. */
+html[lang="ar"],
+html[lang="ar"] body {
+  font-family: var(--font-ar-body), var(--font-geist), system-ui, sans-serif;
+}
+
 /* Render route: canvas only, no page chrome. */
 body:has(.render-root) {
   background: transparent;

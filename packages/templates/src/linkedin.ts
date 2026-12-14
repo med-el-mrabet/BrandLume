@@ -1,4 +1,5 @@
 import { BANNER_H, BANNER_W } from "./canvas";
+import type { Dir } from "./i18n";
 
 /**
  * How LinkedIn shows a 1584×396 banner — the single source of truth for the preview mockups
@@ -43,7 +44,10 @@ export const MOBILE_CROP_X = (BANNER_W - MOBILE_VISIBLE_W) / 2;
 const dp = LINKEDIN.desktop.photo;
 const mp = LINKEDIN.mobile.photo;
 
-/** Every area of the banner a viewer cannot see, in banner px (1584×396 space). */
+/**
+ * Every area of the banner a viewer cannot see, in banner px (1584×396 space), for an LTR
+ * profile UI (photo bottom-left). Use `hiddenZones(dir)` for direction-aware code.
+ */
 export const HIDDEN_ZONES: HiddenZone[] = [
   {
     id: "desktop-photo", label: "Desktop profile photo", device: "desktop", shape: "circle",
@@ -66,6 +70,19 @@ export const HIDDEN_ZONES: HiddenZone[] = [
     x: BANNER_W - MOBILE_CROP_X, y: 0, w: MOBILE_CROP_X, h: BANNER_H,
   },
 ];
+
+/**
+ * Hidden zones for a layout direction. An RTL profile UI (Arabic) mirrors the whole page, so
+ * the profile photo sits bottom-RIGHT: every zone is mirrored around the vertical centre line.
+ * The mobile side crops are symmetric and stay put.
+ */
+export function hiddenZones(dir: Dir = "ltr"): HiddenZone[] {
+  if (dir === "ltr") return HIDDEN_ZONES;
+  return HIDDEN_ZONES.map((z) => z.shape === "circle"
+    ? { ...z, cx: BANNER_W - z.cx }
+    : { ...z, x: BANNER_W - z.x - z.w, id: z.id.replace(/-left$/, "-tmp").replace(/-right$/, "-left").replace(/-tmp$/, "-right"),
+        label: z.label.replace("(left)", "(tmp)").replace("(right)", "(left)").replace("(tmp)", "(right)") });
+}
 
 /** Largest axis-aligned rect that's visible everywhere — handy for layout constants. */
 export const SAFE_X_MIN = Math.ceil(MOBILE_CROP_X);

@@ -6,10 +6,11 @@
  */
 import type { Page } from "playwright";
 import { PNG } from "pngjs";
-import { BANNER_H, BANNER_W, HIDDEN_ZONES } from "@banner/templates";
+import { BANNER_H, BANNER_W, hiddenZones, type Dir } from "@banner/templates";
 import type { QaBox } from "./layout";
 
-export const LIGHT_STATS_VERSION = 1;
+/** Bump when the measurement changes (cached layout sidecars are re-measured). 2 = direction-aware zones. */
+export const LIGHT_STATS_VERSION = 2;
 
 /** Text roles whose background is measured. */
 export const LIGHT_TEXT_ROLES = ["headline", "accent", "subline", "eyebrow"] as const;
@@ -53,7 +54,7 @@ function pct(hist: Uint32Array, n: number, q: number): number {
   return 1;
 }
 
-export async function measureLight(page: Page, boxes: QaBox[]): Promise<LightStats> {
+export async function measureLight(page: Page, boxes: QaBox[], dir: Dir = "ltr"): Promise<LightStats> {
   const el = page.locator('[data-ready="true"]');
   const style = await page.addStyleTag({ content: '[data-layer="content"]{visibility:hidden !important}' });
   let buf: Buffer;
@@ -101,7 +102,8 @@ export async function measureLight(page: Page, boxes: QaBox[]): Promise<LightSta
 
   // Inside each profile-photo circle (on-canvas part).
   const zones: ZoneLight[] = [];
-  for (const z of HIDDEN_ZONES) {
+  // Physical pixels: RTL banners have their profile photo bottom-RIGHT.
+  for (const z of hiddenZones(dir)) {
     if (z.shape !== "circle") continue;
     const h = new Uint32Array(BINS);
     let m = 0, s = 0, max = 0;

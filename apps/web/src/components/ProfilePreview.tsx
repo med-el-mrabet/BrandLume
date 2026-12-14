@@ -7,8 +7,9 @@
  * check uses, so what the overlay shows is exactly what the check enforces.
  */
 import type { CSSProperties, ReactNode } from "react";
+import { useTranslations } from "next-intl";
 import {
-  BANNER_H, BANNER_W, HIDDEN_ZONES, LINKEDIN, MOBILE_CROP_X, MOBILE_SCALE, type HiddenZone,
+  BANNER_H, BANNER_W, hiddenZones, LINKEDIN, MOBILE_CROP_X, MOBILE_SCALE, type Dir, type HiddenZone,
 } from "@banner/templates";
 
 export type PreviewMode = "desktop" | "mobile";
@@ -24,7 +25,14 @@ export type ProfilePreviewProps = {
   mode: PreviewMode;
   /** Draw every area LinkedIn hides (profile photos + mobile crop) in red. */
   showSafeZones?: boolean;
+  /**
+   * Direction of the VIEWER's profile interface. RTL (e.g. Arabic UI) mirrors the page: the
+   * profile photo sits on the right. Default "ltr".
+   */
+  viewerDir?: Dir;
 };
+
+type Resolved = ProfilePreviewProps & { name: string; headline: string; location: string; zones: HiddenZone[]; viewerDir: Dir };
 
 const INK = "#1d2226";
 const MUTED = "#5e6670";
@@ -35,8 +43,9 @@ const PRIMARY = "#2f3b4c"; // neutral slate, deliberately not any network's bran
 /** Scales a 1584×396 node to `scale` without affecting its internal layout/fitting. */
 function ScaledBanner({ children, scale, style }: { children: ReactNode; scale: number; style?: CSSProperties }) {
   return (
-    <div style={{ width: BANNER_W * scale, height: BANNER_H * scale, position: "relative", ...style }}>
-      <div style={{ width: BANNER_W, height: BANNER_H, transform: `scale(${scale})`, transformOrigin: "0 0", position: "absolute", inset: 0 }}>
+    // dir="ltr": banner geometry is physical (the banner sets its own dir inside).
+    <div dir="ltr" style={{ width: BANNER_W * scale, height: BANNER_H * scale, position: "relative", ...style }}>
+      <div style={{ width: BANNER_W, height: BANNER_H, transform: `scale(${scale})`, transformOrigin: "0 0", position: "absolute", left: 0, top: 0 }}>
         {children}
       </div>
     </div>
@@ -44,7 +53,7 @@ function ScaledBanner({ children, scale, style }: { children: ReactNode; scale: 
 }
 
 /** Red hidden-zone shapes in banner px; place inside a ScaledBanner. */
-function ZonesOverlay({ zones = HIDDEN_ZONES, labels = true }: { zones?: HiddenZone[]; labels?: boolean }) {
+function ZonesOverlay({ zones, labels = true }: { zones: HiddenZone[]; labels?: boolean }) {
   return (
     <div style={{ position: "absolute", inset: 0, width: BANNER_W, height: BANNER_H, overflow: "hidden", pointerEvents: "none" }}>
       {zones.map((z) => {
@@ -110,31 +119,32 @@ function Button({ children, primary, small }: { children: ReactNode; primary?: b
 
 /* ── Desktop ─────────────────────────────────────────────────── */
 
-function DesktopProfile(p: ProfilePreviewProps & { name: string; headline: string; location: string }) {
+function DesktopProfile(p: Resolved) {
+  const t = useTranslations("profile");
   const d = LINKEDIN.desktop;
   const scale = d.cardWidth / BANNER_W;
   return (
-    <div style={{ background: "#eef0f3", padding: 24, borderRadius: 12, display: "flex", gap: 24, alignItems: "flex-start", width: "fit-content" }}>
+    <div dir={p.viewerDir} style={{ background: "#eef0f3", padding: 24, borderRadius: 12, display: "flex", gap: 24, alignItems: "flex-start", width: "fit-content" }}>
       <div style={{ width: d.cardWidth, display: "flex", flexDirection: "column", gap: 8 }}>
         <section style={{
           position: "relative", background: "#fff", borderRadius: d.cardRadius, overflow: "hidden",
           boxShadow: `0 0 0 1px ${LINE}`,
         }}>
           <ScaledBanner scale={scale}>{p.banner}</ScaledBanner>
-          <div style={{ position: "absolute", left: d.photo.left, top: d.photo.top, zIndex: 1 }}>
+          <div style={{ position: "absolute", insetInlineStart: d.photo.left, top: d.photo.top, zIndex: 1 }}>
             <Avatar src={p.photoSrc} name={p.name} size={d.photo.size} ring={d.photo.ring} />
           </div>
           {/* Above the photo, so the covered area stays visible. */}
           {p.showSafeZones && (
-            <ScaledBanner scale={scale} style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}><ZonesOverlay /></ScaledBanner>
+            <ScaledBanner scale={scale} style={{ position: "absolute", left: 0, top: 0, zIndex: 2 }}><ZonesOverlay zones={p.zones} /></ScaledBanner>
           )}
           <div style={{ padding: "0 24px 20px", marginTop: d.photo.top + d.photo.size - BANNER_H * scale + 12, color: INK }}>
             <div style={{ fontSize: 24, fontWeight: 600, lineHeight: 1.25 }}>{p.name}</div>
             <div style={{ fontSize: 16, lineHeight: 1.4, marginTop: 2 }}>{p.headline}</div>
-            <div style={{ fontSize: 14, color: MUTED, marginTop: 6 }}>{p.location} · <span style={{ color: PRIMARY, fontWeight: 600 }}>Contact info</span></div>
-            <div style={{ fontSize: 14, color: PRIMARY, fontWeight: 600, marginTop: 6 }}>500+ connections</div>
+            <div style={{ fontSize: 14, color: MUTED, marginTop: 6 }}>{p.location} · <span style={{ color: PRIMARY, fontWeight: 600 }}>{t("contactInfo")}</span></div>
+            <div style={{ fontSize: 14, color: PRIMARY, fontWeight: 600, marginTop: 6 }}>{t("connections")}</div>
             <div style={{ display: "flex", gap: 8, marginTop: 14 }}>
-              <Button primary>Connect</Button><Button>Message</Button><Button>More</Button>
+              <Button primary>{t("connect")}</Button><Button>{t("message")}</Button><Button>{t("more")}</Button>
             </div>
           </div>
         </section>
@@ -166,11 +176,12 @@ const STATUS_H = 50;
 /** Status bar + app bar: where the banner starts on the phone screen. */
 const APP_BAR_H = STATUS_H + 48;
 
-function MobileProfile(p: ProfilePreviewProps & { name: string; headline: string; location: string }) {
+function MobileProfile(p: Resolved) {
+  const t = useTranslations("profile");
   const m = LINKEDIN.mobile;
   const scale = 1 / MOBILE_SCALE; // banner px → phone px
   return (
-    <div style={{ display: "flex", gap: 40, alignItems: "flex-start", flexWrap: "wrap" }}>
+    <div dir={p.viewerDir} style={{ display: "flex", gap: 40, alignItems: "flex-start", flexWrap: "wrap" }}>
       <div style={{
         width: m.screenWidth + 24, padding: 12, borderRadius: 52, background: "#14171b",
         boxShadow: "0 30px 60px -20px rgba(0,0,0,.5)",
@@ -181,7 +192,7 @@ function MobileProfile(p: ProfilePreviewProps & { name: string; headline: string
             <span>9:41</span><span style={{ width: 120, height: 30, borderRadius: 20, background: "#14171b" }} /><span>●●●</span>
           </div>
           <div style={{ height: APP_BAR_H - STATUS_H, display: "flex", alignItems: "center", gap: 12, padding: "0 16px", borderBottom: `1px solid ${LINE}` }}>
-            <span style={{ fontSize: 20 }}>←</span><Bar w="100%" h={32} style={{ borderRadius: 6 }} />
+            <span style={{ fontSize: 20 }}>{p.viewerDir === "rtl" ? "→" : "←"}</span><Bar w="100%" h={32} style={{ borderRadius: 6 }} />
           </div>
           {/* banner: full-bleed, centred, sides cropped */}
           <div style={{ position: "relative", width: m.screenWidth, height: m.bannerHeight, overflow: "hidden" }}>
@@ -189,13 +200,13 @@ function MobileProfile(p: ProfilePreviewProps & { name: string; headline: string
               {p.banner}
             </ScaledBanner>
           </div>
-          <div style={{ position: "absolute", left: m.photo.left, top: APP_BAR_H + m.photo.top, zIndex: 1 }}>
+          <div style={{ position: "absolute", insetInlineStart: m.photo.left, top: APP_BAR_H + m.photo.top, zIndex: 1 }}>
             <Avatar src={p.photoSrc} name={p.name} size={m.photo.size} ring={m.photo.ring} />
           </div>
           {p.showSafeZones && (
             <div style={{ position: "absolute", left: 0, top: APP_BAR_H, width: m.screenWidth, height: m.bannerHeight, overflow: "hidden", zIndex: 2 }}>
               <ScaledBanner scale={scale} style={{ position: "absolute", left: -MOBILE_CROP_X * scale, top: 0 }}>
-                <ZonesOverlay labels={false} />
+                <ZonesOverlay zones={p.zones} labels={false} />
               </ScaledBanner>
             </div>
           )}
@@ -203,9 +214,9 @@ function MobileProfile(p: ProfilePreviewProps & { name: string; headline: string
             <div style={{ fontSize: 22, fontWeight: 600 }}>{p.name}</div>
             <div style={{ fontSize: 15, lineHeight: 1.4, marginTop: 2 }}>{p.headline}</div>
             <div style={{ fontSize: 13, color: MUTED, marginTop: 6 }}>{p.location}</div>
-            <div style={{ fontSize: 13, color: PRIMARY, fontWeight: 600, marginTop: 4 }}>500+ connections</div>
+            <div style={{ fontSize: 13, color: PRIMARY, fontWeight: 600, marginTop: 4 }}>{t("connections")}</div>
             <div style={{ display: "flex", gap: 8, marginTop: 12 }}>
-              <Button primary small>Connect</Button><Button small>Message</Button>
+              <Button primary small>{t("connect")}</Button><Button small>{t("message")}</Button>
             </div>
           </div>
           <div style={{ height: 8, background: "#eef0f3", marginTop: 20 }} />
@@ -217,11 +228,11 @@ function MobileProfile(p: ProfilePreviewProps & { name: string; headline: string
       {p.showSafeZones && (
         <figure style={{ margin: 0, width: 520 }}>
           <figcaption style={{ fontSize: 13, color: "#c4cad3", marginBottom: 8 }}>
-            Full banner — red = cropped off or covered on mobile (and the desktop photo)
+            {t("fullBanner")}
           </figcaption>
           <ScaledBanner scale={520 / BANNER_W} style={{ borderRadius: 6, overflow: "hidden" }}>
             {p.banner}
-            <ZonesOverlay />
+            <ZonesOverlay zones={p.zones} />
           </ScaledBanner>
         </figure>
       )}
@@ -230,11 +241,15 @@ function MobileProfile(p: ProfilePreviewProps & { name: string; headline: string
 }
 
 export function ProfilePreview(props: ProfilePreviewProps) {
-  const p = {
+  const t = useTranslations("profile");
+  const viewerDir = props.viewerDir ?? "ltr";
+  const p: Resolved = {
     ...props,
-    name: props.name ?? "Your Name",
-    headline: props.headline ?? "Your headline",
-    location: props.location ?? "City, Country",
+    viewerDir,
+    zones: hiddenZones(viewerDir),
+    name: props.name ?? t("name"),
+    headline: props.headline ?? t("headline"),
+    location: props.location ?? t("location"),
   };
   return p.mode === "desktop" ? <DesktopProfile {...p} /> : <MobileProfile {...p} />;
 }

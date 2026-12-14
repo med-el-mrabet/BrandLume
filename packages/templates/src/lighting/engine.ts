@@ -113,6 +113,9 @@ export function streakXAt(s: Pick<Streak, "x" | "angle">, y: number): number {
   return (s.x / 100) * BANNER_W - (y - BANNER_H / 2) * Math.tan((s.angle * Math.PI) / 180);
 }
 
+// Logical (LTR) frame on purpose: templates mirror the rendered light as one layer for RTL, so
+// "photo at the start, text at the end" holds for both directions. Physical, direction-aware
+// zones are measured by packages/renderer/src/light.ts.
 const photoZones = HIDDEN_ZONES.filter((z) => z.shape === "circle");
 
 /** Reasons a lighting pick is rejected (empty = OK). */

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { LANGS, langDir, type Dir } from "./i18n";
 
 /**
  * BannerSpec — the ONE JSON document every design renders from.
@@ -43,6 +44,11 @@ export const ProcessedPhoto = z.object({
   files: z.object({
     cutout: z.url(),
     relit: z.url(),
+    /**
+     * Optional cutout relit from the OPPOSITE side, for RTL banners (photo on the right, light
+     * from the left). Without it the template mirrors `relit` horizontally.
+     */
+    relit_rtl: z.url().optional(),
     profile_800: z.url().optional(),
     profile_400: z.url().optional(),
   }),
@@ -81,8 +87,18 @@ export const Brand = z.object({
 /** Either a plain image URL (treated as an already-aligned cutout) or a processed photo. */
 export const Photo = z.union([z.url(), ProcessedPhoto]);
 
+export const LangSchema = z.enum(LANGS);
+export const Direction = z.enum(["ltr", "rtl"]);
+
 export const BannerSpec = z.object({
   style: z.string().min(1),
+  /** Language of every text field. "ar" → right-to-left, mirrored layout, Arabic typography. */
+  lang: LangSchema.default("en"),
+  /**
+   * Layout direction override. Default = the language's direction. "ltr" on an Arabic spec keeps
+   * the photo on the left for viewers whose LinkedIn UI is LTR (text stays Arabic, right-aligned).
+   */
+  dir: Direction.optional(),
   layout: Layout.default("text-right-photo-left"),
   eyebrow: z.string().max(60),
   headline: z
@@ -118,3 +134,6 @@ export type Photo = z.infer<typeof Photo>;
 export type Brand = z.output<typeof Brand>;
 export type BrandInput = z.input<typeof Brand>;
 export type RequiredElement = z.infer<typeof RequiredElement>;
+
+/** Layout direction of a parsed spec (explicit override, else the language's direction). */
+export const specDir = (spec: Pick<BannerSpec, "lang" | "dir">): Dir => spec.dir ?? langDir(spec.lang);
