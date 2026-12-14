@@ -1,6 +1,7 @@
 export * from "./spec";
 export * from "./canvas";
 export * from "./linkedin";
+export * from "./tokens";
 export { Banner } from "./Banner";
 export { BannerMidnightGlow } from "./BannerMidnightGlow";
 export { themes, getTheme } from "./themes";

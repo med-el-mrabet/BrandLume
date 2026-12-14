@@ -13,6 +13,7 @@ export const midnightGlow: Theme = {
     glow2: "#1631b8",
     accent: "#5b8cff",
     accentLight: "#c3d6ff",
+    streak: "#c3d6ff",
     onAccent: "#050b1f",
     text: "#f3f6ff",
     textMuted: "rgba(226, 234, 255, 0.72)",

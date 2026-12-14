@@ -12,6 +12,9 @@
     "compare": "pnpm --filter @banner/renderer compare",
     "vision:dev": "cd services/vision && .venv/bin/uvicorn app.main:app --reload --port 8100",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm --filter web lint"
+    "lint": "pnpm --filter web lint",
+    "themes:test": "pnpm --filter @banner/theme-generator test",
+    "themes:preview": "pnpm --filter @banner/theme-generator preview",
+    "theme": "pnpm --filter @banner/theme-generator extract"
   }
 }

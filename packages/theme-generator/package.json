@@ -1,0 +1,30 @@
+{
+  "name": "@banner/theme-generator",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "Brand colours (logo or website) → theme tokens for any style preset, WCAG AA enforced.",
+  "exports": {
+    ".": "./src/index.ts",
+    "./node": "./src/node.ts"
+  },
+  "bin": { "banner-theme": "./src/cli.ts" },
+  "scripts": {
+    "test": "tsx scripts/test.ts",
+    "preview": "tsx scripts/preview.ts",
+    "extract": "tsx src/cli.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@banner/templates": "workspace:*",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@banner/renderer": "workspace:*",
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "playwright": "^1.66.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  }
+}

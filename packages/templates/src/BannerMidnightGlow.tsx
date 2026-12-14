@@ -54,6 +54,7 @@ const qa = (role: string, kind: "text" | "box") => ({ "data-qa": role, "data-qa-
 
 export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const { colors: c, fonts: f, effects: fx, glass } = theme;
+  const fromTop = fx.lightFrom === "top";
   const columnRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const [fontSize, setFontSize] = useState(HEADLINE_MAX);
@@ -127,26 +128,26 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       <div style={{
         position: "absolute", left: `${fx.band.x}%`, top: "50%", width: fx.band.width, height: 1200,
         transform: `translate(-50%, -50%) rotate(${fx.band.angle}deg)`,
-        background: `linear-gradient(90deg, transparent 0%, ${c.glow} 38%, ${c.accentLight} 50%, ${c.glow} 62%, transparent 100%)`,
+        background: `linear-gradient(90deg, transparent 0%, ${c.glow} 38%, ${c.streak} 50%, ${c.glow} 62%, transparent 100%)`,
         filter: "blur(48px)", opacity: fx.band.opacity, mixBlendMode: "screen",
       }} />
       {/* Diagonal beam: very wide bloom, soft body, thin hot core. Tapers toward the top. */}
       <Beam x={fx.beam.x} angle={fx.beam.angle} width={fx.beam.width * 4} blur={70}
-        color={c.glow} opacity={fx.beam.opacity * 0.7} />
+        color={c.glow} opacity={fx.beam.opacity * 0.7} fromTop={fromTop} />
       <Beam x={fx.beam.x} angle={fx.beam.angle} width={fx.beam.width * 1.2} blur={34}
-        color={c.accent} opacity={fx.beam.opacity * 0.8} />
+        color={c.accent} opacity={fx.beam.opacity * 0.8} fromTop={fromTop} />
       <Beam x={fx.beam.x + 0.3} angle={fx.beam.angle} width={14} blur={6}
-        color={c.accentLight} opacity={fx.beam.opacity * 0.7} />
+        color={c.streak} opacity={fx.beam.opacity * 0.7} fromTop={fromTop} />
       <Beam x={fx.beam.x + 0.3} angle={fx.beam.angle} width={3} blur={1}
-        color="#ffffff" opacity={fx.beam.opacity * 0.85} />
+        color="#ffffff" opacity={fx.beam.opacity * 0.85} fromTop={fromTop} />
       {/* Faint secondary streak for depth. */}
       <Beam x={fx.beam.x + 7} angle={fx.beam.angle - 3} width={40} blur={16}
-        color={c.accent} opacity={fx.beam.opacity * 0.35} />
-      {/* Source hotspot where the beam meets the bottom edge. */}
+        color={c.accent} opacity={fx.beam.opacity * 0.35} fromTop={fromTop} />
+      {/* Source hotspot where the beam meets the edge the light comes from. */}
       <div style={{
-        position: "absolute", left: `${fx.beam.x + 2}%`, bottom: -150, width: 560, height: 260,
-        transform: "translateX(-50%)",
-        background: `radial-gradient(ellipse at center, ${c.accentLight}66 0%, ${c.glow}40 30%, transparent 68%)`,
+        position: "absolute", left: `${fx.beam.x + (fromTop ? -2 : 2)}%`, [fromTop ? "top" : "bottom"]: -150,
+        width: 560, height: 260, transform: "translateX(-50%)",
+        background: `radial-gradient(ellipse at center, ${c.streak}66 0%, ${c.glow}40 30%, transparent 68%)`,
         filter: "blur(24px)", mixBlendMode: "screen",
       }} />
       {/* Soft ambient light behind the text so the right side isn't flat. */}
@@ -261,16 +262,16 @@ function Glow({ color, x, y, size, opacity }: { color: string; x: number; y: num
   );
 }
 
-function Beam({ x, angle, width, blur, color, opacity }: {
-  x: number; angle: number; width: number; blur: number; color: string; opacity: number;
+function Beam({ x, angle, width, blur, color, opacity, fromTop }: {
+  x: number; angle: number; width: number; blur: number; color: string; opacity: number; fromTop?: boolean;
 }) {
   return (
     <div style={{
       position: "absolute", left: `${x}%`, top: "50%", width, height: 1400,
       transform: `translate(-50%, -50%) rotate(${angle}deg)`,
       background: `linear-gradient(90deg, transparent 0%, ${color}55 30%, ${color} 50%, ${color}55 70%, transparent 100%)`,
-      // Fades in from the top, strongest at the bottom edge (light source below frame).
-      maskImage: "linear-gradient(180deg, transparent 22%, rgba(0,0,0,.35) 42%, black 62%, black 100%)",
+      // Strongest at the edge the light comes from (default: source below frame), fading away from it.
+      maskImage: `linear-gradient(${fromTop ? 0 : 180}deg, transparent 22%, rgba(0,0,0,.35) 42%, black 62%, black 100%)`,
       filter: `blur(${blur}px)`, opacity, mixBlendMode: "screen",
     }} />
   );

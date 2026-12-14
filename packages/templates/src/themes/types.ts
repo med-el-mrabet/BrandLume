@@ -20,6 +20,8 @@ export type Theme = {
     accent: string;
     /** Lighter end of the accent, used in the accent-word gradient. */
     accentLight: string;
+    /** Hot core of the light band / diagonal streak (the brightest light in the scene). */
+    streak: string;
     /** Text on accent backgrounds (CTA). */
     onAccent: string;
     text: string;
@@ -53,6 +55,8 @@ export type Theme = {
     grain: number;
     /** Faint dot-grid overlay opacity, 0 to disable. */
     grid: number;
+    /** Edge the diagonal light enters from. Default "bottom". */
+    lightFrom?: "bottom" | "top";
   };
 
   glass: {

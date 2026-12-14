@@ -13,6 +13,9 @@ importers:
       '@banner/templates':
         specifier: workspace:*
         version: link:../../packages/templates
+      '@banner/theme-generator':
+        specifier: workspace:*
+        version: link:../../packages/theme-generator
       next:
         specifier: 15.5.29
         version: 15.5.29(@types/node@20.19.43)(react-dom@19.1.0(react@19.1.0))(react@19.1.0)
@@ -94,6 +97,34 @@ importers:
       react:
         specifier: 19.1.0
         version: 19.1.0
+      typescript:
+        specifier: ^5
+        version: 5.9.3
+
+  packages/theme-generator:
+    dependencies:
+      '@banner/templates':
+        specifier: workspace:*
+        version: link:../templates
+      sharp:
+        specifier: ^0.35.6
+        version: 0.35.6(@types/node@20.19.43)
+    devDependencies:
+      '@banner/renderer':
+        specifier: workspace:*
+        version: link:../renderer
+      '@types/node':
+        specifier: ^20
+        version: 20.19.43
+      '@types/react':
+        specifier: ^19
+        version: 19.3.4
+      playwright:
+        specifier: ^1.66.0
+        version: 1.66.0
+      tsx:
+        specifier: ^4.23.16
+        version: 4.23.16
       typescript:
         specifier: ^5
         version: 5.9.3
@@ -2242,8 +2273,7 @@ snapshots:
 
   '@humanwhocodes/retry@0.4.3': {}
 
-  '@img/colour@1.1.0':
-    optional: true
+  '@img/colour@1.1.0': {}
 
   '@img/sharp-darwin-arm64@0.35.6':
     optionalDependencies:
@@ -3926,7 +3956,6 @@ snapshots:
       '@img/sharp-win32-ia32': 0.35.6
       '@img/sharp-win32-x64': 0.35.6
       '@types/node': 20.19.43
-    optional: true
 
   shebang-command@2.0.0:
     dependencies:

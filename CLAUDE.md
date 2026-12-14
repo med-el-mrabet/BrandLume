@@ -9,6 +9,7 @@ Design quality comes from hand-built templates + theme tokens. AI only fills per
 apps/web             Next.js 15 app (UI, editor later). Hosts the canvas route /render/[style].
 packages/templates   @banner/templates — zod BannerSpec, theme tokens, React banner templates, test specs.
 packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache.
+packages/theme-generator  @banner/theme-generator — brand colours (logo / website) → spec.palette tokens per style.
 services/vision      Python FastAPI photo pipeline: POST /process-photo (see services/vision/README.md).
 references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
 out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
@@ -26,6 +27,9 @@ Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/ne
 | `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
+| `pnpm theme <logo.png\|https://site> [--style gold-prestige] [--json]` | Brand colours → `palette` tokens + AA report. |
+| `pnpm themes:test` | Theme-generator checks (AA, hue kept, edge cases, logo + website extraction, SSRF guard). |
+| `pnpm themes:preview` | Sample brands × Midnight Glow / Gold Prestige → `out/themes/*.png` + `_overview.png` (page: `/themes`). Look at them! |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |
 | `pnpm vision:dev` | Vision service on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cp .env.example .env`, add `REPLICATE_API_TOKEN`). `VISION_BACKEND=local` = free, lower-quality stand-ins. |
 | `services/vision/.venv/bin/python -I services/vision/tests/run_photo_tests.py` | Process the test photos → before/after sheets in `out/photo-tests/` (look at them!). |
@@ -49,7 +53,9 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
         // | { "type": "logos", "items": ["Acme", …] }                 (1–4)
         // | { "type": "stats", "items": [{ "value": "14", "label": "countries" }] }  (1–3)
   "cta": "Book 30 min",                   // optional, ≤ 24
-  "photo": { …POST /process-photo response… } // or a plain cutout URL; see Photo rules
+  "photo": { …POST /process-photo response… }, // or a plain cutout URL; see Photo rules
+  "palette": { "bgDeep": "#…", "accent": "#…", … } // optional brand colours from @banner/theme-generator;
+                                         // replaces the style's colours only (see Brand colours)
 }
 ```
 
@@ -121,6 +127,36 @@ After any template/theme change: `pnpm render:test`, open the PNGs in `out/`, co
 A failing safe-zone verdict is a bug, never something to waive. Check `/preview` (desktop + mobile, zones on) too.
 Refactors that must not change the look: save `out/` first, then `pnpm compare <saved> out` must report IDENTICAL.
 
+## Brand colours (`packages/theme-generator`)
+Any company gets its own colours while keeping the chosen style's lighting. Pipeline:
+`paletteFromImage(logo)` / `paletteFromUrl(site)` (node entry `@banner/theme-generator/node`) → `analyzePalette` →
+`generateTheme(preset, swatches)` → `tokens` go in `spec.palette`; `applyTokens()` maps them onto the theme in `Banner.tsx`.
+- **Tokens** (`packages/templates/src/tokens.ts`): `bgDeep bgMid glow glow2 streak accent accentLight onAccent
+  textPrimary textMuted textSubtle chipBg chipBorder`. Colour tokens are `#rrggbb` (templates append alpha), text/chip
+  tokens hex or `rgba()` — nothing else is accepted into a style attribute. A new theme colour = a new token here.
+- **Sources** (URL): `theme-color` / `msapplication-TileColor` / mask-icon (weight 3) → logo: inline `<svg>` or `<img>`
+  with "logo", else apple-touch-icon/icon (weight 3, by pixel share) → CSS colours, `--brand/--primary/--accent…`
+  custom properties ×8 (weight 2). Fetches block private/loopback/metadata IPs on every redirect hop, 8 s timeout, size caps.
+- **Primary** = chromatic swatch (OKLCH C ≥ 0.045, not near-black/white, ≥ 1.5 % share) maximising
+  `share^0.6 × chroma`: a small saturated mark beats a big pale tint. Quantisation is deterministic (cache keys!).
+- **Structure, not colours, comes from the preset**: every structural token keeps the preset's OKLCH lightness,
+  its chroma scaled by brand colourfulness (`C_brand / 0.13`, clamped 0.4–1, never above the preset), and its hue
+  offset from the preset accent (±30°). Only the hue becomes the brand's. Bases keep the preset's *relative* chroma
+  (share of what the hue can hold at that lightness). Light sources may get up to +0.18 L if the hue can't hold its
+  chroma (dark yellow = olive → brighter gold instead). Accent leans 40 % toward the brand's own lightness.
+- **Hue comfort**: saturated darks only look rich for blue/violet/cyan. Base chroma ×0.6 orange & green, ×0.55 yellow,
+  ×0.85 red, ×0.8 magenta; light-source chroma ≤ 0.2 (≤ 0.16 green/yellow) outside blue/violet.
+- **Contrast = WCAG AA, lightness only, hue never changes**: text (primary/muted/subtle) 4.5:1 against the worst-case
+  backdrop (bgMid lit 40 % by glow) and against a chip; accent word 3:1 (large text); accentLight 4.5:1 ("+50");
+  CTA label onAccent 4.5:1 on accent and accentLight (if the label can't get dark enough the pill gets lighter).
+  `generateTheme().checks` reports every ratio; `notes` lists every rule that fired.
+- **Edge cases**: no chromatic swatch (black/white/grey logo) → neutral variant of the preset (graphite + platinum
+  accent for Midnight, warm black + champagne for Gold). Neon (C > 0.24, or L > 0.8 & C > 0.17) → chroma ×0.8 on top
+  of the preset cap. Red/green primaries → accent needs 4.5:1 (lightness is all a colour-blind viewer gets), text
+  tint ≤ 0.006 chroma (no "error red" body text), and red is never paired with green as a secondary.
+- QA brands are invented (`samples.ts`), never real company logos. After changing the generator or a preset:
+  `pnpm themes:test`, `pnpm themes:preview`, look at `out/themes/` — every banner must still look premium.
+
 ## Photo rules (services/vision + template placement)
 - **Cutout canvas** 1024×1280 (4:5), transparent. Eyes **level**, eye line at **38 %** height,
   head top (incl. hair) at **12 %**, eye midpoint centred. Very tall hair is capped at
@@ -146,7 +182,8 @@ Refactors that must not change the look: save `out/` first, then `pnpm compare <
 - Users download and upload images to LinkedIn themselves (no API for member banners).
 
 ## Roadmap
-1. ✅ Midnight Glow template + renderer + monorepo. Next: Ember Noir, Gold Prestige.
+1. ✅ Midnight Glow template + renderer + monorepo. ✅ Gold Prestige (shares the layout; light from the top). Next: Ember Noir.
+   ✅ Brand theme generator (logo/URL → palette tokens for any style).
 2. Intake form → PNG export.
 3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
 4. Claude API copywriter (strict JSON: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation.
