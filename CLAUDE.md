@@ -9,7 +9,7 @@ Design quality comes from hand-built templates + theme tokens. AI only fills per
 apps/web             Next.js 15 app (UI, editor later). Hosts the canvas route /render/[style].
 packages/templates   @banner/templates — zod BannerSpec, theme tokens, React banner templates, test specs.
 packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache.
-services/vision      Python FastAPI stub for the photo pipeline (cutout, face crop, colour grade).
+services/vision      Python FastAPI photo pipeline: POST /process-photo (see services/vision/README.md).
 references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
 out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
 ```
@@ -27,7 +27,8 @@ Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/ne
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |
-| `pnpm vision:dev` | FastAPI stub on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt`). |
+| `pnpm vision:dev` | Vision service on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cp .env.example .env`, add `REPLICATE_API_TOKEN`). `VISION_BACKEND=local` = free, lower-quality stand-ins. |
+| `services/vision/.venv/bin/python -I services/vision/tests/run_photo_tests.py` | Process the test photos → before/after sheets in `out/photo-tests/` (look at them!). |
 
 ## The spec — one JSON per design (`packages/templates/src/spec.ts`)
 
@@ -48,7 +49,7 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
         // | { "type": "logos", "items": ["Acme", …] }                 (1–4)
         // | { "type": "stats", "items": [{ "value": "14", "label": "countries" }] }  (1–3)
   "cta": "Book 30 min",                   // optional, ≤ 24
-  "photo": "https://…/cutout.png"         // optional transparent cutout
+  "photo": { …POST /process-photo response… } // or a plain cutout URL; see Photo rules
 }
 ```
 
@@ -96,6 +97,26 @@ After any template/theme change: `pnpm render:test`, open the PNGs in `out/`, co
 `references/Banners/`, list the differences, fix, repeat. Work on one style at a time.
 Refactors that must not change the look: save `out/` first, then `pnpm compare <saved> out` must report IDENTICAL.
 
+## Photo rules (services/vision + template placement)
+- **Cutout canvas** 1024×1280 (4:5), transparent. Eyes **level**, eye line at **38 %** height,
+  head top (incl. hair) at **12 %**, eye midpoint centred. Very tall hair is capped at
+  0.45× face height above the forehead so the face never gets tiny.
+- **Small faces** (< 400 px) → Real-ESRGAN, then CodeFormer at fidelity 0.7 (likeness over smoothness).
+- **Edges**: BiRefNet matting + our own decontamination (no background-coloured halos), stray blobs
+  removed. Wherever the subject would end in a hard line (photo frame, canvas sides/top) it fades.
+  The canvas bottom never fades — bodies continue off the banner.
+- **Relight never changes the face**: only IC-Light's low-frequency light is transferred onto the
+  original pixels, then a rim light on the side facing the light.
+- **Light per style** (`services/vision/app/styles.py`, keep in sync with theme colours):
+  Midnight Glow = cool blue (#8fb0ff rim) from the right · Ember Noir = warm orange (#ffa25a) from
+  the right · Gold Prestige = golden (#f3d08a) from the top.
+- **Banner placement** (template): head top at y=40, eyes at y=150, eyes at x=606 → identical head
+  size for everyone; text column moves to x=800 when a photo is present.
+- **Profile photo** 800 & 400 px on the style gradient: eyes 44 %, head top 16 %, centred for
+  LinkedIn's circle; tight crops zoom in up to 1.35× so the cut leaves the circle.
+- Warnings returned to the user: `tight_crop`, `strong_tilt` (>15°), `low_resolution` (face < 200 px).
+- Test photos are third-party (Pexels) and never committed; outputs in `.data/` are gitignored.
+
 ## Product constraints
 - Never scrape LinkedIn. Intake = user form or the user's own LinkedIn profile PDF export.
 - Users download and upload images to LinkedIn themselves (no API for member banners).
@@ -103,6 +124,6 @@ Refactors that must not change the look: save `out/` first, then `pnpm compare <
 ## Roadmap
 1. ✅ Midnight Glow template + renderer + monorepo. Next: Ember Noir, Gold Prestige.
 2. Intake form → PNG export.
-3. Photo pipeline in services/vision: background removal (Photoroom/remove.bg → later BiRefNet), MediaPipe face crop, colour grade.
+3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
 4. Claude API copywriter (strict JSON: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation.
 5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets, Company mode.

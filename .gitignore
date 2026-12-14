@@ -17,3 +17,9 @@ __pycache__/
 
 # third-party reference artwork: local inspiration only, never published
 references/Banners/
+
+# vision service
+services/vision/test_photos/*
+!services/vision/test_photos/SOURCES.md
+services/vision/.data/
+services/vision/.assets/

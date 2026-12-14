@@ -29,6 +29,32 @@ export const Proof = z.discriminatedUnion("type", [
 
 export const Layout = z.enum(["text-right-photo-left"]);
 
+/**
+ * Output of the vision service's POST /process-photo (only the fields templates need;
+ * extra fields are stripped). The cutout canvas follows the photo rules: eyes at canvas.eyesY,
+ * head top at canvas.headTopY, eyes centred at canvas.eyesX.
+ */
+export const ProcessedPhoto = z.object({
+  id: z.string(),
+  files: z.object({
+    cutout: z.url(),
+    relit: z.url(),
+    profile_800: z.url().optional(),
+    profile_400: z.url().optional(),
+  }),
+  canvas: z.object({
+    width: z.number().positive(),
+    height: z.number().positive(),
+    eyesY: z.number().min(0).max(1),
+    headTopY: z.number().min(0).max(1),
+    eyesX: z.number().min(0).max(1).default(0.5),
+    bottomCut: z.number().min(0).max(1).nullable().optional(),
+  }),
+});
+
+/** Either a plain image URL (treated as an already-aligned cutout) or a processed photo. */
+export const Photo = z.union([z.url(), ProcessedPhoto]);
+
 export const BannerSpec = z.object({
   style: z.string().min(1),
   layout: Layout.default("text-right-photo-left"),
@@ -43,8 +69,8 @@ export const BannerSpec = z.object({
   chips: z.array(z.string().max(28)).max(4).default([]),
   proof: Proof.optional(),
   cta: z.string().max(24).optional(),
-  /** URL of a background-removed cutout (transparent PNG). */
-  photo: z.string().optional(),
+  /** Processed cutout from services/vision (preferred) or a cutout URL. */
+  photo: Photo.optional(),
 });
 
 /** Parsed spec (defaults applied). */
@@ -54,3 +80,5 @@ export type BannerSpecInput = z.input<typeof BannerSpec>;
 export type HeadlinePart = z.infer<typeof HeadlinePart>;
 export type Proof = z.infer<typeof Proof>;
 export type Layout = z.infer<typeof Layout>;
+export type ProcessedPhoto = z.infer<typeof ProcessedPhoto>;
+export type Photo = z.infer<typeof Photo>;

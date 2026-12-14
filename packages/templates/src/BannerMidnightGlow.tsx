@@ -3,7 +3,7 @@
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Theme } from "./themes/types";
 import { AVATAR_SAFE_ZONE, BANNER_H, BANNER_W } from "./canvas";
-import type { BannerSpec, Proof } from "./spec";
+import type { BannerSpec, Photo, Proof } from "./spec";
 import { grainDataUri } from "./effects";
 
 type Props = { data: BannerSpec; theme: Theme; debug?: boolean };
@@ -15,6 +15,28 @@ const HEADLINE_MAX_LINES = 2;
 
 /** Text column geometry (right side, clear of the avatar zone). */
 const COL_LEFT = 640;
+/** With a photo the person stands between the avatar zone and the text. */
+const COL_LEFT_WITH_PHOTO = 800;
+
+/**
+ * Photo placement rule (CLAUDE.md "Photo rules"): place the cutout by its eye line so every
+ * person gets the same head size and position, whatever their original photo was.
+ */
+const PHOTO_HEAD_TOP = 40; // banner px
+const PHOTO_EYES = 150; // banner px
+const PHOTO_EYES_X = 606; // banner px
+
+type PhotoLayout = { src: string; left: number; top: number; width: number; height: number };
+
+function photoLayout(photo: Photo): PhotoLayout {
+  const g = typeof photo === "string"
+    ? { width: 1024, height: 1280, eyesY: 0.38, headTopY: 0.12, eyesX: 0.5 }
+    : photo.canvas;
+  const src = typeof photo === "string" ? photo : photo.files.relit;
+  const height = (PHOTO_EYES - PHOTO_HEAD_TOP) / (g.eyesY - g.headTopY);
+  const width = height * (g.width / g.height);
+  return { src, height, width, top: PHOTO_EYES - g.eyesY * height, left: PHOTO_EYES_X - g.eyesX * width };
+}
 const COL_RIGHT_PAD = 88;
 const COL_PAD_Y = 46;
 
@@ -23,7 +45,12 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const columnRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const [fontSize, setFontSize] = useState(HEADLINE_MAX);
-  const [ready, setReady] = useState(false);
+  const [fitted, setFitted] = useState(false);
+  const photo = data.photo ? photoLayout(data.photo) : null;
+  // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
+  const [photoDone, setPhotoDone] = useState(!photo);
+  const ready = fitted && photoDone;
+  const colLeft = photo ? COL_LEFT_WITH_PHOTO : COL_LEFT;
 
   // Shrink the headline until it fits in N lines AND the column fits the canvas.
   useLayoutEffect(() => {
@@ -42,7 +69,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       };
       while (size > HEADLINE_MIN && !fits()) size -= 1;
       setFontSize(size);
-      setReady(true);
+      setFitted(true);
     })();
     return () => {
       cancelled = true;
@@ -117,12 +144,15 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       }} />
 
       {/* ── Photo (optional cutout) ──────────────────────────── */}
-      {data.photo && (
+      {photo && (
+        // Relit cutout already carries the style's light + rim; only seat it with a soft shadow.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={data.photo} alt="" style={{
-          position: "absolute", left: 392, bottom: 0, height: 372, objectFit: "contain",
-          filter: `drop-shadow(-2px 0 1px ${c.accentLight}aa) drop-shadow(-10px 0 24px ${c.glow}99) saturate(0.9) contrast(1.04)`,
-        }} />
+        <img src={photo.src} alt="" ref={(el) => { if (el?.complete) setPhotoDone(true); }}
+          onLoad={() => setPhotoDone(true)} onError={() => setPhotoDone(true)}
+          style={{
+            position: "absolute", left: photo.left, top: photo.top, width: photo.width, height: photo.height,
+            filter: `drop-shadow(0 18px 40px rgba(0,0,0,.45))`,
+          }} />
       )}
 
       {/* ── Top-left zone (free space above the profile photo) ── */}
@@ -130,7 +160,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
 
       {/* ── Text column ──────────────────────────────────────── */}
       <div ref={columnRef} style={{
-        position: "absolute", left: COL_LEFT, right: COL_RIGHT_PAD, top: COL_PAD_Y, bottom: COL_PAD_Y,
+        position: "absolute", left: colLeft, right: COL_RIGHT_PAD, top: COL_PAD_Y, bottom: COL_PAD_Y,
         display: "flex", flexDirection: "column", justifyContent: "center",
       }}>
         {/* Avatar proof leads the column (reference pattern); otherwise the role eyebrow does. */}
