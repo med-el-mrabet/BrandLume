@@ -7,3 +7,4 @@ export { BannerMidnightGlow } from "./BannerMidnightGlow";
 export { themes, getTheme } from "./themes";
 export type { Theme } from "./themes/types";
 export { testSpecs, brokenTestSpecs } from "./test-specs";
+export * from "./kit";

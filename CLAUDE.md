@@ -10,6 +10,7 @@ apps/web             Next.js 15 app (UI, editor later). Hosts the canvas route /
 packages/templates   @banner/templates — zod BannerSpec, theme tokens, React banner templates, test specs.
 packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache.
 packages/theme-generator  @banner/theme-generator — brand colours (logo / website) → spec.palette tokens per style.
+packages/kit         @banner/kit — KitSpec → the whole profile kit at 2×, art-director scored, ZIP + one-page PDF.
 services/vision      Python FastAPI photo pipeline: POST /process-photo (see services/vision/README.md).
 references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
 out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
@@ -29,6 +30,8 @@ Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/ne
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
 | `pnpm theme <logo.png\|https://site> [--style gold-prestige] [--json]` | Brand colours → `palette` tokens + AA report. |
 | `pnpm themes:test` | Theme-generator checks (AA, hue kept, edge cases, logo + website extraction, SSRF guard). |
+| `pnpm kit <kit.json> [--photo face.jpg] [-o dir]` | Build one kit → `out/kits/<name>/` (PNGs, signature HTML, review.json, overview.pdf, ZIP). Exit 1 if an item stays < 7. |
+| `pnpm kit:samples` | Two invented sample kits + regenerate check → `out/kits/` and `out/kits/side-by-side.png`. Needs vision (`VISION_URL`, `PHOTO_DIR`). Look at them! |
 | `pnpm themes:preview` | Sample brands × Midnight Glow / Gold Prestige → `out/themes/*.png` + `_overview.png` (page: `/themes`). Look at them! |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |
 | `pnpm vision:dev` | Vision service on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cp .env.example .env`, add `REPLICATE_API_TOKEN`). `VISION_BACKEND=local` = free, lower-quality stand-ins. |
@@ -157,6 +160,46 @@ Any company gets its own colours while keeping the chosen style's lighting. Pipe
 - QA brands are invented (`samples.ts`), never real company logos. After changing the generator or a preset:
   `pnpm themes:test`, `pnpm themes:preview`, look at `out/themes/` — every banner must still look premium.
 
+## Profile kit (`packages/kit`, templates in `packages/templates/src/kit`)
+One `KitSpec` (`kit/spec.ts`: style, palette, seed, photo, person, banner copy, optional bookCall / website /
+testimonial / guide / posts) → every item, rendered by the same tokens, fonts and lighting (`kit/light.tsx`,
+the banner's light generalised with `scale` + per-composition positions) → one brand.
+
+| Item | CSS size (file = 2×) | Needs |
+|---|---|---|
+| `banner` | 1584×396 | always (BannerSpec from `spec.banner`) |
+| `profile-400` / `profile-800` | 400×400 / 800×800 | photo |
+| `featured-book-call` · `-website` · `-testimonial` · `-guide` | 1200×627 | bookCall · website + person.website · testimonial · guide |
+| `post-quote` / `post-announcement` | 1080×1350 | posts.quote / posts.announcement |
+| `video-background` | 1920×1080 | always |
+| `email-signature` | 600×180 PNG + `email-signature.html` | always |
+
+Rules:
+- **Never invent copy.** Items whose content is missing are skipped (`kitItemsFor`); testimonials only ever use the
+  user's own quote + author. Sample profiles (`packages/kit/src/samples.ts`) are fictional and labelled so.
+- **Seed** (`seeded(seed, salt)`) drives every variation (calendar month/days/slot). Same spec ⇒ same pixels ⇒ cache hit.
+- **Photo** everywhere = the pipeline's relit cutout, placed by eye line (profile: eyes 44 %, head 28 % of the side,
+  zoom ≤ 1.35× when the cutout ends early). The kit relights it with the brand palette (`bg_from/bg_to/glow/rim=streak`).
+  The email signature uses the rendered profile-400, cropped round by the HTML.
+- **Website card**: Playwright screenshot (1440×900, above the fold) of `person.website`; every request to a
+  private/loopback/unresolvable host is aborted (tests: `allowPrivateHosts` + `hostMap` for `.example` fixtures).
+- **Local files** (photos, screenshots) go to `.cache/kit-assets/<sha>` and are served to the page as
+  `https://assets.kit.local/<sha>` by the renderer (request interception) — specs never hold machine paths.
+- **Video background**: nothing readable inside `VIDEO_CLEAR_ZONE` (x 28–72 %, y > 18 %) — the person sits there.
+- **Email signature HTML**: one 600 px table, inline styles, solid `bgcolor` under the gradient, no rgba/blur,
+  web-safe font fallbacks. The PNG is the same HTML rendered.
+- **Art director** (`packages/renderer/src/kit-review.ts`): every item scored 0–10 from measured `data-qa` boxes and
+  real pixels — fit (no `data-overflow`), margins/off-canvas, overlapping text, min type size per family (featured
+  13, post 19, video 20, email 12 px) + measured contrast ≥ 3:1 per text element, hierarchy ≥ 1.5×, one accent
+  (`data-accent`; a mockup repeating it uses `data-accent-repeat`), plus banner safe zone / video person zone.
+  A failed hard rule (fit, bounds, safe-zone, person-zone) caps the item at 6. **Below 7 → regenerate** with the
+  next `attempt` (1 drop secondary copy · 2 smaller type + 1 line · 3 smaller still + 1 line, drop decoration).
+  `pnpm kit:samples` asserts an overfull spec fails attempt 0 and is rescued.
+- Every new kit text/pill must carry `qa(role, kind)`; every auto-fitting text `fit(max, min, lines, lh)` inside a
+  `data-fit-box` container (without one only the line budget is checked).
+- Export: `<item>@2x.png`, `email-signature.html` + `email-signature-photo.png`, `kit.json`, `review.json`,
+  `overview.pdf` (one A4-landscape page: all items + scores + palette + fonts), `<name>-kit.zip` with all of them.
+
 ## Photo rules (services/vision + template placement)
 - **Cutout canvas** 1024×1280 (4:5), transparent. Eyes **level**, eye line at **38 %** height,
   head top (incl. hair) at **12 %**, eye midpoint centred. Very tall hair is capped at
@@ -187,4 +230,5 @@ Any company gets its own colours while keeping the chosen style's lighting. Pipe
 2. Intake form → PNG export.
 3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
 4. Claude API copywriter (strict JSON: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation.
-5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets, Company mode.
+5. ✅ Full kit (profile photos, 4 Featured cards, 2 posts, signature, video background, ZIP + PDF, art director).
+   Next: live editor, remaining presets, Company mode; kit lighting → shared seeded lighting engine once merged.

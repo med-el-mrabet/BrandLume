@@ -1,0 +1,28 @@
+{
+  "name": "@banner/kit",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "One spec → the whole matching profile kit (banner, profile photos, Featured cards, posts, signature, video background), scored, zipped, with a PDF overview.",
+  "exports": { ".": "./src/index.ts" },
+  "bin": { "banner-kit": "./src/cli.ts" },
+  "scripts": {
+    "kit": "tsx src/cli.ts",
+    "samples": "tsx scripts/sample-kits.ts",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@banner/renderer": "workspace:*",
+    "@banner/templates": "workspace:*",
+    "@banner/theme-generator": "workspace:*",
+    "fflate": "^0.8.2",
+    "playwright": "^1.66.0",
+    "sharp": "^0.35.6"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/react": "^19",
+    "tsx": "^4.23.16",
+    "typescript": "^5"
+  }
+}

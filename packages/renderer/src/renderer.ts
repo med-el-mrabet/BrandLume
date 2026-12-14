@@ -6,7 +6,8 @@ import { BANNER_H, BANNER_W, BannerSpec, RENDER_SCALE, type BannerSpecInput } fr
 import { specHash } from "./hash";
 import { measureLayout, type LayoutReport } from "./layout";
 import { reviewLayout, type ArtDirectorReview } from "./art-director";
-import { CACHE_DIR } from "./paths";
+import { measureItem, scoreItem, type ItemMeasure, type ItemReview } from "./kit-review";
+import { ASSET_DIR, CACHE_DIR } from "./paths";
 import { ensureWebServer, stopServer } from "./server";
 
 export type RenderResult = {
@@ -18,6 +19,25 @@ export type RenderResult = {
   /** Art-director scorecard incl. the "safe-zone" criterion. */
   review: ArtDirectorReview;
 };
+
+/** One kit item render (any route / size). */
+export type ItemRequest = {
+  /** Route + query, e.g. `/kit/featured-guide?d=…`. */
+  path: string;
+  width: number;
+  height: number;
+  /** Everything that determines the pixels (hashed together with the templates fingerprint). */
+  key: unknown;
+  /** Kit item id: selects item-specific art-director rules. */
+  item: string;
+  /** Keep transparency (email signature). */
+  transparent?: boolean;
+  outPath?: string;
+};
+export type ItemResult = { hash: string; path: string; cached: boolean; measure: ItemMeasure; review: ItemReview };
+
+/** Fake origin for local files (photos, screenshots): requests are answered from ASSET_DIR. */
+export const ASSET_ORIGIN = "https://assets.kit.local";
 
 export type RendererOptions = {
   baseUrl?: string;
@@ -54,6 +74,14 @@ export class Renderer {
       viewport: { width: BANNER_W, height: BANNER_H },
       deviceScaleFactor: RENDER_SCALE,
     });
+    // Content-addressed local assets (kit photos, website screenshots) under a stable fake origin,
+    // so specs (and therefore cache keys) never contain machine-specific URLs.
+    await this.page.route(`${ASSET_ORIGIN}/**`, async (route) => {
+      const name = new URL(route.request().url()).pathname.replace(/^\/+/, "");
+      const file = join(ASSET_DIR, name);
+      if (!/^[\w.-]+$/.test(name) || !existsSync(file)) return route.fulfill({ status: 404 });
+      return route.fulfill({ path: file });
+    });
     return this.page;
   }
 
@@ -77,6 +105,7 @@ export class Renderer {
 
     if (needPng || needLayout) {
       const page = await this.getPage();
+      await page.setViewportSize({ width: BANNER_W, height: BANNER_H });
       const d = Buffer.from(JSON.stringify(spec), "utf8").toString("base64url");
       const url = `${this.baseUrl}/render/${encodeURIComponent(spec.style)}?d=${d}${opts.debug ? "&debug=1" : ""}`;
       await page.goto(url, { waitUntil: "load" });
@@ -99,6 +128,42 @@ export class Renderer {
       copyFileSync(cachePath, opts.outPath);
     }
     return { hash, path: opts.outPath ?? cachePath, cached, layout, review: reviewLayout(layout) };
+  }
+
+  /** Render any kit route at 2×, measure it and score it (art director, 0–10). Cached by `key`. */
+  renderItem(req: ItemRequest): Promise<ItemResult> {
+    const run = this.queue.then(() => this.renderItemNow(req));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async renderItemNow(req: ItemRequest): Promise<ItemResult> {
+    const hash = specHash({ kitItem: req.item, key: req.key, w: req.width, h: req.height, t: !!req.transparent } as never);
+    const cachePath = join(this.cacheDir, `${hash}.png`);
+    const measurePath = join(this.cacheDir, `${hash}.item.json`);
+    const cached = existsSync(cachePath) && existsSync(measurePath);
+    let measure: ItemMeasure;
+    if (!cached) {
+      const page = await this.getPage();
+      await page.setViewportSize({ width: req.width, height: req.height });
+      await page.goto(`${this.baseUrl}${req.path}`, { waitUntil: "load" });
+      const el = page.locator('[data-ready="true"]').first();
+      await el.waitFor({ timeout: 30_000 });
+      // Every image decoded (the email signature has no fit pass to wait for).
+      await page.evaluate(() => Promise.all(Array.from(document.images).map((i) => i.decode().catch(() => undefined))));
+      const tmp = `${cachePath}.${process.pid}.tmp.png`;
+      await el.screenshot({ path: tmp, omitBackground: !!req.transparent });
+      measure = await measureItem(page, readFileSync(tmp));
+      writeAtomic(measurePath, JSON.stringify(measure));
+      renameSync(tmp, cachePath);
+    } else {
+      measure = JSON.parse(readFileSync(measurePath, "utf8")) as ItemMeasure;
+    }
+    if (req.outPath) {
+      mkdirSync(dirname(req.outPath), { recursive: true });
+      copyFileSync(cachePath, req.outPath);
+    }
+    return { hash, path: req.outPath ?? cachePath, cached, measure, review: scoreItem(req.item, measure) };
   }
 
   async close() {
