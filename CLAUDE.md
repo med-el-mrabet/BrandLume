@@ -21,10 +21,10 @@ Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/ne
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install everything (Node ≥ 20, pnpm 10). First time: `pnpm exec playwright install chromium`. |
-| `pnpm dev` | Next.js on http://localhost:3000 (gallery at `/`, canvas at `/render/<style>?sample=default`). |
-| `pnpm render:test` | Render every test spec × every style to `out/` (`-- --debug` draws the avatar safe zone). Starts the web app if it isn't running. |
+| `pnpm dev` | Next.js on http://localhost:3000 (gallery at `/`, canvas at `/render/<style>?sample=default`, profile mockups at `/preview?sample=default&mode=desktop\|mobile&zones=1`). |
+| `pnpm render:test` | Render every test spec × every style + the broken fixtures to `out/` (with `<name>.review.json`); exits 1 unless good specs pass the safe-zone check and broken ones fail. `-- --debug` draws the hidden zones. Starts the web app if it isn't running. |
 | `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
-| `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`; `?debug=1`. |
+| `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |
 | `pnpm vision:dev` | Vision service on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cp .env.example .env`, add `REPLICATE_API_TOKEN`). `VISION_BACKEND=local` = free, lower-quality stand-ins. |
@@ -38,7 +38,7 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
 ```jsonc
 {
   "style": "midnight-glow",               // theme id (packages/templates/src/themes)
-  "layout": "text-right-photo-left",      // default
+  "layout": "text-right-photo-left",      // default ("text-left" = QA fixture only, must fail the safe-zone check)
   "eyebrow": "Senior Analytics Engineer", // ≤ 60 chars
   "headline": [                           // ≥ 1 part, AT MOST ONE accent part
     { "t": "Reliable data." }, { "t": "Clear", "accent": true }, { "t": "dashboards." }
@@ -53,14 +53,19 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
 }
 ```
 
-When the schema changes, update `test-specs.ts` and this section.
+When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `brokenTestSpecs` = must be flagged) and this section.
 
 ## Rendering & cache
 - Renderer validates the spec, then `hash = sha256(canonicalJson(spec) + templates-source fingerprint + RENDERER_VERSION + scale + debug)`.
   Key order never matters; editing any file in `packages/templates/src` invalidates the cache automatically.
   Bump `RENDERER_VERSION` (`packages/renderer/src/hash.ts`) when renderer behaviour changes pixels.
-- Cached PNG: `.cache/renders/<hash>.png` (written atomically). Identical specs never re-render.
+- Cached PNG: `.cache/renders/<hash>.png` + measured layout `<hash>.layout.json` (both written atomically). Identical specs never re-render.
 - The page loads `/render/<style>?d=<base64url spec>`; templates set `data-ready="true"` after fonts load and the headline is fitted — the renderer waits for that.
+- After `data-ready`, the renderer measures every `[data-qa]` element (`packages/renderer/src/layout.ts`):
+  `data-qa-kind="text"` → glyph line boxes, `"box"` → the pill's border box. **Every new text/logo/pill element
+  in a template must carry `data-qa`** (use the `qa(role, kind)` helper) or the safe-zone check can't see it.
+- Art director (`packages/renderer/src/art-director.ts`): `RenderResult.review` = criteria scored 0–100, `pass` only if
+  all pass. Criterion `safe-zone`: any measured box reaching > 1 px into a hidden zone (or off the canvas) → score 0, fail.
 - Fonts (Geist, Instrument Serif) are loaded by `apps/web/src/app/layout.tsx` via `next/font` and exposed as `--font-geist` / `--font-instrument-serif`. New fonts go there too.
 
 ## Adding a style
@@ -76,11 +81,11 @@ When the schema changes, update `test-specs.ts` and this section.
 5. **Social proof**: avatar stack + "+N", OR white logos at ~60% opacity, OR a stats row.
 6. **Photo** (when present): cutout, colour-graded to the style, with a rim light.
 7. **Hierarchy**: eyebrow label → headline → one supporting line → chips/proof/CTA.
-8. **LinkedIn crop**: canvas 1584×396; the profile photo covers the bottom-left
-   (`AVATAR_SAFE_ZONE`). Text lives on the right. Check with `--debug`.
+8. **LinkedIn crop**: canvas 1584×396; the profile photo covers the bottom-left and mobile crops both sides
+   (see **Safe zones** below). Text lives on the right. Enforced by the renderer; check with `--debug` or `/preview`.
 
 ### Layout zones (learned from references/Banners)
-- **Top-left** (x 56, y 46, above the avatar zone): logo row (`proof.type = "logos"`) or the role as a glass pill
+- **Top-left** (x 214, y 46: inside the mobile crop, above the photo): logo row (`proof.type = "logos"`) or the role as a glass pill
   (when `proof.type = "avatars"`). Never empty space if there's something to put there.
 - **Above the headline**: avatar proof line ("+50 TEAMS SUPPORTED") when present, otherwise the eyebrow.
 - **Bottom row**: chips → stats grouped in ONE glass bar → CTA.
@@ -90,11 +95,30 @@ When the schema changes, update `test-specs.ts` and this section.
   website mockup, YouTube, logo card + wide testimonial card with ★ 5.0). The export kit must match that.
 
 Quality rules enforced in code: headline auto-fits (78→34px, max 2 lines, column must fit);
-chips drop to 3 when proof + CTA share the row; free commercial fonts only (Google Fonts / Fontshare).
+chips drop to 3 when proof + CTA share the row, then trailing chips drop until the bottom row fits the column
+width; free commercial fonts only (Google Fonts / Fontshare).
+
+## Safe zones (single source: `packages/templates/src/linkedin.ts`)
+LinkedIn publishes no official safe zone. These are best-estimate approximations of the current profile layout,
+consistent with design-guide consensus (mobile side margins ≈ 190–230 px). Re-verify against a real profile
+screenshot when LinkedIn redesigns. They are defined once as mockup CSS px and converted, so the `/preview` mockups, the
+`--debug` overlay and the renderer check always agree. Change them ONLY there.
+
+| | Mockup (CSS px) | In banner px (1584×396) |
+|---|---|---|
+| Desktop banner | card 804 wide → banner 804×201 (scale 1.970), card radius 8 | full banner visible |
+| Desktop photo | 160 incl. 4 px white ring (152 photo), left 22, top 88 in the card | circle **cx 201, cy 331, r 157.6** → x 43–359, y ≥ 173 |
+| Mobile banner | 390 wide screen, banner 390×130 full-bleed (3:1, scale 3.046) | visible **x 198–1386** (1188 wide, centred) |
+| Mobile crop | — | rects **x 0–198** and **x 1386–1584**, full height |
+| Mobile photo | 104 incl. 3 px ring, left 16, top 58 from banner top | circle **cx 405.1, cy 335.1, r 158.4** → x 247–564, y ≥ 177 |
+
+Consequences for templates: content x ∈ [214, 1370] (crop + 16 px), text column right pad 214, nothing below
+y ≈ 170 left of x ≈ 565. Tolerance: 1 px.
 
 ## Workflow — always use the visual feedback loop
 After any template/theme change: `pnpm render:test`, open the PNGs in `out/`, compare against
 `references/Banners/`, list the differences, fix, repeat. Work on one style at a time.
+A failing safe-zone verdict is a bug, never something to waive. Check `/preview` (desktop + mobile, zones on) too.
 Refactors that must not change the look: save `out/` first, then `pnpm compare <saved> out` must report IDENTICAL.
 
 ## Photo rules (services/vision + template placement)

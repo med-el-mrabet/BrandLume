@@ -27,7 +27,11 @@ export const Proof = z.discriminatedUnion("type", [
   }),
 ]);
 
-export const Layout = z.enum(["text-right-photo-left"]);
+/**
+ * "text-left" exists ONLY as a QA fixture: it puts the text over the profile photo so the
+ * renderer's safe-zone check has a known-bad case to flag. Never offer it to users.
+ */
+export const Layout = z.enum(["text-right-photo-left", "text-left"]);
 
 /**
  * Output of the vision service's POST /process-photo (only the fields templates need;

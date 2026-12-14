@@ -1,19 +1,40 @@
-/** Renders every test spec × every style to <repo>/out. `pnpm render:test [--debug]` */
+/**
+ * Renders every test spec × every style to <repo>/out, plus the deliberately broken fixtures,
+ * and checks the art director's verdict: good specs must pass, broken specs must be flagged.
+ * Writes `<name>.review.json` next to each PNG. Exit 1 on any unexpected verdict.
+ * `pnpm render:test [--debug]`
+ */
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { testSpecs, themes } from "@banner/templates";
+import { brokenTestSpecs, testSpecs, themes, type BannerSpecInput } from "@banner/templates";
 import { OUT_DIR } from "./paths";
 import { Renderer } from "./renderer";
 
 const debug = process.argv.includes("--debug");
 const renderer = new Renderer();
+const jobs: { name: string; spec: BannerSpecInput; expectPass: boolean }[] = [];
+for (const style of Object.keys(themes)) {
+  for (const [name, spec] of Object.entries(testSpecs)) jobs.push({ name: `${style}--${name}`, spec: { ...spec, style }, expectPass: true });
+  for (const [name, spec] of Object.entries(brokenTestSpecs)) jobs.push({ name: `${style}--${name}`, spec: { ...spec, style }, expectPass: false });
+}
+
+let unexpected = 0;
 try {
-  for (const style of Object.keys(themes)) {
-    for (const [name, spec] of Object.entries(testSpecs)) {
-      const out = join(OUT_DIR, `${style}--${name}${debug ? "--debug" : ""}.png`);
-      const r = await renderer.render({ ...spec, style }, { outPath: out, debug });
-      console.log(`${r.cached ? "cache" : "render"}  ${r.hash.slice(0, 12)}  ${out}`);
-    }
+  for (const job of jobs) {
+    const base = join(OUT_DIR, `${job.name}${debug ? "--debug" : ""}`);
+    const r = await renderer.render(job.spec, { outPath: `${base}.png`, debug });
+    writeFileSync(`${base}.review.json`, JSON.stringify(r.review, null, 2));
+    const sz = r.review.criteria.find((c) => c.id === "safe-zone")!;
+    const ok = r.review.pass === job.expectPass;
+    if (!ok) unexpected++;
+    console.log(
+      `${r.cached ? "cache " : "render"}  ${r.hash.slice(0, 12)}  ${base}.png\n` +
+      `        safe-zone ${sz.pass ? "PASS" : "FAIL"} (${sz.score}) — ${sz.summary}` +
+      `${job.expectPass ? "" : "  [expected FAIL]"}${ok ? "" : "  ✗ UNEXPECTED"}`,
+    );
   }
 } finally {
   await renderer.close();
 }
+console.log(unexpected ? `\n✗ ${unexpected} unexpected verdict(s)` : `\n✓ all ${jobs.length} verdicts as expected`);
+process.exitCode = unexpected ? 1 : 0;

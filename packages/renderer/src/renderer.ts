@@ -1,13 +1,23 @@
-import { copyFileSync, existsSync, mkdirSync, renameSync } from "node:fs";
+import { copyFileSync, existsSync, mkdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { chromium, type Browser, type Page } from "playwright";
 import { BANNER_H, BANNER_W, BannerSpec, RENDER_SCALE, type BannerSpecInput } from "@banner/templates";
 import { specHash } from "./hash";
+import { measureLayout, type LayoutReport } from "./layout";
+import { reviewLayout, type ArtDirectorReview } from "./art-director";
 import { CACHE_DIR } from "./paths";
 import { ensureWebServer, stopServer } from "./server";
 
-export type RenderResult = { hash: string; path: string; cached: boolean };
+export type RenderResult = {
+  hash: string;
+  path: string;
+  cached: boolean;
+  /** Measured boxes of every text/logo element (banner px). */
+  layout: LayoutReport;
+  /** Art-director scorecard incl. the "safe-zone" criterion. */
+  review: ArtDirectorReview;
+};
 
 export type RendererOptions = {
   baseUrl?: string;
@@ -47,7 +57,7 @@ export class Renderer {
     return this.page;
   }
 
-  /** Validate, hash, render (or hit cache). Optionally copy the PNG to `outPath`. */
+  /** Validate, hash, render (or hit cache), measure + review. Optionally copy the PNG to `outPath`. */
   render(input: BannerSpecInput, opts: { outPath?: string; debug?: boolean } = {}): Promise<RenderResult> {
     // Serialise renders on the single page.
     const run = this.queue.then(() => this.renderNow(input, opts));
@@ -59,26 +69,36 @@ export class Renderer {
     const spec = BannerSpec.parse(input);
     const hash = specHash(spec, { debug: opts.debug });
     const cachePath = join(this.cacheDir, `${hash}.png`);
-    let cached = true;
+    // Layout sidecar: same hash, so a cache hit also skips measuring.
+    const layoutPath = join(this.cacheDir, `${hash}.layout.json`);
+    const needPng = !existsSync(cachePath);
+    const needLayout = !existsSync(layoutPath);
+    let layout: LayoutReport;
 
-    if (!existsSync(cachePath)) {
-      cached = false;
+    if (needPng || needLayout) {
       const page = await this.getPage();
       const d = Buffer.from(JSON.stringify(spec), "utf8").toString("base64url");
       const url = `${this.baseUrl}/render/${encodeURIComponent(spec.style)}?d=${d}${opts.debug ? "&debug=1" : ""}`;
       await page.goto(url, { waitUntil: "load" });
       const el = page.locator('[data-ready="true"]');
       await el.waitFor({ timeout: 30_000 });
-      const tmp = `${cachePath}.${process.pid}.tmp.png`;
-      await el.screenshot({ path: tmp });
-      renameSync(tmp, cachePath); // atomic: never leave half-written cache entries
+      layout = await measureLayout(page);
+      writeAtomic(layoutPath, JSON.stringify(layout));
+      if (needPng) {
+        const tmp = `${cachePath}.${process.pid}.tmp.png`;
+        await el.screenshot({ path: tmp });
+        renameSync(tmp, cachePath); // atomic: never leave half-written cache entries
+      }
+    } else {
+      layout = JSON.parse(readFileSync(layoutPath, "utf8")) as LayoutReport;
     }
+    const cached = !needPng;
 
     if (opts.outPath) {
       mkdirSync(dirname(opts.outPath), { recursive: true });
       copyFileSync(cachePath, opts.outPath);
     }
-    return { hash, path: opts.outPath ?? cachePath, cached };
+    return { hash, path: opts.outPath ?? cachePath, cached, layout, review: reviewLayout(layout) };
   }
 
   async close() {
@@ -88,4 +108,10 @@ export class Renderer {
     stopServer(this.server);
     this.server = null;
   }
+}
+
+function writeAtomic(path: string, data: string) {
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, data);
+  renameSync(tmp, path);
 }

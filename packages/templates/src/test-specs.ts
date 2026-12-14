@@ -35,3 +35,14 @@ export const testSpecs: Record<string, BannerSpecInput> = {
     proof: { type: "logos", items: ["Northwind", "Contoso", "Fabrikam"] },
   },
 };
+
+/**
+ * Deliberately broken fixtures: the safe-zone check MUST flag each one.
+ * Not part of the gallery; `pnpm render:test` asserts they fail.
+ */
+export const brokenTestSpecs: Record<string, BannerSpecInput> = {
+  "broken-text-left": {
+    ...testSpecs.default,
+    layout: "text-left",
+  },
+};

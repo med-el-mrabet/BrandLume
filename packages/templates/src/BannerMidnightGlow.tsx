@@ -2,7 +2,8 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import type { Theme } from "./themes/types";
-import { AVATAR_SAFE_ZONE, BANNER_H, BANNER_W } from "./canvas";
+import { BANNER_H, BANNER_W } from "./canvas";
+import { HIDDEN_ZONES, SAFE_X_MAX, SAFE_X_MIN } from "./linkedin";
 import type { BannerSpec, Photo, Proof } from "./spec";
 import { grainDataUri } from "./effects";
 
@@ -13,7 +14,7 @@ const HEADLINE_MIN = 34;
 const HEADLINE_LINE_HEIGHT = 1.02;
 const HEADLINE_MAX_LINES = 2;
 
-/** Text column geometry (right side, clear of the avatar zone). */
+/** Text column geometry (right side, clear of the profile-photo zones). */
 const COL_LEFT = 640;
 /** With a photo the person stands between the avatar zone and the text. */
 const COL_LEFT_WITH_PHOTO = 800;
@@ -37,8 +38,19 @@ function photoLayout(photo: Photo): PhotoLayout {
   const width = height * (g.width / g.height);
   return { src, height, width, top: PHOTO_EYES - g.eyesY * height, left: PHOTO_EYES_X - g.eyesX * width };
 }
-const COL_RIGHT_PAD = 88;
+/** Right edge stays inside the mobile crop (+16 px breathing room). */
+const COL_RIGHT_PAD = BANNER_W - SAFE_X_MAX + 16;
 const COL_PAD_Y = 46;
+/** Top-left zone starts inside the mobile crop too. */
+const TOP_LEFT_X = SAFE_X_MIN + 16;
+/** "text-left" (QA fixture only): column over the profile photo, MUST fail the safe-zone check. */
+const QA_TEXT_LEFT = { left: 56, width: 820 };
+
+/**
+ * `data-qa` marks every element the renderer's safe-zone check measures:
+ *   kind "text" → the glyph line boxes are measured; kind "box" → the element's own box (pills).
+ */
+const qa = (role: string, kind: "text" | "box") => ({ "data-qa": role, "data-qa-kind": kind });
 
 export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const { colors: c, fonts: f, effects: fx, glass } = theme;
@@ -46,11 +58,17 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const [fontSize, setFontSize] = useState(HEADLINE_MAX);
   const [fitted, setFitted] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  // Fewer chips when the row also carries proof + CTA, so it never crowds.
+  const chipsMax = data.chips.slice(0, data.proof?.type === "stats" && data.cta ? 3 : 4);
+  const [chipCount, setChipCount] = useState(chipsMax.length);
   const photo = data.photo ? photoLayout(data.photo) : null;
   // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
   const [photoDone, setPhotoDone] = useState(!photo);
   const ready = fitted && photoDone;
-  const colLeft = photo ? COL_LEFT_WITH_PHOTO : COL_LEFT;
+  const textLeft = data.layout === "text-left";
+  const colLeft = textLeft ? QA_TEXT_LEFT.left : photo ? COL_LEFT_WITH_PHOTO : COL_LEFT;
+  const colRight = textLeft ? BANNER_W - QA_TEXT_LEFT.left - QA_TEXT_LEFT.width : COL_RIGHT_PAD;
 
   // Shrink the headline until it fits in N lines AND the column fits the canvas.
   useLayoutEffect(() => {
@@ -61,6 +79,15 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       const h = headlineRef.current;
       const col = columnRef.current;
       if (!h || !col) return;
+      // 1) Drop trailing chips until the bottom row fits the column width (nothing may spill
+      //    past the column into the mobile crop).
+      const row = rowRef.current;
+      const chipEls = row ? Array.from(row.querySelectorAll<HTMLElement>("[data-chip]")) : [];
+      let n = chipEls.length;
+      chipEls.forEach((el) => (el.style.display = "inline-flex"));
+      while (row && n > 0 && row.scrollWidth > row.clientWidth + 1) chipEls[--n].style.display = "none";
+      setChipCount(n);
+      // 2) Shrink the headline.
       let size = HEADLINE_MAX;
       const fits = () => {
         h.style.fontSize = `${size}px`;
@@ -156,11 +183,11 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       )}
 
       {/* ── Top-left zone (free space above the profile photo) ── */}
-      <TopLeft data={data} theme={theme} />
+      {!textLeft && <TopLeft data={data} theme={theme} />}
 
       {/* ── Text column ──────────────────────────────────────── */}
       <div ref={columnRef} style={{
-        position: "absolute", left: colLeft, right: COL_RIGHT_PAD, top: COL_PAD_Y, bottom: COL_PAD_Y,
+        position: "absolute", left: colLeft, right: colRight, top: COL_PAD_Y, bottom: COL_PAD_Y,
         display: "flex", flexDirection: "column", justifyContent: "center",
       }}>
         {/* Avatar proof leads the column (reference pattern); otherwise the role eyebrow does. */}
@@ -168,7 +195,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
           ? <AvatarProof proof={data.proof} theme={theme} />
           : <Eyebrow text={data.eyebrow} theme={theme} />}
 
-        <h1 ref={headlineRef} style={{
+        <h1 ref={headlineRef} {...qa("headline", "text")} style={{
           margin: "16px 0 0", fontSize, lineHeight: HEADLINE_LINE_HEIGHT,
           fontWeight: f.headlineWeight, letterSpacing: `${f.headlineTracking}em`,
           textWrap: "balance", color: c.text,
@@ -189,18 +216,17 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
         </h1>
 
         {data.subline && (
-          <p style={{
+          <p {...qa("subline", "text")} style={{
             margin: "14px 0 0", fontSize: 18.5, lineHeight: 1.4, fontWeight: 400,
             color: c.textMuted, letterSpacing: "-0.005em", maxWidth: 720,
           }}>{data.subline}</p>
         )}
 
-        <div style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 24 }}>
-          {data.chips.length > 0 && (
+        <div ref={rowRef} style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 24 }}>
+          {chipsMax.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
-              {/* Fewer chips when the row also carries proof + CTA, so it never crowds. */}
-              {data.chips.slice(0, data.proof?.type === "stats" && data.cta ? 3 : 4).map((chip) => (
-                <Chip key={chip} label={chip} theme={theme} glass={glass} />
+              {chipsMax.map((chip, i) => (
+                <Chip key={chip} label={chip} theme={theme} glass={glass} hidden={i >= chipCount} />
               ))}
             </div>
           )}
@@ -269,14 +295,14 @@ function Eyebrow({ text, theme }: { text: string; theme: Theme }) {
       letterSpacing: "0.2em", textTransform: "uppercase", color: theme.colors.textSubtle,
     }}>
       <span style={{ width: 22, height: 1, background: theme.colors.accent, opacity: 0.9 }} />
-      {text}
+      <span {...qa("eyebrow", "text")}>{text}</span>
     </div>
   );
 }
 
-function Chip({ label, theme, glass }: { label: string; theme: Theme; glass: Theme["glass"] }) {
+function Chip({ label, theme, glass, hidden }: { label: string; theme: Theme; glass: Theme["glass"]; hidden?: boolean }) {
   const style: CSSProperties = {
-    display: "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
+    display: hidden ? "none" : "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
     borderRadius: 999, background: glass.fill, border: `1px solid ${glass.border}`,
     backdropFilter: `blur(${glass.blur}px)`, WebkitBackdropFilter: `blur(${glass.blur}px)`,
     boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
@@ -284,7 +310,7 @@ function Chip({ label, theme, glass }: { label: string; theme: Theme; glass: The
     whiteSpace: "nowrap",
   };
   return (
-    <span style={style}>
+    <span data-chip="" {...(hidden ? {} : qa("chip", "box"))} style={style}>
       <span style={{
         width: 5, height: 5, borderRadius: 999, background: theme.colors.accent,
         boxShadow: `0 0 8px ${theme.colors.accent}`,
@@ -305,12 +331,12 @@ type StatsProof = Extract<Proof, { type: "stats" }>;
 /** Logos row, or the role as a glass pill when the role isn't already above the headline. */
 function TopLeft({ data, theme }: { data: BannerSpec; theme: Theme }) {
   const c = theme.colors;
-  const box: CSSProperties = { position: "absolute", left: 56, top: 46, display: "flex", alignItems: "center" };
+  const box: CSSProperties = { position: "absolute", left: TOP_LEFT_X, top: 46, display: "flex", alignItems: "center" };
   if (data.proof?.type === "logos") {
     return (
       <div style={{ ...box, gap: 26 }}>
         {data.proof.items.slice(0, 4).map((l) => (
-          <span key={l} style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: c.text, opacity: 0.62 }}>{l}</span>
+          <span key={l} {...qa("logo", "text")} style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: c.text, opacity: 0.62 }}>{l}</span>
         ))}
       </div>
     );
@@ -319,7 +345,7 @@ function TopLeft({ data, theme }: { data: BannerSpec; theme: Theme }) {
     const g = theme.glass;
     return (
       <div style={box}>
-        <span style={{
+        <span {...qa("role", "box")} style={{
           display: "inline-flex", alignItems: "center", gap: 9, height: 32, padding: "0 14px",
           borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
           backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`,
@@ -338,7 +364,7 @@ function AvatarProof({ proof, theme }: { proof: AvatarsProof; theme: Theme }) {
   const c = theme.colors;
   const initials = proof.initials ?? ["AL", "MR", "JS", "KD"];
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+    <div {...qa("proof", "box")} style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 12 }}>
       <div style={{ display: "flex" }}>
         {initials.slice(0, 4).map((ini, i) => (
           <span key={ini + i} style={{
@@ -362,7 +388,7 @@ function StatsBar({ proof, theme }: { proof: StatsProof; theme: Theme }) {
   const c = theme.colors;
   const g = theme.glass;
   return (
-    <div style={{
+    <div {...qa("stats", "box")} style={{
       display: "flex", alignItems: "center", gap: 22, height: 42, padding: "0 20px", marginRight: 14,
       borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
       backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`, whiteSpace: "nowrap",
@@ -380,7 +406,7 @@ function StatsBar({ proof, theme }: { proof: StatsProof; theme: Theme }) {
 function Cta({ label, theme }: { label: string; theme: Theme }) {
   const c = theme.colors;
   return (
-    <span style={{
+    <span {...qa("cta", "box")} style={{
       display: "inline-flex", alignItems: "center", gap: 10, height: 42, padding: "0 8px 0 20px",
       borderRadius: 999, background: `linear-gradient(180deg, ${c.accentLight} -40%, ${c.accent} 60%)`,
       color: c.onAccent, fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap",
@@ -395,18 +421,20 @@ function Cta({ label, theme }: { label: string; theme: Theme }) {
   );
 }
 
+/** Debug: everything LinkedIn hides (profile photos, mobile side crops), from ./linkedin.ts. */
 function SafeZoneOverlay() {
-  const z = AVATAR_SAFE_ZONE;
   return (
     <>
-      <div style={{
-        position: "absolute", left: z.x, top: z.y, width: z.w, height: z.h,
-        border: "2px dashed rgba(255,60,60,.9)", background: "rgba(255,60,60,.08)",
-      }} />
-      <div style={{
-        position: "absolute", left: 56, top: 188, width: 300, height: 300, borderRadius: 999,
-        border: "2px dashed rgba(255,200,60,.9)",
-      }} />
+      {HIDDEN_ZONES.map((z) => {
+        const color = z.device === "desktop" ? "255,60,60" : "255,170,60";
+        const common: CSSProperties = {
+          position: "absolute", border: `2px dashed rgba(${color},.95)`, background: `rgba(${color},.12)`,
+          pointerEvents: "none",
+        };
+        return z.shape === "circle"
+          ? <div key={z.id} title={z.label} style={{ ...common, left: z.cx - z.r, top: z.cy - z.r, width: z.r * 2, height: z.r * 2, borderRadius: 999 }} />
+          : <div key={z.id} title={z.label} style={{ ...common, left: z.x, top: z.y, width: z.w, height: z.h }} />;
+      })}
     </>
   );
 }
