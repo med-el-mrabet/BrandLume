@@ -57,11 +57,17 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const { colors: c, fonts: f, glass } = theme;
   const columnRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
-  const [fontSize, setFontSize] = useState(HEADLINE_MAX);
+  const scale = data.headlineScale ?? 1;
+  const headlineMax = Math.round(HEADLINE_MAX * scale);
+  const headlineMin = Math.max(28, Math.round(HEADLINE_MIN * scale));
+  const [fontSize, setFontSize] = useState(headlineMax);
+  const centered = data.layout === "text-center";
   const [fitted, setFitted] = useState(false);
+  /** What stopped the headline from being bigger: "height" (column full), "width" (needs >2 lines) or "none". */
+  const [headlineLimit, setHeadlineLimit] = useState<"none" | "width" | "height">("none");
   const rowRef = useRef<HTMLDivElement>(null);
   // Fewer chips when the row also carries proof + CTA, so it never crowds.
-  const chipsMax = data.chips.slice(0, data.proof?.type === "stats" && data.cta ? 3 : 4);
+  const chipsMax = data.chips.slice(0, Math.min(data.maxChips ?? 4, data.proof?.type === "stats" && data.cta ? 3 : 4));
   const [chipCount, setChipCount] = useState(chipsMax.length);
   const photo = data.photo ? photoLayout(data.photo) : null;
   // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
@@ -97,20 +103,29 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       while (row && n > 0 && row.scrollWidth > row.clientWidth + 1) chipEls[--n].style.display = "none";
       setChipCount(n);
       // 2) Shrink the headline.
-      let size = HEADLINE_MAX;
+      let size = headlineMax;
       const fits = () => {
         h.style.fontSize = `${size}px`;
         const maxH = size * HEADLINE_LINE_HEIGHT * HEADLINE_MAX_LINES + 4;
         return h.scrollHeight <= maxH && col.scrollHeight <= BANNER_H - COL_PAD_Y * 2 + 1;
       };
-      while (size > HEADLINE_MIN && !fits()) size -= 1;
+      while (size > headlineMin && !fits()) size -= 1;
+      // Diagnose the binding constraint one step up (read by the art director's fixes).
+      let limit: "none" | "width" | "height" = "none";
+      if (size < headlineMax) {
+        h.style.fontSize = `${size + 1}px`;
+        const tooTall = col.scrollHeight > BANNER_H - COL_PAD_Y * 2 + 1;
+        limit = tooTall ? "height" : "width";
+        h.style.fontSize = `${size}px`;
+      }
+      setHeadlineLimit(limit);
       setFontSize(size);
       setFitted(true);
     })();
     return () => {
       cancelled = true;
     };
-  }, [data]);
+  }, [data, headlineMax, headlineMin]);
 
   const accentGradient = `linear-gradient(100deg, ${c.accentLight} 0%, ${c.accent} 85%)`;
 
@@ -118,6 +133,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
     <div
       data-ready={ready ? "true" : "false"}
       data-headline-size={fontSize}
+      data-headline-limit={headlineLimit}
       style={{
         position: "relative",
         width: BANNER_W,
@@ -130,7 +146,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       }}
     >
       {/* ── Lighting (seeded, see lighting/engine.ts) ─────────── */}
-      <LightingLayers theme={theme} lighting={lighting} />
+      <LightingLayers theme={theme} lighting={lighting} scrim={data.scrim} />
 
       {/* Content layer: the renderer hides it to measure the bare lighting behind the text. */}
       <div data-layer="content" style={{ position: "absolute", inset: 0 }}>
@@ -153,10 +169,12 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       <div ref={columnRef} style={{
         position: "absolute", left: colLeft, right: colRight, top: COL_PAD_Y, bottom: COL_PAD_Y,
         display: "flex", flexDirection: "column", justifyContent: "center",
+        // "text-center": the whole stack is centred in the column (reference: TVAREET / Creator banners).
+        ...(centered ? { alignItems: "center", textAlign: "center" as const } : null),
       }}>
         {/* Avatar proof leads the column (reference pattern); otherwise the role eyebrow does. */}
         {data.proof?.type === "avatars"
-          ? <AvatarProof proof={data.proof} theme={theme} />
+          ? <AvatarProof proof={data.proof} theme={theme} centered={centered} />
           : <Eyebrow text={data.eyebrow} theme={theme} />}
 
         <h1 ref={headlineRef} {...qa("headline", "text")} style={{
@@ -186,7 +204,10 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
           }}>{data.subline}</p>
         )}
 
-        <div ref={rowRef} style={{ display: "flex", alignItems: "center", gap: 18, marginTop: 24 }}>
+        <div ref={rowRef} style={{
+          display: "flex", alignItems: "center", gap: 18, marginTop: 24,
+          ...(centered ? { justifyContent: "center", alignSelf: "stretch" } : null),
+        }}>
           {chipsMax.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
               {chipsMax.map((chip, i) => (
@@ -194,7 +215,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
               ))}
             </div>
           )}
-          <div style={{ flex: 1 }} />
+          {!centered && <div style={{ flex: 1 }} />}
           {data.proof?.type === "stats" && <StatsBar proof={data.proof} theme={theme} />}
           {data.cta && <Cta label={data.cta} theme={theme} />}
         </div>
@@ -310,11 +331,11 @@ function TopLeftProof({ data, theme }: { data: BannerSpec; theme: Theme }) {
   return null;
 }
 
-function AvatarProof({ proof, theme }: { proof: AvatarsProof; theme: Theme }) {
+function AvatarProof({ proof, theme, centered }: { proof: AvatarsProof; theme: Theme; centered?: boolean }) {
   const c = theme.colors;
   const initials = proof.initials ?? ["AL", "MR", "JS", "KD"];
   return (
-    <div {...qa("proof", "box")} style={{ display: "inline-flex", alignSelf: "flex-start", alignItems: "center", gap: 12 }}>
+    <div {...qa("proof", "box")} style={{ display: "inline-flex", alignSelf: centered ? "center" : "flex-start", alignItems: "center", gap: 12 }}>
       <div style={{ display: "flex" }}>
         {initials.slice(0, 4).map((ini, i) => (
           <span key={ini + i} style={{

@@ -177,6 +177,56 @@ Refactors that must not change the look: save `out/` first, then `pnpm compare <
 - Warnings returned to the user: `tight_crop`, `strong_tilt` (>15°), `low_resolution` (face < 200 px).
 - Test photos are third-party (Pexels) and never committed; outputs in `.data/` are gitignored.
 
+## Art director (`packages/art-director`) — users never see a weak design
+100 % local and free: Ollama `qwen2.5:7b` writes copy; optional `qwen2.5vl:7b` (fallback
+`gemma3:4b`) judges "premium feel". No paid API. Providers sit behind interfaces
+(`Copywriter`, `PremiumJudge`) so a paid model can plug in later. Run:
+`pnpm --filter @banner/art-director test:profiles` → `out/art-director/` (contact-sheet.html/png,
+results.json, scores.jsonl = every score + fix, for rubric tuning).
+
+Loop: profile → copy (3 headline options) → 6 variants (2 layouts × 3 headlines) → render →
+score → fixes → re-render → re-score ONCE → top 3 by score (best round per variant).
+
+**Copy rules** (`copy/rules.ts`, enforced in code, failures fed back to the model; max 4 attempts,
+then the rule-based copywriter): headline 3–8 words; exactly one accent word, present once,
+not a filler, not an acronym/number ("ARR", "AEs", "4x"); 3 different accents; no clichés
+(passionate, results-driven, synergy, data-driven…); never a number that isn't in the profile
+(CTA exempt: "Book 30 min" is an offer); headline doesn't repeat the role label; every field in
+the profile's language. Retries run cooler (0.35) than the first draft (0.8).
+
+**Rubric** (0–100 each, shown /10). Hard = failing caps the total at 4.0.
+| Criterion | Owner | Weight | Measures | Fix |
+|---|---|---|---|---|
+| safe-zone (hard) | renderer | 3 | text/logo/pill in a hidden zone | drop chip/CTA, layout |
+| light-contrast (hard) | renderer | 3 | WCAG vs real background p95 (headline ≥ 4.5, accent ≥ 3) | `scrim` +0.35 |
+| required-elements (hard) | renderer | 1 | brand logo rendered | — |
+| light-photo-zone | renderer | 1 | light under the profile photo (theme-level) | — |
+| headline-scale | renderer | 1.5 | fitted size 34 → 78 px | drop subline only if height-limited |
+| hierarchy | art-director | 1.5 | headline/subline ratio; label + supporting line present | `headlineScale` if it can grow |
+| headline-fit | art-director | 1.5 | ≤ 2 lines, ≥ 45 % column fill, no orphan | `headlineScale` / subline |
+| balance | art-director | 1.5 | block centred, 38–82 % of height, rows not overlapping | `maxChips` / subline |
+| accent | art-director | 1 | accent rendered and meaningful | `accentIndex` |
+| chips | art-director | 0.5 | nothing silently dropped, short labels | `maxChips` |
+| premium (optional) | Ollama vision | 2 | designer's gut score 0–10 | ≤ 2 spec fixes |
+Overall = 0.65 × weighted mean + 0.35 × weakest variant-specific design criterion.
+
+Fix vocabulary (zod `Fix`, all spec fields): `headlineScale` 0.7–1.3, `accentIndex`, `maxChips`,
+`scrim` 0–1, `subline`/`cta` = null (remove), `layout`. Template knobs: `headlineScale`,
+`maxChips`, `scrim` (full-column darkening in lighting/Background.tsx), layout `text-center`.
+
+**Lessons learned (rubric tuning, 2026-12-15)**
+- Measure per element, not per line box: line boxes include leading and mixed-font (italic accent)
+  fragments, which produced fake "-67 px" overlaps and pointless "remove the subline" fixes.
+- Never reward deleting content: the supporting line is part of the hierarchy (rule 7), so dropping
+  it costs points; it's only proposed when the template reports the headline is HEIGHT-limited
+  (`data-headline-limit`). Width-limited headlines don't grow when the subline goes.
+- A fix must be able to work: the first scrim only darkened the right edge, so contrast didn't move
+  (2.4 → 2.3:1). It now darkens the whole column from 30 % → 42 % of the width (2.4 → 3.3:1).
+- Plain weighted means are too generous (many trivially passing criteria hid a 30 px headline at
+  7.8/10). Designers judge by the worst flaw → weakest-link term.
+- 7B local copy needs guardrails: it invents numbers ("200 %", "43"), accents acronyms, writes
+  English CTAs in French, and makes 2-word fragments. The rules catch all of these.
+
 ## Product constraints
 - Never scrape LinkedIn. Intake = user form or the user's own LinkedIn profile PDF export.
 - Users download and upload images to LinkedIn themselves (no API for member banners).

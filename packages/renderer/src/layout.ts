@@ -17,6 +17,8 @@ export type LayoutReport = {
   boxes: QaBox[];
   /** Fitted headline size (px), read from the template's `data-headline-size`. */
   headlineSize?: number;
+  /** What capped the headline size (`data-headline-limit`): column height, line count, or nothing. */
+  headlineLimit?: "none" | "width" | "height";
   /** Bare-lighting luminance behind text + inside photo zones (see ./light.ts). */
   light?: LightStats;
 };
@@ -51,6 +53,10 @@ export async function measureLayout(page: Page): Promise<LayoutReport> {
       }
     });
     const hs = Number((root as HTMLElement).dataset.headlineSize);
-    return { width: origin.width, height: origin.height, boxes, headlineSize: Number.isFinite(hs) && hs > 0 ? hs : undefined };
+    const hl = (root as HTMLElement).dataset.headlineLimit;
+    return {
+      width: origin.width, height: origin.height, boxes, headlineSize: Number.isFinite(hs) && hs > 0 ? hs : undefined,
+      headlineLimit: hl === "width" || hl === "height" || hl === "none" ? hl : undefined,
+    };
   });
 }

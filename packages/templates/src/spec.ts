@@ -31,7 +31,7 @@ export const Proof = z.discriminatedUnion("type", [
  * "text-left" exists ONLY as a QA fixture: it puts the text over the profile photo so the
  * renderer's safe-zone check has a known-bad case to flag. Never offer it to users.
  */
-export const Layout = z.enum(["text-right-photo-left", "text-left"]);
+export const Layout = z.enum(["text-right-photo-left", "text-center", "text-left"]);
 
 /**
  * Output of the vision service's POST /process-photo (only the fields templates need;
@@ -104,6 +104,13 @@ export const BannerSpec = z.object({
    * Omitted → the style's canonical lighting. See lighting/engine.ts.
    */
   lightSeed: z.number().int().nonnegative().max(2 ** 32 - 1).optional(),
+  /* ── Tuning knobs (set by the art director's fixes; all optional, defaults = canonical look) ── */
+  /** Multiplies the headline's max/min fitted size (0.7–1.3). */
+  headlineScale: z.number().min(0.7).max(1.3).optional(),
+  /** Caps how many chips are shown (0–4). */
+  maxChips: z.number().int().min(0).max(4).optional(),
+  /** Extra darkening behind the text column for contrast (0–1). */
+  scrim: z.number().min(0).max(1).optional(),
 });
 
 /** Parsed spec (defaults applied). */

@@ -9,6 +9,9 @@ import { grainDataUri } from "../effects";
 import { shiftColor, type Lighting } from "./engine";
 
 /** Colours after the seed's hue shift. The UI accent (text/CTA) is never shifted. */
+/** 0–1 → two-digit hex alpha ("40" = 0.25). */
+const alphaHex = (a: number) => Math.round(Math.min(1, Math.max(0, a)) * 255).toString(16).padStart(2, "0");
+
 export function lightColors(theme: Theme, l: Lighting) {
   const c = theme.colors;
   const h = l.base.hueShift;
@@ -29,7 +32,8 @@ export function baseBackground(theme: Theme, l: Lighting): string {
 }
 
 /** All light layers that sit BELOW the content. */
-export function LightingLayers({ theme, lighting: l }: { theme: Theme; lighting: Lighting }) {
+/** `scrim` (0–1, optional): extra darkening behind the text column, set by contrast fixes. */
+export function LightingLayers({ theme, lighting: l, scrim = 0 }: { theme: Theme; lighting: Lighting; scrim?: number }) {
   const k = lightColors(theme, l);
   const hero = l.streaks.find((s) => s.hero);
   return (
@@ -81,8 +85,17 @@ export function LightingLayers({ theme, lighting: l }: { theme: Theme; lighting:
       {/* Readability scrim behind the text column. */}
       <div style={{
         position: "absolute", inset: 0,
-        background: `linear-gradient(90deg, transparent 0%, transparent 36%, ${k.baseFrom}40 62%, ${k.baseFrom}66 100%)`,
+        background: `linear-gradient(90deg, transparent 0%, transparent 36%, ${k.baseFrom}${alphaHex(0.25 + 0.5 * scrim)} 62%, ${k.baseFrom}${alphaHex(0.4 + 0.5 * scrim)} 100%)`,
       }} />
+
+      {/* Contrast scrim (art-director fix, 0 by default): darkens the WHOLE text column evenly,
+          from where it starts (≈40 % of the width), so text over a bright beam gets contrast too. */}
+      {scrim > 0 && (
+        <div style={{
+          position: "absolute", inset: 0,
+          background: `linear-gradient(90deg, transparent 0%, transparent 30%, ${k.baseFrom}${alphaHex(0.7 * scrim)} 42%, ${k.baseFrom}${alphaHex(0.7 * scrim)} 100%)`,
+        }} />
+      )}
 
       {/* Vignette */}
       <div style={{
