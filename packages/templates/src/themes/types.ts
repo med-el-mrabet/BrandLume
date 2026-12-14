@@ -1,3 +1,5 @@
+import type { LightingRanges } from "../lighting/engine";
+
 /**
  * A theme is the entire "look" of a style preset. Templates read ONLY from
  * these tokens, so a new style is a new token file, not new layout code.
@@ -37,23 +39,11 @@ export type Theme = {
     headlineTracking: number;
   };
 
-  effects: {
-    /** Diagonal light streak. */
-    beam: { angle: number; opacity: number; x: number; width: number };
-    /** Wide soft light band (the dominant light shape). */
-    band: { angle: number; opacity: number; x: number; width: number };
-    /** Opacity of the ambient light field behind the text column. */
-    field: number;
-    /** Glow centre as % of canvas. */
-    glowPos: { x: number; y: number; size: number };
-    glow2Pos: { x: number; y: number; size: number };
-    /** 0–1 darkness of edge vignette. */
-    vignette: number;
-    /** 0–1 film grain opacity (keep 0.02–0.05). */
-    grain: number;
-    /** Faint dot-grid overlay opacity, 0 to disable. */
-    grid: number;
-  };
+  /**
+   * Seeded lighting: allowed range per parameter + the canonical default.
+   * See packages/templates/src/lighting/engine.ts.
+   */
+  lighting: LightingRanges;
 
   glass: {
     fill: string;

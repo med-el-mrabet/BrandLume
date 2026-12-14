@@ -8,6 +8,7 @@
   "scripts": {
     "render": "tsx src/cli.ts",
     "render:test": "tsx src/render-test.ts",
+    "render:backgrounds": "tsx src/render-backgrounds.ts",
     "serve": "tsx src/http.ts",
     "compare": "tsx src/compare.ts",
     "typecheck": "tsc --noEmit"

@@ -1,5 +1,6 @@
 import type { Page } from "playwright";
 import type { Rect } from "@banner/templates";
+import type { LightStats } from "./light";
 
 /** One measured box of a `data-qa` element, in banner px (1584×396 space). */
 export type QaBox = Rect & {
@@ -10,7 +11,15 @@ export type QaBox = Rect & {
   text: string;
 };
 
-export type LayoutReport = { width: number; height: number; boxes: QaBox[] };
+export type LayoutReport = {
+  width: number;
+  height: number;
+  boxes: QaBox[];
+  /** Fitted headline size (px), read from the template's `data-headline-size`. */
+  headlineSize?: number;
+  /** Bare-lighting luminance behind text + inside photo zones (see ./light.ts). */
+  light?: LightStats;
+};
 
 /**
  * Measures every `[data-qa]` element inside the ready banner.
@@ -41,6 +50,7 @@ export async function measureLayout(page: Page): Promise<LayoutReport> {
         boxes.push({ id, role, kind, text, x: r.left - origin.left, y: r.top - origin.top, w: r.width, h: r.height });
       }
     });
-    return { width: origin.width, height: origin.height, boxes };
+    const hs = Number((root as HTMLElement).dataset.headlineSize);
+    return { width: origin.width, height: origin.height, boxes, headlineSize: Number.isFinite(hs) && hs > 0 ? hs : undefined };
   });
 }

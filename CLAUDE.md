@@ -23,6 +23,7 @@ Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/ne
 | `pnpm install` | Install everything (Node ≥ 20, pnpm 10). First time: `pnpm exec playwright install chromium`. |
 | `pnpm dev` | Next.js on http://localhost:3000 (gallery at `/`, canvas at `/render/<style>?sample=default`, profile mockups at `/preview?sample=default&mode=desktop\|mobile&zones=1`). |
 | `pnpm render:test` | Render every test spec × every style + the broken fixtures to `out/` (with `<name>.review.json`); exits 1 unless good specs pass the safe-zone check and broken ones fail. `-- --debug` draws the hidden zones. Starts the web app if it isn't running. |
+| `pnpm render:backgrounds` | Render 12 light seeds per preset (cycling default/long/short) → `out/backgrounds/<preset>--seed-<n>.png`, `<preset>--grid.png` (labelled contact sheet), `<preset>--seeds.json` (resolved values). `-- --count 36 --start 100` for a wider sample. Exit 1 if any seed fails a hard criterion. |
 | `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
@@ -49,7 +50,8 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
         // | { "type": "logos", "items": ["Acme", …] }                 (1–4)
         // | { "type": "stats", "items": [{ "value": "14", "label": "countries" }] }  (1–3)
   "cta": "Book 30 min",                   // optional, ≤ 24
-  "photo": { …POST /process-photo response… } // or a plain cutout URL; see Photo rules
+  "photo": { …POST /process-photo response… }, // or a plain cutout URL; see Photo rules
+  "lightSeed": 1252453030                 // optional uint32; "Shuffle light" = new seed. Omitted → canonical lighting
 }
 ```
 
@@ -66,10 +68,14 @@ When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `broke
   in a template must carry `data-qa`** (use the `qa(role, kind)` helper) or the safe-zone check can't see it.
 - Art director (`packages/renderer/src/art-director.ts`): `RenderResult.review` = criteria scored 0–100, `pass` only if
   all pass. Criterion `safe-zone`: any measured box reaching > 1 px into a hidden zone (or off the canvas) → score 0, fail.
+- Light criteria: after the real screenshot the renderer hides `[data-layer="content"]` and screenshots the bare
+  lighting (`packages/renderer/src/light.ts`, stored as `layout.light`). `light-contrast`: WCAG contrast of the
+  headline colour vs the **p95** background luminance behind each headline line ≥ **4.5**, accent word (accent colour)
+  ≥ **3**. `light-photo-zone`: p90 luminance inside each profile-photo circle < **75 %** of the canvas peak (p99.5).
 - Fonts (Geist, Instrument Serif) are loaded by `apps/web/src/app/layout.tsx` via `next/font` and exposed as `--font-geist` / `--font-instrument-serif`. New fonts go there too.
 
 ## Adding a style
-1. `packages/templates/src/themes/<id>.ts` implementing `Theme`; register in `themes/index.ts`.
+1. `packages/templates/src/themes/<id>.ts` implementing `Theme` (incl. `lighting` ranges + `defaults`); register in `themes/index.ts`.
 2. If it needs a new layout, add a template component and route it in `Banner.tsx`.
 3. `pnpm render:test`, look at `out/`, compare with `references/Banners/`, fix, repeat.
 
@@ -77,6 +83,7 @@ When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `broke
 1. **Two-font headline**: heavy, tightly tracked sans + exactly ONE word in an italic serif.
 2. **One accent colour** only: accent word, chip dots, CTA. Nowhere else.
 3. **Lighting, not flat colour**: deep base gradient + soft glow + diagonal light streak + vignette + 2–5% grain.
+   Seeded per user from the preset's ranges (see **Seeded lighting**); light never behind the headline or in a photo zone.
 4. **Glass pills**: translucent white fill, thin light border, backdrop blur.
 5. **Social proof**: avatar stack + "+N", OR white logos at ~60% opacity, OR a stats row.
 6. **Photo** (when present): cutout, colour-graded to the style, with a rim light.
@@ -115,10 +122,35 @@ screenshot when LinkedIn redesigns. They are defined once as mockup CSS px and c
 Consequences for templates: content x ∈ [214, 1370] (crop + 16 px), text column right pad 214, nothing below
 y ≈ 170 left of x ≈ 565. Tolerance: 1 px.
 
+## Seeded lighting (`packages/templates/src/lighting/`)
+Backgrounds are code-generated: each preset's `Theme.lighting` holds an allowed **range** per parameter plus
+`defaults` (the canonical look, used when `lightSeed` is absent; must lie inside the ranges). `resolveLighting(ranges,
+seed, { columnLeft })` picks values with mulberry32 (same seed → same background everywhere) and rejects picks whose
+hero-beam core comes within 24 px of the text column (y 90–300) or meets the bottom edge / centres a glow inside a
+photo circle (up to 64 tries, then `defaults`). `Background.tsx` draws it with CSS gradients + blur + screen blending;
+grain is seeded SVG `feTurbulence`, always on (min 2 %). Hue shift rotates base + light colours only, never the UI accent.
+Only the hero beam is guarded geometrically; the renderer's light criteria judge the real pixels.
+
+**Midnight Glow ranges** (x/y in % of canvas, sizes/widths in px, angles in deg) — narrowed after reviewing seed grids:
+
+| Parameter | Range | Default | Why narrowed |
+|---|---|---|---|
+| base angle / hueShift / lightness | 105–125 / **−6…+2** / 0.90–1.12 | 115 / 0 / 1 | hue > +2 drifts violet |
+| floor glow (`glow`) x / y / size / intensity | **27–37** / **110–122** / 880–1120 / 0.72–0.92 | 30 / 112 / 1000 / 0.85 | x < 27 or y < 110 pools light under the mobile photo; x > 37 lights the headline |
+| sky glow (`glow2`) x / y / size / intensity | 84–100 / −42…−18 / 640–880 / 0.45–0.68 | 92 / −30 / 760 / 0.6 | |
+| band x / angle / width / intensity | **35–41** / −20…−12 / 300–420 / 0.45–0.62 | 40 / −16 / 360 / 0.55 | x > 41 puts the band behind the headline |
+| streaks count / hero x / angle / width | 1–3 / **32–35** / −30…−21 / **90–122** | 2 / 33 / −26 / 110 | x < 32 drops the hotspot into the mobile photo; width > 122 floods the text edge |
+| hero softness / intensity / echo spacing | 0.85–1.25 / 0.50–0.68 / 5–9 % | 1 / 0.6 / 7 % | echoes: width 28–52, angle hero −3°·k, intensity hero·0.35/k |
+| field / vignette / grain / grid | 0.34–0.48 / 0.62–0.76 / 0.038–0.052 / 0.05–0.085 | 0.42 / 0.7 / 0.045 / 0.07 | |
+
+Measured on 36 seeds after narrowing: headline ≥ 5.8:1, accent ≥ 4.5:1, mobile photo zone ≤ 63 % of peak (canonical 51 %).
+New preset = new ranges + defaults; run `pnpm render:backgrounds`, review the grid, narrow any range behind an ugly seed.
+
 ## Workflow — always use the visual feedback loop
 After any template/theme change: `pnpm render:test`, open the PNGs in `out/`, compare against
 `references/Banners/`, list the differences, fix, repeat. Work on one style at a time.
-A failing safe-zone verdict is a bug, never something to waive. Check `/preview` (desktop + mobile, zones on) too.
+A failing safe-zone or light verdict is a bug, never something to waive. After lighting changes also run
+`pnpm render:backgrounds` and look at the grid: all 12 must look premium and clearly the same style. Check `/preview` (desktop + mobile, zones on) too.
 Refactors that must not change the look: save `out/` first, then `pnpm compare <saved> out` must report IDENTICAL.
 
 ## Photo rules (services/vision + template placement)

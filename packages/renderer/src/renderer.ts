@@ -5,6 +5,7 @@ import { chromium, type Browser, type Page } from "playwright";
 import { BANNER_H, BANNER_W, BannerSpec, RENDER_SCALE, type BannerSpecInput } from "@banner/templates";
 import { specHash } from "./hash";
 import { measureLayout, type LayoutReport } from "./layout";
+import { LIGHT_STATS_VERSION, measureLight } from "./light";
 import { reviewLayout, type ArtDirectorReview } from "./art-director";
 import { CACHE_DIR } from "./paths";
 import { ensureWebServer, stopServer } from "./server";
@@ -72,7 +73,9 @@ export class Renderer {
     // Layout sidecar: same hash, so a cache hit also skips measuring.
     const layoutPath = join(this.cacheDir, `${hash}.layout.json`);
     const needPng = !existsSync(cachePath);
-    const needLayout = !existsSync(layoutPath);
+    // Older sidecars lack light stats → measure again (the PNG stays cached).
+    const cachedLayout = existsSync(layoutPath) ? (JSON.parse(readFileSync(layoutPath, "utf8")) as LayoutReport) : null;
+    const needLayout = cachedLayout?.light?.v !== LIGHT_STATS_VERSION;
     let layout: LayoutReport;
 
     if (needPng || needLayout) {
@@ -83,14 +86,16 @@ export class Renderer {
       const el = page.locator('[data-ready="true"]');
       await el.waitFor({ timeout: 30_000 });
       layout = await measureLayout(page);
-      writeAtomic(layoutPath, JSON.stringify(layout));
       if (needPng) {
         const tmp = `${cachePath}.${process.pid}.tmp.png`;
         await el.screenshot({ path: tmp });
         renameSync(tmp, cachePath); // atomic: never leave half-written cache entries
       }
+      // After the real screenshot: this one hides the content layer to see the bare light.
+      layout.light = await measureLight(page, layout.boxes);
+      writeAtomic(layoutPath, JSON.stringify(layout));
     } else {
-      layout = JSON.parse(readFileSync(layoutPath, "utf8")) as LayoutReport;
+      layout = cachedLayout!;
     }
     const cached = !needPng;
 
@@ -98,7 +103,7 @@ export class Renderer {
       mkdirSync(dirname(opts.outPath), { recursive: true });
       copyFileSync(cachePath, opts.outPath);
     }
-    return { hash, path: opts.outPath ?? cachePath, cached, layout, review: reviewLayout(layout) };
+    return { hash, path: opts.outPath ?? cachePath, cached, layout, review: reviewLayout(layout, spec) };
   }
 
   async close() {

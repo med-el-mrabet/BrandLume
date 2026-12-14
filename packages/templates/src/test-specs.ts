@@ -1,4 +1,7 @@
 import type { BannerSpecInput } from "./spec";
+import { placeholderLogoSvg, svgDataUri } from "./placeholders";
+
+const demoLogo = svgDataUri(placeholderLogoSvg("Northwind"));
 
 /** Fixtures used for design QA. Every style must look right with ALL of them. */
 export const testSpecs: Record<string, BannerSpecInput> = {
@@ -34,6 +37,24 @@ export const testSpecs: Record<string, BannerSpecInput> = {
     chips: ["AI", "SaaS"],
     proof: { type: "logos", items: ["Northwind", "Contoso", "Fabrikam"] },
   },
+  /** Company mode: generated brand palette + required logo. */
+  brand: {
+    style: "midnight-glow",
+    layout: "text-right-photo-left",
+    eyebrow: "Customer Success Lead",
+    headline: [{ t: "Onboarding that" }, { t: "sticks.", accent: true }],
+    subline: "Helping 300+ customers go live in under 30 days.",
+    chips: ["Onboarding", "Renewals", "Playbooks"],
+    proof: { type: "avatars", count: 300, label: "customers onboarded" },
+    cta: "Say hello",
+    brand: {
+      name: "Northwind",
+      logo: demoLogo,
+      palette: { base: "#0b6e4f", accent: "#f2c14e" },
+      fonts: { sans: "inter", serif: "playfair" },
+      required: ["logo"],
+    },
+  },
 };
 
 /**
@@ -44,5 +65,10 @@ export const brokenTestSpecs: Record<string, BannerSpecInput> = {
   "broken-text-left": {
     ...testSpecs.default,
     layout: "text-left",
+  },
+  /** Required logo that cannot load: the required-elements criterion MUST fail. */
+  "broken-missing-logo": {
+    ...testSpecs.default,
+    brand: { name: "Northwind", logo: "data:image/png;base64,AAAA", required: ["logo"] },
   },
 };

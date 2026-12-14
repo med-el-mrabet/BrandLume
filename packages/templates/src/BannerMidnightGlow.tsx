@@ -1,11 +1,12 @@
 "use client";
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Theme } from "./themes/types";
 import { BANNER_H, BANNER_W } from "./canvas";
 import { HIDDEN_ZONES, SAFE_X_MAX, SAFE_X_MIN } from "./linkedin";
 import type { BannerSpec, Photo, Proof } from "./spec";
-import { grainDataUri } from "./effects";
+import { baseBackground, GrainLayer, LightingLayers } from "./lighting/Background";
+import { resolveLighting } from "./lighting/engine";
 
 type Props = { data: BannerSpec; theme: Theme; debug?: boolean };
 
@@ -53,7 +54,7 @@ const QA_TEXT_LEFT = { left: 56, width: 820 };
 const qa = (role: string, kind: "text" | "box") => ({ "data-qa": role, "data-qa-kind": kind });
 
 export function BannerMidnightGlow({ data, theme, debug }: Props) {
-  const { colors: c, fonts: f, effects: fx, glass } = theme;
+  const { colors: c, fonts: f, glass } = theme;
   const columnRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const [fontSize, setFontSize] = useState(HEADLINE_MAX);
@@ -65,10 +66,18 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const photo = data.photo ? photoLayout(data.photo) : null;
   // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
   const [photoDone, setPhotoDone] = useState(!photo);
-  const ready = fitted && photoDone;
+  // Brand logo: "ok" once decoded (only then is it measured), "error" if it can't load, so a
+  // required-but-broken logo fails the art director's required-elements check.
+  const [logoState, setLogoState] = useState<"loading" | "ok" | "error">(data.brand?.logo ? "loading" : "error");
+  const ready = fitted && photoDone && (!data.brand?.logo || logoState !== "loading");
   const textLeft = data.layout === "text-left";
   const colLeft = textLeft ? QA_TEXT_LEFT.left : photo ? COL_LEFT_WITH_PHOTO : COL_LEFT;
   const colRight = textLeft ? BANNER_W - QA_TEXT_LEFT.left - QA_TEXT_LEFT.width : COL_RIGHT_PAD;
+  // Seeded lighting (no seed → the preset's canonical look). Guarded against the text column.
+  const lighting = useMemo(
+    () => resolveLighting(theme.lighting, data.lightSeed, { columnLeft: colLeft }),
+    [theme.lighting, data.lightSeed, colLeft],
+  );
 
   // Shrink the headline until it fits in N lines AND the column fits the canvas.
   useLayoutEffect(() => {
@@ -108,6 +117,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   return (
     <div
       data-ready={ready ? "true" : "false"}
+      data-headline-size={fontSize}
       style={{
         position: "relative",
         width: BANNER_W,
@@ -116,60 +126,14 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
         isolation: "isolate",
         fontFamily: f.sans,
         color: c.text,
-        background: `linear-gradient(115deg, ${c.baseFrom} 0%, ${c.baseTo} 100%)`,
+        background: baseBackground(theme, lighting),
       }}
     >
-      {/* ── Lighting ─────────────────────────────────────────── */}
-      <Glow color={c.glow} x={fx.glowPos.x} y={fx.glowPos.y} size={fx.glowPos.size} opacity={0.85} />
-      <Glow color={c.glow2} x={fx.glow2Pos.x} y={fx.glow2Pos.y} size={fx.glow2Pos.size} opacity={0.6} />
+      {/* ── Lighting (seeded, see lighting/engine.ts) ─────────── */}
+      <LightingLayers theme={theme} lighting={lighting} />
 
-      {/* Wide soft light band: the dominant light shape in the blue references. */}
-      <div style={{
-        position: "absolute", left: `${fx.band.x}%`, top: "50%", width: fx.band.width, height: 1200,
-        transform: `translate(-50%, -50%) rotate(${fx.band.angle}deg)`,
-        background: `linear-gradient(90deg, transparent 0%, ${c.glow} 38%, ${c.accentLight} 50%, ${c.glow} 62%, transparent 100%)`,
-        filter: "blur(48px)", opacity: fx.band.opacity, mixBlendMode: "screen",
-      }} />
-      {/* Diagonal beam: very wide bloom, soft body, thin hot core. Tapers toward the top. */}
-      <Beam x={fx.beam.x} angle={fx.beam.angle} width={fx.beam.width * 4} blur={70}
-        color={c.glow} opacity={fx.beam.opacity * 0.7} />
-      <Beam x={fx.beam.x} angle={fx.beam.angle} width={fx.beam.width * 1.2} blur={34}
-        color={c.accent} opacity={fx.beam.opacity * 0.8} />
-      <Beam x={fx.beam.x + 0.3} angle={fx.beam.angle} width={14} blur={6}
-        color={c.accentLight} opacity={fx.beam.opacity * 0.7} />
-      <Beam x={fx.beam.x + 0.3} angle={fx.beam.angle} width={3} blur={1}
-        color="#ffffff" opacity={fx.beam.opacity * 0.85} />
-      {/* Faint secondary streak for depth. */}
-      <Beam x={fx.beam.x + 7} angle={fx.beam.angle - 3} width={40} blur={16}
-        color={c.accent} opacity={fx.beam.opacity * 0.35} />
-      {/* Source hotspot where the beam meets the bottom edge. */}
-      <div style={{
-        position: "absolute", left: `${fx.beam.x + 2}%`, bottom: -150, width: 560, height: 260,
-        transform: "translateX(-50%)",
-        background: `radial-gradient(ellipse at center, ${c.accentLight}66 0%, ${c.glow}40 30%, transparent 68%)`,
-        filter: "blur(24px)", mixBlendMode: "screen",
-      }} />
-      {/* Soft ambient light behind the text so the right side isn't flat. */}
-      <div style={{
-        position: "absolute", left: "52%", top: "-10%", width: 1000, height: 560,
-        background: `radial-gradient(closest-side, ${c.glow} 0%, ${c.glow2} 55%, transparent 100%)`,
-        filter: "blur(40px)", opacity: fx.field,
-      }} />
-
-      {fx.grid > 0 && <Grid opacity={fx.grid} />}
-
-      {/* Readability scrim behind the text column. */}
-      <div style={{
-        position: "absolute", inset: 0,
-        background: `linear-gradient(90deg, transparent 0%, transparent 36%, ${c.baseFrom}40 62%, ${c.baseFrom}66 100%)`,
-      }} />
-
-      {/* Vignette */}
-      <div style={{
-        position: "absolute", inset: 0,
-        background: `radial-gradient(130% 160% at 42% 45%, transparent 45%, rgba(0,0,0,${fx.vignette}) 100%)`,
-      }} />
-
+      {/* Content layer: the renderer hides it to measure the bare lighting behind the text. */}
+      <div data-layer="content" style={{ position: "absolute", inset: 0 }}>
       {/* ── Photo (optional cutout) ──────────────────────────── */}
       {photo && (
         // Relit cutout already carries the style's light + rim; only seat it with a soft shadow.
@@ -183,7 +147,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       )}
 
       {/* ── Top-left zone (free space above the profile photo) ── */}
-      {!textLeft && <TopLeft data={data} theme={theme} />}
+      {!textLeft && <TopLeft data={data} theme={theme} logoState={logoState} onLogo={setLogoState} />}
 
       {/* ── Text column ──────────────────────────────────────── */}
       <div ref={columnRef} style={{
@@ -204,7 +168,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
             <span key={i}>
               {i > 0 && " "}
               {tok.accent ? (
-                <span style={{
+                <span {...qa("accent", "text")} style={{
                   fontFamily: f.serif, fontStyle: "italic", fontWeight: 400,
                   fontSize: "1.1em", letterSpacing: "-0.01em", lineHeight: 0.9,
                   background: accentGradient, WebkitBackgroundClip: "text", backgroundClip: "text",
@@ -236,12 +200,10 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
         </div>
       </div>
 
+      </div>
+
       {/* Grain on top of everything — kills gradient banding. */}
-      <div style={{
-        position: "absolute", inset: 0, pointerEvents: "none",
-        backgroundImage: `url("${grainDataUri}")`, backgroundSize: "180px 180px",
-        opacity: fx.grain, mixBlendMode: "overlay",
-      }} />
+      <GrainLayer lighting={lighting} />
 
       {debug && <SafeZoneOverlay />}
     </div>
@@ -249,44 +211,6 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
 }
 
 /* ── Pieces ──────────────────────────────────────────────────── */
-
-function Glow({ color, x, y, size, opacity }: { color: string; x: number; y: number; size: number; opacity: number }) {
-  return (
-    <div style={{
-      position: "absolute", left: `${x}%`, top: `${y}%`, width: size, height: size * 0.62,
-      transform: "translate(-50%, -50%)", borderRadius: "50%",
-      background: `radial-gradient(closest-side, ${color} 0%, ${color}66 45%, transparent 100%)`,
-      opacity, filter: "blur(30px)",
-    }} />
-  );
-}
-
-function Beam({ x, angle, width, blur, color, opacity }: {
-  x: number; angle: number; width: number; blur: number; color: string; opacity: number;
-}) {
-  return (
-    <div style={{
-      position: "absolute", left: `${x}%`, top: "50%", width, height: 1400,
-      transform: `translate(-50%, -50%) rotate(${angle}deg)`,
-      background: `linear-gradient(90deg, transparent 0%, ${color}55 30%, ${color} 50%, ${color}55 70%, transparent 100%)`,
-      // Fades in from the top, strongest at the bottom edge (light source below frame).
-      maskImage: "linear-gradient(180deg, transparent 22%, rgba(0,0,0,.35) 42%, black 62%, black 100%)",
-      filter: `blur(${blur}px)`, opacity, mixBlendMode: "screen",
-    }} />
-  );
-}
-
-/** Faint dot grid, masked to fade out toward the edges. */
-function Grid({ opacity }: { opacity: number }) {
-  return (
-    <div style={{
-      position: "absolute", inset: 0, opacity,
-      backgroundImage: "radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.4px)",
-      backgroundSize: "22px 22px",
-      maskImage: "radial-gradient(ellipse at 65% 45%, black 0%, transparent 70%)",
-    }} />
-  );
-}
 
 function Eyebrow({ text, theme }: { text: string; theme: Theme }) {
   return (
@@ -328,10 +252,36 @@ const AVATAR_FILLS = [
 type AvatarsProof = Extract<Proof, { type: "avatars" }>;
 type StatsProof = Extract<Proof, { type: "stats" }>;
 
+/** Company logo (brand lock), then the logos row or the role pill. */
+function TopLeft({ data, theme, logoState, onLogo }: {
+  data: BannerSpec; theme: Theme; logoState: "loading" | "ok" | "error"; onLogo: (s: "ok" | "error") => void;
+}) {
+  const logo = data.brand?.logo;
+  const hasProof = data.proof?.type === "logos" || data.proof?.type === "avatars";
+  const rest = hasProof ? <TopLeftProof data={data} theme={theme} /> : null;
+  if (!logo) return rest && <div style={TOP_LEFT_BOX}>{rest}</div>;
+  return (
+    <div style={{ ...TOP_LEFT_BOX, gap: 20 }}>
+      {logoState !== "error" && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={logo} alt={data.brand?.name ?? ""} {...(logoState === "ok" ? qa("brand-logo", "box") : {})}
+          // complete is also true for an image that failed before hydration (onError never fires then).
+          ref={(el) => { if (el?.complete) onLogo(el.naturalWidth > 0 ? "ok" : "error"); }}
+          onLoad={() => onLogo("ok")} onError={() => onLogo("error")}
+          style={{ height: 30, width: "auto", maxWidth: 220, objectFit: "contain", display: "block" }} />
+      )}
+      {rest && <span style={{ width: 1, height: 22, background: theme.glass.border }} />}
+      {rest}
+    </div>
+  );
+}
+
+const TOP_LEFT_BOX: CSSProperties = { position: "absolute", left: TOP_LEFT_X, top: 46, display: "flex", alignItems: "center" };
+
 /** Logos row, or the role as a glass pill when the role isn't already above the headline. */
-function TopLeft({ data, theme }: { data: BannerSpec; theme: Theme }) {
+function TopLeftProof({ data, theme }: { data: BannerSpec; theme: Theme }) {
   const c = theme.colors;
-  const box: CSSProperties = { position: "absolute", left: TOP_LEFT_X, top: 46, display: "flex", alignItems: "center" };
+  const box: CSSProperties = { display: "flex", alignItems: "center" };
   if (data.proof?.type === "logos") {
     return (
       <div style={{ ...box, gap: 26 }}>

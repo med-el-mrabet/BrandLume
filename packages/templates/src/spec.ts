@@ -56,6 +56,28 @@ export const ProcessedPhoto = z.object({
   }),
 });
 
+const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected #rrggbb");
+
+/** Font pairs that are loaded by apps/web/src/app/layout.tsx (free Google Fonts only). */
+export const SansFont = z.enum(["geist", "inter"]);
+export const SerifFont = z.enum(["instrument-serif", "playfair"]);
+
+/** Elements a brand lock can require on every banner; checked by the art director. */
+export const RequiredElement = z.enum(["logo"]);
+
+/**
+ * Company branding layered on top of a style preset (Company mode). The palette is fed through
+ * `generateTheme` (themes/generator.ts) so a brand is two colours, never hand-written tokens.
+ */
+export const Brand = z.object({
+  name: z.string().min(1).max(60),
+  /** Company logo (light/white artwork on transparent works best). Shown top-left. */
+  logo: z.url().optional(),
+  palette: z.object({ base: Hex, accent: Hex }).optional(),
+  fonts: z.object({ sans: SansFont.default("geist"), serif: SerifFont.default("instrument-serif") }).optional(),
+  required: z.array(RequiredElement).default([]),
+});
+
 /** Either a plain image URL (treated as an already-aligned cutout) or a processed photo. */
 export const Photo = z.union([z.url(), ProcessedPhoto]);
 
@@ -75,6 +97,13 @@ export const BannerSpec = z.object({
   cta: z.string().max(24).optional(),
   /** Processed cutout from services/vision (preferred) or a cutout URL. */
   photo: Photo.optional(),
+  /** Company brand lock (logo, generated palette, fonts, required elements). */
+  brand: Brand.optional(),
+  /**
+   * Seed for the background lighting ("Shuffle light" = new seed). Same seed → same light.
+   * Omitted → the style's canonical lighting. See lighting/engine.ts.
+   */
+  lightSeed: z.number().int().nonnegative().max(2 ** 32 - 1).optional(),
 });
 
 /** Parsed spec (defaults applied). */
@@ -86,3 +115,6 @@ export type Proof = z.infer<typeof Proof>;
 export type Layout = z.infer<typeof Layout>;
 export type ProcessedPhoto = z.infer<typeof ProcessedPhoto>;
 export type Photo = z.infer<typeof Photo>;
+export type Brand = z.output<typeof Brand>;
+export type BrandInput = z.input<typeof Brand>;
+export type RequiredElement = z.infer<typeof RequiredElement>;

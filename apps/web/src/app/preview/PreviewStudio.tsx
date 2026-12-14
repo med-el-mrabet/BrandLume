@@ -1,8 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
-import { Banner, type BannerSpec } from "@banner/templates";
+import { useMemo, useState } from "react";
+import { Banner, newLightSeed, type BannerSpec } from "@banner/templates";
 import { ProfilePreview, type PreviewMode } from "@/components/ProfilePreview";
 
 export function PreviewStudio({ spec, samples, sample, styles, initialMode, initialZones }: {
@@ -15,6 +15,9 @@ export function PreviewStudio({ spec, samples, sample, styles, initialMode, init
 }) {
   const [mode, setMode] = useState<PreviewMode>(initialMode);
   const [zones, setZones] = useState(initialZones);
+  // "Shuffle light": a new lightSeed re-lights the same design (undefined = canonical look).
+  const [lightSeed, setLightSeed] = useState<number | undefined>(spec.lightSeed);
+  const lit = useMemo(() => ({ ...spec, lightSeed }), [spec, lightSeed]);
   const photo = typeof spec.photo === "object" ? (spec.photo.files.profile_400 ?? spec.photo.files.profile_800) : undefined;
   const href = (s: string) => `/preview?sample=${s}&style=${spec.style}&mode=${mode}${zones ? "&zones=1" : ""}`;
 
@@ -37,6 +40,16 @@ export function PreviewStudio({ spec, samples, sample, styles, initialMode, init
             </button>
           ))}
         </div>
+        <div className="flex items-center gap-2">
+          <button onClick={() => setLightSeed(newLightSeed())}
+            className="h-8 rounded-full border border-white/15 px-3 text-sm text-white/80 hover:text-white">
+            Shuffle light
+          </button>
+          {lightSeed !== undefined && (
+            <button onClick={() => setLightSeed(undefined)} className="text-xs text-white/50 hover:text-white"
+              title="Back to the style's canonical lighting">seed {lightSeed} ×</button>
+          )}
+        </div>
         <label className="flex cursor-pointer select-none items-center gap-2 text-sm text-white/80">
           <input type="checkbox" checked={zones} onChange={(e) => setZones(e.target.checked)} className="size-4 accent-red-500" />
           Show safe zones
@@ -50,7 +63,7 @@ export function PreviewStudio({ spec, samples, sample, styles, initialMode, init
         <ProfilePreview
           mode={mode}
           showSafeZones={zones}
-          banner={<Banner spec={spec} />}
+          banner={<Banner spec={lit} />}
           photoSrc={photo}
           headline={spec.eyebrow}
         />
