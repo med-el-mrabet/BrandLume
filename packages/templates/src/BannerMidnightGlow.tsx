@@ -69,6 +69,13 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       <Glow color={c.glow} x={fx.glowPos.x} y={fx.glowPos.y} size={fx.glowPos.size} opacity={0.85} />
       <Glow color={c.glow2} x={fx.glow2Pos.x} y={fx.glow2Pos.y} size={fx.glow2Pos.size} opacity={0.6} />
 
+      {/* Wide soft light band: the dominant light shape in the blue references. */}
+      <div style={{
+        position: "absolute", left: `${fx.band.x}%`, top: "50%", width: fx.band.width, height: 1200,
+        transform: `translate(-50%, -50%) rotate(${fx.band.angle}deg)`,
+        background: `linear-gradient(90deg, transparent 0%, ${c.glow} 38%, ${c.accentLight} 50%, ${c.glow} 62%, transparent 100%)`,
+        filter: "blur(48px)", opacity: fx.band.opacity, mixBlendMode: "screen",
+      }} />
       {/* Diagonal beam: very wide bloom, soft body, thin hot core. Tapers toward the top. */}
       <Beam x={fx.beam.x} angle={fx.beam.angle} width={fx.beam.width * 4} blur={70}
         color={c.glow} opacity={fx.beam.opacity * 0.7} />
@@ -90,9 +97,9 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       }} />
       {/* Soft ambient light behind the text so the right side isn't flat. */}
       <div style={{
-        position: "absolute", left: "58%", top: "-20%", width: 900, height: 520,
-        background: `radial-gradient(closest-side, ${c.glow}2e 0%, ${c.glow2}1f 50%, transparent 100%)`,
-        filter: "blur(40px)",
+        position: "absolute", left: "52%", top: "-10%", width: 1000, height: 560,
+        background: `radial-gradient(closest-side, ${c.glow} 0%, ${c.glow2} 55%, transparent 100%)`,
+        filter: "blur(40px)", opacity: fx.field,
       }} />
 
       {fx.grid > 0 && <Grid opacity={fx.grid} />}
@@ -100,7 +107,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       {/* Readability scrim behind the text column. */}
       <div style={{
         position: "absolute", inset: 0,
-        background: `linear-gradient(90deg, transparent 0%, transparent 36%, ${c.baseFrom}8c 62%, ${c.baseFrom}b0 100%)`,
+        background: `linear-gradient(90deg, transparent 0%, transparent 36%, ${c.baseFrom}40 62%, ${c.baseFrom}66 100%)`,
       }} />
 
       {/* Vignette */}
@@ -118,12 +125,18 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
         }} />
       )}
 
+      {/* ── Top-left zone (free space above the profile photo) ── */}
+      <TopLeft data={data} theme={theme} />
+
       {/* ── Text column ──────────────────────────────────────── */}
       <div ref={columnRef} style={{
         position: "absolute", left: COL_LEFT, right: COL_RIGHT_PAD, top: COL_PAD_Y, bottom: COL_PAD_Y,
         display: "flex", flexDirection: "column", justifyContent: "center",
       }}>
-        <Eyebrow text={data.eyebrow} theme={theme} />
+        {/* Avatar proof leads the column (reference pattern); otherwise the role eyebrow does. */}
+        {data.proof?.type === "avatars"
+          ? <AvatarProof proof={data.proof} theme={theme} />
+          : <Eyebrow text={data.eyebrow} theme={theme} />}
 
         <h1 ref={headlineRef} style={{
           margin: "16px 0 0", fontSize, lineHeight: HEADLINE_LINE_HEIGHT,
@@ -156,13 +169,13 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
           {data.chips.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
               {/* Fewer chips when the row also carries proof + CTA, so it never crowds. */}
-              {data.chips.slice(0, data.proof && data.cta ? 3 : 4).map((chip) => (
+              {data.chips.slice(0, data.proof?.type === "stats" && data.cta ? 3 : 4).map((chip) => (
                 <Chip key={chip} label={chip} theme={theme} glass={glass} />
               ))}
             </div>
           )}
           <div style={{ flex: 1 }} />
-          {data.proof && <ProofBlock proof={data.proof} theme={theme} />}
+          {data.proof?.type === "stats" && <StatsBar proof={data.proof} theme={theme} />}
           {data.cta && <Cta label={data.cta} theme={theme} />}
         </div>
       </div>
@@ -207,14 +220,14 @@ function Beam({ x, angle, width, blur, color, opacity }: {
   );
 }
 
+/** Faint dot grid, masked to fade out toward the edges. */
 function Grid({ opacity }: { opacity: number }) {
   return (
     <div style={{
       position: "absolute", inset: 0, opacity,
-      backgroundImage:
-        "linear-gradient(rgba(255,255,255,.5) 1px, transparent 1px), linear-gradient(90deg, rgba(255,255,255,.5) 1px, transparent 1px)",
-      backgroundSize: "44px 44px",
-      maskImage: "radial-gradient(ellipse at 70% 50%, black 0%, transparent 75%)",
+      backgroundImage: "radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.4px)",
+      backgroundSize: "22px 22px",
+      maskImage: "radial-gradient(ellipse at 65% 45%, black 0%, transparent 70%)",
     }} />
   );
 }
@@ -256,51 +269,79 @@ const AVATAR_FILLS = [
   ["#5a3d55", "#2a1a28"], ["#4a556b", "#232a3a"],
 ];
 
-function ProofBlock({ proof, theme }: { proof: Proof; theme: Theme }) {
+type AvatarsProof = Extract<Proof, { type: "avatars" }>;
+type StatsProof = Extract<Proof, { type: "stats" }>;
+
+/** Logos row, or the role as a glass pill when the role isn't already above the headline. */
+function TopLeft({ data, theme }: { data: BannerSpec; theme: Theme }) {
   const c = theme.colors;
-  if (proof.type === "avatars") {
-    const initials = proof.initials ?? ["AL", "MR", "JS", "KD"];
+  const box: CSSProperties = { position: "absolute", left: 56, top: 46, display: "flex", alignItems: "center" };
+  if (data.proof?.type === "logos") {
     return (
-      <div style={{ display: "flex", alignItems: "center", gap: 12, marginRight: 22 }}>
-        <div style={{ display: "flex" }}>
-          {initials.slice(0, 4).map((ini, i) => (
-            <span key={ini + i} style={{
-              width: 34, height: 34, borderRadius: 999, marginLeft: i ? -8 : 0,
-              border: `2px solid ${c.baseFrom}`, position: "relative", zIndex: 10 - i,
-              background: `linear-gradient(140deg, ${AVATAR_FILLS[i % 5][0]}, ${AVATAR_FILLS[i % 5][1]})`,
-              display: "grid", placeItems: "center", fontSize: 10.5, fontWeight: 600, paddingLeft: i ? 4 : 0,
-              color: "rgba(255,255,255,.85)", letterSpacing: "0.02em",
-            }}>{ini}</span>
-          ))}
-        </div>
-        <div style={{ lineHeight: 1.15 }}>
-          <div style={{ fontSize: 15, fontWeight: 650, letterSpacing: "-0.01em" }}>+{proof.count}</div>
-          <div style={{ fontSize: 12, color: c.textSubtle }}>{proof.label}</div>
-        </div>
-      </div>
-    );
-  }
-  if (proof.type === "stats") {
-    return (
-      <div style={{ display: "flex", gap: 26, marginRight: 24 }}>
-        {proof.items.slice(0, 3).map((s) => (
-          <div key={s.label} style={{ lineHeight: 1.1 }}>
-            <div style={{ fontSize: 22, fontWeight: 650, letterSpacing: "-0.03em" }}>{s.value}</div>
-            <div style={{ fontSize: 12, color: c.textSubtle, marginTop: 2, whiteSpace: "nowrap" }}>{s.label}</div>
-          </div>
+      <div style={{ ...box, gap: 26 }}>
+        {data.proof.items.slice(0, 4).map((l) => (
+          <span key={l} style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: c.text, opacity: 0.62 }}>{l}</span>
         ))}
       </div>
     );
   }
+  if (data.proof?.type === "avatars") {
+    const g = theme.glass;
+    return (
+      <div style={box}>
+        <span style={{
+          display: "inline-flex", alignItems: "center", gap: 9, height: 32, padding: "0 14px",
+          borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
+          backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`,
+          fontSize: 12, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: c.textMuted,
+        }}>
+          <span style={{ width: 6, height: 6, borderRadius: 999, background: c.accent, boxShadow: `0 0 8px ${c.accent}` }} />
+          {data.eyebrow}
+        </span>
+      </div>
+    );
+  }
+  return null;
+}
+
+function AvatarProof({ proof, theme }: { proof: AvatarsProof; theme: Theme }) {
+  const c = theme.colors;
+  const initials = proof.initials ?? ["AL", "MR", "JS", "KD"];
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 22, marginRight: 24 }}>
-      <span style={{
-        fontSize: 11, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase",
-        color: c.textSubtle,
-      }}>Trusted by</span>
-      <span style={{ width: 1, height: 18, background: "rgba(255,255,255,.18)" }} />
-      {proof.items.slice(0, 4).map((l) => (
-        <span key={l} style={{ fontSize: 16, fontWeight: 700, letterSpacing: "-0.03em", opacity: 0.6 }}>{l}</span>
+    <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+      <div style={{ display: "flex" }}>
+        {initials.slice(0, 4).map((ini, i) => (
+          <span key={ini + i} style={{
+            width: 30, height: 30, borderRadius: 999, marginLeft: i ? -8 : 0,
+            border: `2px solid ${c.baseTo}`, position: "relative", zIndex: 10 - i,
+            background: `linear-gradient(140deg, ${AVATAR_FILLS[i % 5][0]}, ${AVATAR_FILLS[i % 5][1]})`,
+            display: "grid", placeItems: "center", fontSize: 10, fontWeight: 600, paddingLeft: i ? 4 : 0,
+            color: "rgba(255,255,255,.85)", letterSpacing: "0.02em",
+          }}>{ini}</span>
+        ))}
+      </div>
+      <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: c.textMuted }}>
+        <span style={{ color: c.accentLight }}>+{proof.count}</span> {proof.label}
+      </span>
+    </div>
+  );
+}
+
+/** Stats grouped in one glass container (reference: "+1,4M CA/ans · +5j · +1"). */
+function StatsBar({ proof, theme }: { proof: StatsProof; theme: Theme }) {
+  const c = theme.colors;
+  const g = theme.glass;
+  return (
+    <div style={{
+      display: "flex", alignItems: "center", gap: 22, height: 42, padding: "0 20px", marginRight: 14,
+      borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
+      backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`, whiteSpace: "nowrap",
+    }}>
+      {proof.items.slice(0, 3).map((s) => (
+        <span key={s.label} style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
+          <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: "-0.03em", color: c.text }}>{s.value}</span>
+          <span style={{ fontSize: 13, color: c.textSubtle }}>{s.label}</span>
+        </span>
       ))}
     </div>
   );

@@ -40,6 +40,10 @@ export type Theme = {
   effects: {
     /** Diagonal light streak. */
     beam: { angle: number; opacity: number; x: number; width: number };
+    /** Wide soft light band (the dominant light shape). */
+    band: { angle: number; opacity: number; x: number; width: number };
+    /** Opacity of the ambient light field behind the text column. */
+    field: number;
     /** Glow centre as % of canvas. */
     glowPos: { x: number; y: number; size: number };
     glow2Pos: { x: number; y: number; size: number };
@@ -47,7 +51,7 @@ export type Theme = {
     vignette: number;
     /** 0–1 film grain opacity (keep 0.02–0.05). */
     grain: number;
-    /** Faint grid overlay opacity, 0 to disable. */
+    /** Faint dot-grid overlay opacity, 0 to disable. */
     grid: number;
   };
 

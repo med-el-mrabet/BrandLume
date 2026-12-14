@@ -78,6 +78,16 @@ When the schema changes, update `test-specs.ts` and this section.
 8. **LinkedIn crop**: canvas 1584×396; the profile photo covers the bottom-left
    (`AVATAR_SAFE_ZONE`). Text lives on the right. Check with `--debug`.
 
+### Layout zones (learned from references/Banners)
+- **Top-left** (x 56, y 46, above the avatar zone): logo row (`proof.type = "logos"`) or the role as a glass pill
+  (when `proof.type = "avatars"`). Never empty space if there's something to put there.
+- **Above the headline**: avatar proof line ("+50 TEAMS SUPPORTED") when present, otherwise the eyebrow.
+- **Bottom row**: chips → stats grouped in ONE glass bar → CTA.
+- Lighting reads as a wide soft band of light through the gap between avatar and text, not a thin streak;
+  the text side stays saturated (not black). Faint dot grid for texture.
+- References are full KITS (banner + matching profile photo backdrop + Featured cards: calendar/"book a call",
+  website mockup, YouTube, logo card + wide testimonial card with ★ 5.0). The export kit must match that.
+
 Quality rules enforced in code: headline auto-fits (78→34px, max 2 lines, column must fit);
 chips drop to 3 when proof + CTA share the row; free commercial fonts only (Google Fonts / Fontshare).
 

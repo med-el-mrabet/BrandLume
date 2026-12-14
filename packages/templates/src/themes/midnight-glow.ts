@@ -7,12 +7,12 @@ export const midnightGlow: Theme = {
   goodFor: ["Tech", "Data", "SaaS", "Logistics"],
 
   colors: {
-    baseFrom: "#03060f",
-    baseTo: "#071330",
-    glow: "#1f5bff",
-    glow2: "#0a2a8a",
-    accent: "#4d8dff",
-    accentLight: "#a9c8ff",
+    baseFrom: "#02041a",
+    baseTo: "#0a1a6e",
+    glow: "#2e55ff",
+    glow2: "#1631b8",
+    accent: "#5b8cff",
+    accentLight: "#c3d6ff",
     onAccent: "#050b1f",
     text: "#f3f6ff",
     textMuted: "rgba(226, 234, 255, 0.72)",
@@ -27,12 +27,14 @@ export const midnightGlow: Theme = {
   },
 
   effects: {
-    beam: { angle: -26, opacity: 0.8, x: 33, width: 110 },
+    band: { angle: -16, opacity: 0.55, x: 40, width: 360 },
+    field: 0.42,
+    beam: { angle: -26, opacity: 0.6, x: 33, width: 110 },
     glowPos: { x: 30, y: 112, size: 1000 },
     glow2Pos: { x: 92, y: -30, size: 760 },
     vignette: 0.7,
     grain: 0.045,
-    grid: 0,
+    grid: 0.07,
   },
 
   glass: {
