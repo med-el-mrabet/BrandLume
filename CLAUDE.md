@@ -125,15 +125,19 @@ Refactors that must not change the look: save `out/` first, then `pnpm compare <
 - **Cutout canvas** 1024×1280 (4:5), transparent. Eyes **level**, eye line at **38 %** height,
   head top (incl. hair) at **12 %**, eye midpoint centred. Very tall hair is capped at
   0.45× face height above the forehead so the face never gets tiny.
-- **Small faces** (< 400 px) → Real-ESRGAN, then CodeFormer at fidelity 0.7 (likeness over smoothness).
-- **Edges**: BiRefNet matting + our own decontamination (no background-coloured halos), stray blobs
+- **100 % local, free** (no paid APIs): rembg BiRefNet-portrait, Real-ESRGAN ncnn, GFPGAN ONNX, relight in code.
+  Never use CodeFormer (non-commercial licence).
+- **Small faces** (< 400 px) → Real-ESRGAN x4plus, then GFPGAN 1.4 blended at 70 % (likeness over smoothness).
+- **Edges**: BiRefNet-portrait + our own decontamination (no background-coloured halos), stray blobs
   removed. Wherever the subject would end in a hard line (photo frame, canvas sides/top) it fades.
   The canvas bottom never fades — bodies continue off the banner.
-- **Relight never changes the face**: only IC-Light's low-frequency light is transferred onto the
-  original pixels, then a rim light on the side facing the light.
-- **Light per style** (`services/vision/app/styles.py`, keep in sync with theme colours):
+- **Relight never changes the face**: colour/brightness only (neutralize → grade → key light → wash
+  → shade → rim). Intensities per style live in `packages/templates/src/themes/photo-light.json`,
+  the single source shared by the TS themes and services/vision.
+- **Light per style** (`packages/templates/src/themes/photo-light.json`):
   Midnight Glow = cool blue (#8fb0ff rim) from the right · Ember Noir = warm orange (#ffa25a) from
-  the right · Gold Prestige = golden (#f3d08a) from the top.
+  the right · Gold Prestige = golden (#f3d08a) from the top. Tune `grade`/`key`/`wash`/`rimStrength`
+  per preset in photo-light.json.
 - **Banner placement** (template): head top at y=40, eyes at y=150, eyes at x=606 → identical head
   size for everyone; text column moves to x=800 when a photo is present.
 - **Profile photo** 800 & 400 px on the style gradient: eyes 44 %, head top 16 %, centred for

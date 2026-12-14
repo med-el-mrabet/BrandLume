@@ -139,7 +139,7 @@ def sheet_for(path: Path, backends) -> Image.Image:
 def main(names: list[str]) -> None:
     OUT.mkdir(parents=True, exist_ok=True)
     backends = make_backends(VISION_BACKEND)
-    out = OUT if backends.name == "replicate" else OUT / "_local"
+    out = OUT
     out.mkdir(parents=True, exist_ok=True)
     photos = sorted(p for p in PHOTOS.glob("*.jpg") if not names or p.stem in names)
     sheets = []

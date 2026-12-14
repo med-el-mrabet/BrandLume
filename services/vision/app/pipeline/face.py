@@ -31,6 +31,7 @@ MAX_HAIR_ABOVE_FOREHEAD = 0.45
 _RIGHT_EYE = (33, 133)  # subject's right eye (viewer's left): outer, inner corner
 _LEFT_EYE = (362, 263)
 _FOREHEAD, _CHIN = 10, 152
+_NOSE_TIP, _MOUTH_VL, _MOUTH_VR = 1, 61, 291  # mouth corners, viewer-left / viewer-right
 
 _lock = threading.Lock()
 _landmarker = None
@@ -81,6 +82,9 @@ class Face:
     forehead: tuple[float, float]
     chin: tuple[float, float]
     bbox: tuple[float, float, float, float]  # x0, y0, x1, y1 of all landmarks
+    nose: tuple[float, float] = (0.0, 0.0)
+    mouth_l: tuple[float, float] = (0.0, 0.0)  # viewer-left corner
+    mouth_r: tuple[float, float] = (0.0, 0.0)
 
     @property
     def eye_mid(self) -> tuple[float, float]:
@@ -117,6 +121,7 @@ def _detect_in(rgb: np.ndarray, ox: float = 0, oy: float = 0) -> list[Face]:
             right_eye=mean(_RIGHT_EYE), left_eye=mean(_LEFT_EYE),
             forehead=tuple(pts[_FOREHEAD]), chin=tuple(pts[_CHIN]),
             bbox=(pts[:, 0].min(), pts[:, 1].min(), pts[:, 0].max(), pts[:, 1].max()),
+            nose=tuple(pts[_NOSE_TIP]), mouth_l=tuple(pts[_MOUTH_VL]), mouth_r=tuple(pts[_MOUTH_VR]),
         ))
     return sorted(faces, key=lambda f: f.size, reverse=True)
 
@@ -156,6 +161,11 @@ def detect_face(image: Image.Image) -> Face:
     if x0 < -margin or y0 < -margin or x1 > w + margin or y1 > h + margin:
         raise FaceError("Your face is cut off at the edge of the photo. Use a photo with your whole face in frame.")
     return face
+
+
+def five_points(face: Face) -> np.ndarray:
+    """Eyes (viewer-left, viewer-right), nose tip, mouth corners — the FFHQ alignment points."""
+    return np.array([face.right_eye, face.left_eye, face.nose, face.mouth_l, face.mouth_r], dtype=np.float32)
 
 
 @dataclass(frozen=True)

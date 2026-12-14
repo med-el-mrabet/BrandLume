@@ -1,89 +1,163 @@
-"""Local, no-cost backends for development and offline tests.
+"""Free, on-device backends (no paid APIs).
 
-Quality is NOT production: the segmenter runs at 256×256 (soft, approximate hair), and
-upscale/restore/relight are simple stand-ins. Use them to test geometry, crops, rim light,
-profile photos and renderer wiring without spending Replicate credit.
-Select with VISION_BACKEND=local.
+  background  rembg + BiRefNet-portrait (ONNX, CPU/CoreML)              MIT
+  upscale     Real-ESRGAN x4plus, ncnn-vulkan binary (GPU via MoltenVK)  BSD-3
+  restore     GFPGAN v1.4 ONNX (onnxruntime, CoreML when available)      Apache-2.0
+  relight     code: grade + key light + colour wash + rim (light.py)     —
 """
 
 from __future__ import annotations
 
 import hashlib
+import subprocess
+import tempfile
 import threading
+import zipfile
+from pathlib import Path
 
 import cv2
 import numpy as np
 from PIL import Image
 
-from ..config import ASSETS_DIR
-from .interfaces import Backends, RelightRequest
-
-SEGMENTER_URL = (
-    "https://storage.googleapis.com/mediapipe-models/image_segmenter/"
-    "selfie_multiclass_256x256/float32/1/selfie_multiclass_256x256.tflite"
+from ..config import (
+    ASSETS_DIR, GFPGAN_ONNX, GFPGAN_SHA256, GFPGAN_URL, REALESRGAN_BIN, REALESRGAN_ZIP_SHA256,
+    REALESRGAN_ZIP_URL, REMBG_MODEL,
 )
-SEGMENTER_SHA256 = "c6748b1253a99067ef71f7e26ca71096cd449baefa8f101900ea23016507e0e0"
+from . import face as F
+from .interfaces import Backends
+from .light import CodeRelighter
 
 _lock = threading.Lock()
-_segmenter = None
 
 
-def _get_segmenter():
-    global _segmenter
-    with _lock:
-        if _segmenter is None:
-            import httpx
-            from mediapipe.tasks.python import BaseOptions, vision
+def _download(url: str, dest: Path, sha256: str) -> None:
+    import httpx
 
-            p = ASSETS_DIR / "selfie_multiclass_256x256.tflite"
-            if not p.exists():
-                ASSETS_DIR.mkdir(parents=True, exist_ok=True)
-                r = httpx.get(SEGMENTER_URL, timeout=120, follow_redirects=True)
-                r.raise_for_status()
-                if hashlib.sha256(r.content).hexdigest() != SEGMENTER_SHA256:
-                    raise RuntimeError("segmenter checksum mismatch")
-                p.write_bytes(r.content)
-            _segmenter = vision.ImageSegmenter.create_from_options(vision.ImageSegmenterOptions(
-                base_options=BaseOptions(model_asset_path=str(p)), output_confidence_masks=True,
-            ))
-        return _segmenter
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    h = hashlib.sha256()
+    tmp = dest.with_suffix(dest.suffix + ".part")
+    with httpx.stream("GET", url, follow_redirects=True, timeout=600) as r, open(tmp, "wb") as f:
+        r.raise_for_status()
+        for chunk in r.iter_bytes(1 << 20):
+            h.update(chunk)
+            f.write(chunk)
+    if h.hexdigest() != sha256:
+        tmp.unlink()
+        raise RuntimeError(f"checksum mismatch for {url}")
+    tmp.rename(dest)
 
 
-class LocalSegmenter:
+class RembgBiRefNet:
+    """rembg's birefnet-portrait session + alpha matting refinement on the soft edge band."""
+
+    def __init__(self, model: str = REMBG_MODEL):
+        self.model = model
+        self._session = None
+
+    def _get(self):
+        with _lock:
+            if self._session is None:
+                from rembg import new_session
+
+                self._session = new_session(self.model)
+            return self._session
+
     def remove(self, image: Image.Image) -> Image.Image:
-        import mediapipe as mp
+        from rembg import remove
 
-        rgb = np.ascontiguousarray(np.asarray(image.convert("RGB")))
-        res = _get_segmenter().segment(mp.Image(image_format=mp.ImageFormat.SRGB, data=rgb))
-        bg = res.confidence_masks[0].numpy_view().astype(np.float32)  # category 0 = background
-        alpha = np.clip(1.0 - bg, 0, 1)
-        alpha = cv2.resize(alpha, image.size, interpolation=cv2.INTER_LINEAR)
-        # Edge-aware refinement guided by the photo (sharper than the raw 256px mask).
-        if hasattr(cv2, "ximgproc"):
-            alpha = cv2.ximgproc.guidedFilter(rgb.astype(np.float32) / 255, alpha, 8, 1e-4)
-        alpha = np.clip((alpha - 0.1) / 0.8, 0, 1)
-        return Image.fromarray(np.dstack([rgb, (alpha * 255).astype(np.uint8)]), "RGBA")
+        rgb = image.convert("RGB")
+        mask = remove(rgb, session=self._get(), only_mask=True, post_process_mask=False)
+        mask = mask.convert("L").resize(rgb.size, Image.LANCZOS)
+        return Image.merge("RGBA", (*rgb.split(), mask))
 
 
-class LanczosUpscaler:
+class NcnnRealESRGAN:
+    def __init__(self, binary: Path = REALESRGAN_BIN):
+        self.bin = binary
+
+    def _ensure(self) -> None:
+        if self.bin.exists():
+            return
+        with _lock:
+            if self.bin.exists():
+                return
+            z = ASSETS_DIR / "realesrgan" / "release.zip"
+            _download(REALESRGAN_ZIP_URL, z, REALESRGAN_ZIP_SHA256)
+            with zipfile.ZipFile(z) as zf:
+                for name in zf.namelist():
+                    base = Path(name).name
+                    if base == "realesrgan-ncnn-vulkan" or base.startswith("realesrgan-x4plus."):
+                        target = self.bin if base == "realesrgan-ncnn-vulkan" else self.bin.parent / "models" / base
+                        target.parent.mkdir(parents=True, exist_ok=True)
+                        target.write_bytes(zf.read(name))
+            self.bin.chmod(0o755)
+            z.unlink()
+
     def upscale(self, image: Image.Image, scale: int) -> Image.Image:
-        return image.resize((image.width * scale, image.height * scale), Image.LANCZOS)
+        self._ensure()
+        with tempfile.TemporaryDirectory() as d:
+            src, dst = Path(d) / "in.png", Path(d) / "out.png"
+            image.convert("RGB").save(src)
+            # x4plus is the quality model; for ×2 we run ×4 and downscale (sharper than a ×2 model).
+            subprocess.run(
+                [str(self.bin), "-i", str(src), "-o", str(dst), "-n", "realesrgan-x4plus",
+                 "-m", str(self.bin.parent / "models"), "-s", "4"],
+                check=True, capture_output=True, timeout=300,
+            )
+            out = Image.open(dst).convert("RGB")
+            out.load()
+        if scale != 4:
+            out = out.resize((image.width * scale, image.height * scale), Image.LANCZOS)
+        return out
 
 
-class IdentityRestorer:
+# FFHQ 5-point template for 512×512 crops (GFPGAN / facexlib convention):
+# viewer-left eye, viewer-right eye, nose tip, mouth viewer-left corner, mouth viewer-right corner.
+_FFHQ_512 = np.array([[192.98138, 239.94708], [318.90277, 240.1936], [256.63416, 314.01935],
+                      [201.26117, 371.41043], [313.08905, 371.15118]], dtype=np.float32)
+
+
+class GfpganOnnx:
+    """GFPGAN v1.4 on the aligned face, pasted back with a feathered mask and blended with the
+    original (`weight`) so the person still looks like themselves."""
+
+    def __init__(self, weight: float = 0.7, path: Path = GFPGAN_ONNX):
+        self.weight, self.path = weight, path
+        self._sess = None
+
+    def _get(self):
+        with _lock:
+            if self._sess is None:
+                import onnxruntime as ort
+
+                if not self.path.exists():
+                    _download(GFPGAN_URL, self.path, GFPGAN_SHA256)
+                opts = ort.SessionOptions()
+                opts.log_severity_level = 3
+                self._sess = ort.InferenceSession(
+                    str(self.path), opts, providers=["CoreMLExecutionProvider", "CPUExecutionProvider"])
+            return self._sess
+
     def restore(self, image: Image.Image) -> Image.Image:
-        return image
-
-
-class PlateTintRelighter:
-    """Stand-in for IC-Light: tints the subject toward the light plate (low-frequency only)."""
-
-    def relight(self, req: RelightRequest) -> Image.Image:
-        s = np.asarray(req.subject).astype(np.float32)
-        p = cv2.GaussianBlur(np.asarray(req.light_plate).astype(np.float32), (0, 0), 25)
-        return Image.fromarray(np.clip(s * 0.8 + p * 0.35, 0, 255).astype(np.uint8))
+        rgb = np.asarray(image.convert("RGB"))
+        pts = F.five_points(F.detect_face(image))
+        m, _ = cv2.estimateAffinePartial2D(pts, _FFHQ_512, method=cv2.LMEDS)
+        face = cv2.warpAffine(rgb, m, (512, 512), flags=cv2.INTER_LINEAR, borderMode=cv2.BORDER_REFLECT)
+        x = (face.astype(np.float32) / 255.0 - 0.5) / 0.5
+        out = self._get().run(None, {"input": x.transpose(2, 0, 1)[None]})[0][0]
+        restored = np.clip((out.transpose(1, 2, 0) * 0.5 + 0.5) * 255, 0, 255).astype(np.float32)
+        inv = cv2.invertAffineTransform(m)
+        h, w = rgb.shape[:2]
+        back = cv2.warpAffine(restored, inv, (w, h), flags=cv2.INTER_LANCZOS4)
+        # Feathered elliptical mask: restore the face, leave hair/background edges untouched.
+        mask = np.zeros((512, 512), np.float32)
+        cv2.ellipse(mask, (256, 280), (190, 230), 0, 0, 360, 1.0, -1)
+        mask = cv2.GaussianBlur(mask, (0, 0), 24)
+        mask = cv2.warpAffine(mask, inv, (w, h))[..., None] * self.weight
+        out_img = rgb.astype(np.float32) * (1 - mask) + back * mask
+        return Image.fromarray(np.clip(out_img, 0, 255).astype(np.uint8))
 
 
 def local_backends() -> Backends:
-    return Backends(name="local", remover=LocalSegmenter(), upscaler=LanczosUpscaler(),
-                    restorer=IdentityRestorer(), relighter=PlateTintRelighter())
+    return Backends(name="local", remover=RembgBiRefNet(), upscaler=NcnnRealESRGAN(),
+                    restorer=GfpganOnnx(), relighter=CodeRelighter())

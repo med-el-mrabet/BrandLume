@@ -1,55 +1,49 @@
-"""Per-style light for photo relighting. Request tokens override these defaults.
-
-Keep in sync with the banner themes in packages/templates/src/themes (background colours).
-"""
+"""Per-style photo light. Defaults come from packages/templates/src/themes/photo-light.json
+(the single source of truth shared with the TS themes); request tokens override them."""
 
 from __future__ import annotations
 
+import json
+from functools import lru_cache
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
+from pydantic.alias_generators import to_camel
 
+from .config import REPO_ROOT
+
+PHOTO_LIGHT_JSON = REPO_ROOT / "packages" / "templates" / "src" / "themes" / "photo-light.json"
 Direction = Literal["left", "right", "top", "front"]
+HEX = r"^#[0-9a-fA-F]{6}$"
 
 
 class LightTokens(BaseModel):
-    #: Style background, used for the light plate and the profile-photo backdrop.
-    bg_from: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
-    bg_to: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
-    #: Colour of the key light / glow.
-    glow: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
-    #: Where the key light comes from, relative to the viewer.
-    direction: Direction
-    #: Rim light colour and strength (0–1). Rim sits on the side facing the light.
-    rim: str = Field(pattern=r"^#[0-9a-fA-F]{6}$")
+    """Accepts camelCase (JSON / TS) or snake_case keys."""
+
+    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="forbid")
+
+    bg_from: str = Field(pattern=HEX)  # style background (profile photo backdrop)
+    bg_to: str = Field(pattern=HEX)
+    glow: str = Field(pattern=HEX)  # key light / colour wash colour
+    rim: str = Field(pattern=HEX)  # rim light colour
+    direction: Direction  # where the key light comes from (viewer's perspective)
+    neutralize: float = Field(ge=0, le=1)  # remove the photo's own colour cast
+    grade: float = Field(ge=0, le=1)  # split-tone toward the theme
+    key: float = Field(ge=0, le=1)  # directional key light (bright side vs shadow side)
+    wash: float = Field(ge=0, le=1)  # coloured light spill on the light side
     rim_strength: float = Field(ge=0, le=1)
-    #: 0–1: how much of IC-Light's lighting is transferred onto the original photo.
-    relight_strength: float = Field(ge=0, le=1, default=0.75)
-    #: Words added to the IC-Light prompt.
-    mood: str
+    shadow: float = Field(ge=0, le=1)  # theme-tinted shade on the far side
 
 
-STYLE_LIGHTS: dict[str, LightTokens] = {
-    "midnight-glow": LightTokens(
-        bg_from="#02041a", bg_to="#0a1a6e", glow="#2e55ff", direction="right",
-        rim="#8fb0ff", rim_strength=0.55, relight_strength=0.7,
-        mood="cool blue rim light, deep navy studio, cinematic soft key light",
-    ),
-    "ember-noir": LightTokens(
-        bg_from="#0a0503", bg_to="#2a0f04", glow="#ff6a1a", direction="right",
-        rim="#ffa25a", rim_strength=0.6, relight_strength=0.75,
-        mood="warm orange light from the right, dark moody studio, cinematic",
-    ),
-    "gold-prestige": LightTokens(
-        bg_from="#0b0906", bg_to="#2a2110", glow="#e8b04a", direction="top",
-        rim="#f3d08a", rim_strength=0.45, relight_strength=0.65,
-        mood="warm golden key light from above, luxury dark studio",
-    ),
-}
+@lru_cache(maxsize=1)
+def style_lights() -> dict[str, LightTokens]:
+    raw = json.loads(PHOTO_LIGHT_JSON.read_text())
+    return {k: LightTokens.model_validate(v) for k, v in raw.items() if not k.startswith("$")}
 
 
 def resolve_tokens(style: str, override: dict | None) -> LightTokens:
-    base = STYLE_LIGHTS.get(style, STYLE_LIGHTS["midnight-glow"])
+    lights = style_lights()
+    base = lights.get(style, lights["midnight-glow"])
     if not override:
         return base
-    return LightTokens.model_validate({**base.model_dump(), **override})  # validates overrides
+    return LightTokens.model_validate({**base.model_dump(by_alias=True), **override})

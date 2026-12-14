@@ -1,6 +1,6 @@
 """Vision service — turns a user photo into a studio-quality cutout lit by the banner's light.
 
-POST /process-photo  (multipart)
+All models run locally (no paid APIs). POST /process-photo  (multipart)
   photo:  image file (JPG/PNG/WebP/HEIC-as-JPEG), ≤ 15 MB
   style:  style id, e.g. "midnight-glow"
   tokens: optional JSON overriding the style's LightTokens (glow colour, direction, …)
@@ -23,8 +23,7 @@ from .config import DATA_DIR, VISION_BACKEND
 from .pipeline.face import FaceError
 from .pipeline.interfaces import Backends, make_backends
 from .pipeline.process import process_photo
-from .pipeline.replicate_backends import ReplicateError
-from .styles import STYLE_LIGHTS
+from .styles import style_lights
 
 MAX_UPLOAD = 15 * 1024 * 1024
 
@@ -42,7 +41,7 @@ def get_backends() -> Backends:
 class Health(BaseModel):
     status: str = "ok"
     backend: str = VISION_BACKEND
-    styles: list[str] = sorted(STYLE_LIGHTS)
+    styles: list[str] = sorted(style_lights())
 
 
 @app.get("/health", response_model=Health)
@@ -73,6 +72,4 @@ async def process(
         raise HTTPException(422, str(e)) from e
     except ValidationError as e:
         raise HTTPException(400, f"Invalid tokens: {e.errors()}") from e
-    except ReplicateError as e:
-        raise HTTPException(502, f"Image model failed: {e}") from e
     return result.__dict__

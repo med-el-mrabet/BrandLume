@@ -18,13 +18,11 @@ from ..styles import LightTokens, resolve_tokens
 from . import face as F
 from . import light as L
 from . import matte as M
-from .interfaces import Backends, RelightRequest
+from .interfaces import Backends
 
 #: Faces smaller than this (px, landmark bbox) are upscaled + restored first.
 MIN_FACE_PX = 400
 MAX_INPUT_SIDE = 4000
-#: IC-Light works at ≤1024; 4:5 like the canvas.
-RELIGHT_SIZE = (768, 960)
 
 
 @dataclass
@@ -59,7 +57,7 @@ def _png_bytes(img: Image.Image) -> bytes:
 
 
 class _StepCache:
-    """Disk cache for expensive model steps, keyed by input content (saves Replicate spend
+    """Disk cache for expensive model steps, keyed by input content (saves compute
     when the same photo is processed for several styles)."""
 
     def __init__(self, root: Path, backend: str):
@@ -126,10 +124,10 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     if fs < MIN_FACE_PX:
         scale = 2 if fs * 2 >= MIN_FACE_PX else 4
         work = cache.get_or("esrgan", work, lambda: backends.upscaler.upscale(work, scale), str(scale))
-        work = cache.get_or("codeformer", work, lambda: backends.restorer.restore(work))
+        work = cache.get_or("gfpgan", work, lambda: backends.restorer.restore(work))
         T = F.compose_affine(T, np.array([[scale, 0, 0], [0, scale, 0]], dtype=np.float64))
         upscaled = True
-        steps += [f"upscale x{scale} ({backends.name})", f"face restore ({backends.name})"]
+        steps += [f"upscale x{scale} (real-esrgan)", "face restore (gfpgan 1.4)"]
         lap("upscale_restore")
     face = F.detect_face(work)
 
@@ -137,7 +135,7 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     cut = cache.get_or("birefnet", work, lambda: backends.remover.remove(work))
     cut = M.keep_subject(cut, face.eye_mid, grow_px=max(6, int(0.012 * max(cut.size))))
     cut = M.decontaminate(cut)
-    steps.append(f"background removal ({backends.name}) + subject-only + edge decontamination")
+    steps.append("background removal (birefnet-portrait) + subject-only + edge decontamination")
     lap("background")
 
     # 4. Align: level eyes, head top → 12%, eyes → 38%, centred.
@@ -151,17 +149,9 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     steps.append(f"align (roll {al.roll_deg:+.1f}°)")
     lap("align")
 
-    # 5. Relight with the style's light, keep identity via low-frequency transfer, add rim.
-    plate = L.light_plate(RELIGHT_SIZE, tokens)
-    subject = L.on_grey(cutout).resize(RELIGHT_SIZE, Image.LANCZOS)
-    relit_img = backends.relighter.relight(RelightRequest(
-        subject=subject, light_plate=plate,
-        prompt=f"professional headshot portrait, {tokens.mood}, sharp focus, natural skin texture",
-        source=L.ic_light_source(tokens.direction),  # type: ignore[arg-type]
-    ))
-    relit = L.transfer_lighting(cutout, relit_img, tokens.relight_strength)
-    relit = L.add_rim_light(relit, tokens)
-    steps.append(f"relight ({backends.name}, {tokens.direction}) + rim")
+    # 5. Relight with the style's light (colour/brightness only — geometry and identity untouched).
+    relit = backends.relighter.relight(cutout, tokens)
+    steps.append(f"relight ({backends.name}: grade, key {tokens.direction}, wash, rim)")
     lap("relight")
 
     # 6. Profile photos.

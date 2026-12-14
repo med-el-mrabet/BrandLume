@@ -1,8 +1,14 @@
-"""Style light: light plates, IC-Light detail-preserving transfer, rim light, profile photo.
+"""Style light, done in code (no diffusion model): light plates, the CodeRelighter, rim light,
+profile photos.
 
-Identity rule: diffusion relighting can subtly change a face. We only take the LOW-frequency
-lighting from IC-Light and add it onto the original photo, so every facial detail (high
-frequencies) comes from the real person.
+CodeRelighter steps (intensities per style in packages/templates/src/themes/photo-light.json):
+  1. neutralize — pull the photo's own colour cast (tungsten, green foliage…) toward neutral
+  2. grade      — split-tone: shadows toward the theme background, highlights toward the glow
+  3. key        — directional key light across the subject (light side up, far side down)
+  4. wash       — coloured light spill from the glow on the light side (soft-light)
+  5. shadow     — theme-tinted shade on the far side
+  6. rim        — thin light along the alpha edge facing the light
+Only colour/brightness change; every pixel keeps its position, so identity is preserved.
 """
 
 from __future__ import annotations
@@ -12,8 +18,6 @@ import numpy as np
 from PIL import Image
 
 from ..styles import LightTokens
-
-GREY = (128, 128, 128)
 
 
 def hex_rgb(h: str) -> np.ndarray:
@@ -40,32 +44,63 @@ def light_plate(size: tuple[int, int], t: LightTokens, glow_gain: float = 1.0) -
     return Image.fromarray(np.clip(img, 0, 255).astype(np.uint8), "RGB")
 
 
-def on_grey(rgba: Image.Image) -> Image.Image:
-    bg = Image.new("RGB", rgba.size, GREY)
-    bg.paste(rgba, mask=rgba.getchannel("A"))
-    return bg
+def _luma(rgb: np.ndarray) -> np.ndarray:
+    return rgb[..., 0] * 0.2126 + rgb[..., 1] * 0.7152 + rgb[..., 2] * 0.0722
 
 
-def ic_light_source(direction: str) -> str:
-    return {"left": "Left Light", "right": "Right Light", "top": "Top Light"}.get(direction, "Use Background Image")
+def _soft_light(base: np.ndarray, blend: np.ndarray) -> np.ndarray:
+    """Pegtop soft-light, both in 0–1."""
+    return (1 - 2 * blend) * base * base + 2 * blend * base
 
 
-def _masked_blur(img: np.ndarray, a: np.ndarray, sigma: float) -> np.ndarray:
-    """Gaussian blur that ignores pixels outside the subject (no background bleeding in)."""
-    num = cv2.GaussianBlur(img * a[..., None], (0, 0), sigma)
-    den = cv2.GaussianBlur(a, (0, 0), sigma)[..., None]
-    return num / np.maximum(den, 1e-3)
+def _directional_ramp(a: np.ndarray, direction: str) -> np.ndarray:
+    """0 on the far side of the subject → 1 on the side facing the light (subject bbox-relative)."""
+    h, w = a.shape
+    ys, xs = np.where(a > 0.5)
+    if xs.size == 0:
+        return np.zeros_like(a)
+    x0, x1, y0, y1 = xs.min(), xs.max(), ys.min(), ys.max()
+    yy, xx = np.mgrid[0:h, 0:w].astype(np.float32)
+    lx, ly = _light_vec(direction)
+    if lx:
+        t = (xx - x0) / max(x1 - x0, 1)
+        t = t if lx > 0 else 1 - t
+    elif ly:
+        t = 1 - (yy - y0) / max(y1 - y0, 1)
+    else:
+        return np.full_like(a, 0.5)
+    t = np.clip(t, 0, 1)
+    return t * t * (3 - 2 * t)
 
 
-def transfer_lighting(original: Image.Image, relit: Image.Image, strength: float, sigma: float = 14.0) -> Image.Image:
-    """original (RGBA cutout) + strength × (lowpass(relit) − lowpass(original)), within the alpha."""
-    o = np.asarray(original.convert("RGBA")).astype(np.float32)
-    rgb, a = o[..., :3], o[..., 3] / 255.0
-    r = np.asarray(relit.convert("RGB").resize(original.size, Image.LANCZOS)).astype(np.float32)
-    solid = (a > 0.5).astype(np.float32)  # lighting is estimated on the solid subject only
-    delta = _masked_blur(r, solid, sigma) - _masked_blur(rgb, solid, sigma)
-    out = np.clip(rgb + strength * delta, 0, 255)
-    return Image.fromarray(np.dstack([out, o[..., 3]]).astype(np.uint8), "RGBA")
+class CodeRelighter:
+    def relight(self, cutout: Image.Image, t: LightTokens) -> Image.Image:
+        arr = np.asarray(cutout.convert("RGBA")).astype(np.float32)
+        rgb, a = arr[..., :3] / 255.0, arr[..., 3] / 255.0
+        w = (a > 0.5).astype(np.float32)
+        glow, bg_to, bg_from = hex_rgb(t.glow) / 255, hex_rgb(t.bg_to) / 255, hex_rgb(t.bg_from) / 255
+
+        # 1. Neutralize the original colour cast (gray-world on the subject, partial).
+        mean = (rgb * w[..., None]).sum((0, 1)) / max(w.sum(), 1)
+        gain = mean.mean() / np.maximum(mean, 1e-3)
+        rgb = rgb * (1 + t.neutralize * (gain - 1))
+
+        # 2. Split-tone toward the theme.
+        L = np.clip(_luma(rgb), 0, 1)[..., None]
+        shadow_tint = np.clip(bg_to * 1.6 + 0.04, 0, 1)
+        high_tint = 0.8 + 0.2 * glow
+        rgb = rgb + t.grade * ((1 - L) ** 2 * (shadow_tint - rgb) * 0.45 + L ** 2 * (high_tint - rgb) * 0.12)
+
+        # 3–5. Directional key light, coloured wash on the light side, tinted shade on the far side.
+        ramp = cv2.GaussianBlur(_directional_ramp(a, t.direction), (0, 0), 25)[..., None]
+        rgb = rgb * (1 + t.key * (ramp - 0.5) * 0.9)
+        rgb = np.clip(rgb, 0, 1)
+        washed = _soft_light(rgb, np.broadcast_to(glow, rgb.shape))
+        rgb = rgb + (washed - rgb) * (t.wash * ramp * 1.6)
+        rgb = rgb * (1 - t.shadow * (1 - ramp) * 0.35) + bg_from * (t.shadow * (1 - ramp) * 0.12)
+
+        out = np.dstack([np.clip(rgb, 0, 1) * 255, arr[..., 3]]).astype(np.uint8)
+        return add_rim_light(Image.fromarray(out, "RGBA"), t)
 
 
 def add_rim_light(rgba: Image.Image, t: LightTokens, width_px: float = 7.0) -> Image.Image:

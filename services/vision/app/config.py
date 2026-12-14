@@ -11,7 +11,6 @@ SERVICE_ROOT = Path(__file__).resolve().parent.parent
 REPO_ROOT = SERVICE_ROOT.parent.parent
 load_dotenv(SERVICE_ROOT / ".env")
 
-REPLICATE_API_TOKEN = os.environ.get("REPLICATE_API_TOKEN", "")
 #: Where processed outputs are stored and served from (/files/...). Content-addressed.
 DATA_DIR = Path(os.environ.get("VISION_DATA_DIR", SERVICE_ROOT / ".data"))
 #: Downloaded local model assets (MediaPipe).
@@ -19,24 +18,28 @@ ASSETS_DIR = SERVICE_ROOT / ".assets"
 #: Public base URL used in responses so the renderer/browser can fetch outputs.
 PUBLIC_BASE_URL = os.environ.get("VISION_PUBLIC_URL", "http://localhost:8100").rstrip("/")
 
-#: "replicate" (production) or "local" (dev/offline stand-ins, lower quality).
-VISION_BACKEND = os.environ.get("VISION_BACKEND", "replicate")
+#: Backend set for the model steps. "local" = free on-device models (default). Paid/GPU
+#: backends can be added behind the same interfaces (app/pipeline/interfaces.py).
+VISION_BACKEND = os.environ.get("VISION_BACKEND", "local")
 
 #: Bump when pipeline changes alter outputs, to invalidate the result cache.
-PIPELINE_VERSION = 4
+PIPELINE_VERSION = 5
 
-#: Replicate models, pinned to exact versions (checked 2026-12-14 via the Replicate API).
-REPLICATE_MODELS = {
-    # BiRefNet with matting variants + foreground colour refinement (no halos).
-    "birefnet": "sprited/birefnet:21f2c4a9159af128ab9b9126401eebe7f8c5310841ed628b74a4c462df00da67",
-    # IC-Light, background-conditioned: relights the subject from an image of the style's light.
-    "ic_light_bg": "zsxkib/ic-light-background:60015df78a8a795470da6494822982140d57b150b9ef14354e79302ff89f69e3",
-    "real_esrgan": "nightmareai/real-esrgan:b3ef194191d13140337468c916c2c5b96dd0cb06dffc032a022a31807f6a5ea8",
-    "codeformer": "sczhou/codeformer:cc4956dd26fa5a7185d5660cc9100fab1b8070a1d1654a8bb5eb6d443b020bb2",
-}
 
 #: MediaPipe face landmarker (runs locally).
 FACE_LANDMARKER_URL = (
     "https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/1/face_landmarker.task"
 )
 FACE_LANDMARKER_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6544e0bc9ff"
+
+#: Local model assets (downloaded once, pinned by sha256).
+REMBG_MODEL = "birefnet-portrait"  # MIT; rembg downloads it to U2NET_HOME
+REALESRGAN_BIN = ASSETS_DIR / "realesrgan" / "realesrgan-ncnn-vulkan"  # BSD-3, release v0.2.5.0
+REALESRGAN_ZIP_URL = (
+    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-macos.zip"
+)
+REALESRGAN_ZIP_SHA256 = "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a"
+GFPGAN_ONNX = ASSETS_DIR / "gfpgan" / "gfpgan_1.4.onnx"  # GFPGAN v1.4 (Apache-2.0), ONNX export by facefusion
+GFPGAN_URL = "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gfpgan_1.4.onnx"
+GFPGAN_SHA256 = "accc4757b26bdb89b32b4d3500d4f79c9dff97c1dd7c7104bf9dcb95e3311385"
+os.environ.setdefault("U2NET_HOME", str(ASSETS_DIR / "rembg"))
