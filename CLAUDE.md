@@ -26,6 +26,8 @@ Templates and copywriter are consumed as TypeScript source (`transpilePackages` 
 | `pnpm render:test` | Render every test spec × every style to `out/`, the same profile in EN/FR/AR (`i18nTestSpecs`) to `out/i18n/`, + the broken fixtures (with `<name>.review.json`); exits 1 unless every good spec passes ALL art-director criteria and every broken one fails. `-- --debug` draws the hidden zones. Starts the web app if it isn't running (`BASE_URL=…` to use another one). |
 | `pnpm render:backgrounds` | Render 12 light seeds per preset (cycling default/long/short) → `out/backgrounds/<preset>--seed-<n>.png`, `<preset>--grid.png` (labelled contact sheet), `<preset>--seeds.json` (resolved values). `-- --count 36 --start 100` for a wider sample. Exit 1 if any seed fails a hard criterion. |
 | `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
+| `pnpm samples` | Render the fictional showcase profiles (`templates/src/showcase.ts`) → `apps/web/public/samples/<id>.webp` for the landing page. Exit 1 if any fails the art director. |
+| `pnpm ui:shots <out-dir> [route …]` | App UI review screenshots: each route × desktop 1440 / mobile 390 × dark / light, full page. Exit 1 on any console error. Needs `pnpm dev`. |
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |

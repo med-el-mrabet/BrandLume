@@ -1,0 +1,46 @@
+{
+  "analytics": {
+    "hash": "b5cc93eaf43c",
+    "pass": true
+  },
+  "founder": {
+    "hash": "33fcb2840d61",
+    "pass": true
+  },
+  "sales": {
+    "hash": "16ea5d49d3fb",
+    "pass": true
+  },
+  "consultant-fr": {
+    "hash": "7ddb3887ff35",
+    "pass": true
+  },
+  "designer": {
+    "hash": "cc44cfee0d04",
+    "pass": true
+  },
+  "finance": {
+    "hash": "a6b24efa31a1",
+    "pass": true
+  },
+  "health-fr": {
+    "hash": "8743de95a15b",
+    "pass": true
+  },
+  "ml": {
+    "hash": "a78b6c78cf22",
+    "pass": true
+  },
+  "team-cs": {
+    "hash": "2cdccc1bc004",
+    "pass": true
+  },
+  "team-eng": {
+    "hash": "2257fd7e9581",
+    "pass": true
+  },
+  "team-mkt": {
+    "hash": "192439d6c102",
+    "pass": true
+  }
+}

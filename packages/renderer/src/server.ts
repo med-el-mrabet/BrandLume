@@ -1,9 +1,10 @@
 import { spawn, type ChildProcess } from "node:child_process";
 import { REPO_ROOT } from "./paths";
 
-async function isUp(url: string) {
+/** Up = the canvas route answers (that's all the renderer needs; the app's pages may change). */
+async function isUp(baseUrl: string) {
   try {
-    return (await fetch(url)).ok;
+    return (await fetch(`${baseUrl}/render/midnight-glow?sample=short`)).ok;
   } catch {
     return false;
   }

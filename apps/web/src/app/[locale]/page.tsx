@@ -1,61 +1,187 @@
-import { Suspense } from "react";
+import type { ReactNode } from "react";
+import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { i18nTestSpecs, LANG_META, LANGS, themes, type Lang } from "@banner/templates";
-import { LanguageSwitcher } from "@/components/LanguageSwitcher";
+import { ArrowRight, Check, Contrast, Eye, Lock, PenLine, Palette, Download } from "lucide-react";
+import { showcaseSamples, teamSamples, themes } from "@banner/templates";
 import { Link } from "@/i18n/navigation";
-import { isLocale } from "@/i18n/routing";
+import { Button } from "@/components/ui/button";
+import { Badge, SectionHeading } from "@/components/ui/surfaces";
+import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/primitives";
+import { SiteHeader } from "@/components/site/header";
+import { SiteFooter } from "@/components/site/footer";
+import { BannerMarquee } from "@/components/landing/marquee";
+import { BeforeAfter } from "@/components/landing/before-after";
+import { StyleGallery } from "@/components/landing/style-gallery";
 
-export default async function Home({ params, searchParams }: {
-  params: Promise<{ locale: string }>;
-  searchParams: Promise<{ lang?: string }>;
-}) {
+const em = (chunks: ReactNode) => <em className="accent-serif">{chunks}</em>;
+const initials = (name: string) => name.split(" ").map((p) => p[0]).join("").slice(0, 2);
+const FAQ = ["free", "ai", "hidden", "need", "linkedin", "kit"] as const;
+
+export default async function Landing({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
-  const sp = await searchParams;
-  // Banner language is independent from the UI language; it defaults to it.
-  const lang: Lang = isLocale(sp.lang) ? sp.lang : isLocale(locale) ? locale : "en";
-  const t = await getTranslations("gallery");
-  const tl = await getTranslations("langs");
-  const tf = await getTranslations("fixtures");
-  const seg = (active: boolean) =>
-    `grid h-8 place-items-center rounded-full px-3 text-sm transition ${active ? "bg-white text-black" : "text-white/70 hover:text-white"}`;
+  const t = await getTranslations("landing");
+
+  const alt = (s: (typeof showcaseSamples)[number]) =>
+    `${s.person.title} — ${s.spec.headline.map((h) => h.t).join(" ")}`;
+  const cards = showcaseSamples.map((s) => ({ id: s.id, alt: alt(s) }));
+  const rows = [cards.slice(0, 4).concat(cards.slice(0, 4)), cards.slice(4).concat(cards.slice(4))];
+  const hero = showcaseSamples[0];
+  const styleName = themes[hero.spec.style as keyof typeof themes]?.name ?? "Midnight Glow";
+  const gallery = showcaseSamples.map((s) => ({
+    id: s.id, industry: s.industry, alt: alt(s),
+    caption: t("styles.colourway", { style: styleName, colourway: s.colourway }),
+  }));
 
   return (
-    <main className="mx-auto max-w-[1680px] px-6 py-12">
-      <div className="flex flex-wrap items-center gap-4">
-        <h1 className="me-auto text-3xl font-semibold tracking-tight">{t("title")}</h1>
-        <Suspense><LanguageSwitcher /></Suspense>
-      </div>
-      <p className="mt-2 text-white/60">
-        {t("intro")}{" "}
-        <Link href={{ pathname: "/preview", query: { lang } }} className="text-white underline underline-offset-4">
-          {t("previewLink")} <span className="inline-block rtl:-scale-x-100">→</span>
-        </Link>
-      </p>
-      <div className="mt-6 flex flex-wrap items-center gap-3">
-        <span className="text-sm text-white/60">{t("bannerLanguage")}</span>
-        <div className="flex gap-1 rounded-full border border-white/15 p-1">
-          {LANGS.map((l) => (
-            <Link key={l} href={{ pathname: "/", query: { lang: l } }} className={seg(l === lang)}>{tl(l)}</Link>
-          ))}
-        </div>
-        {LANG_META[lang].dir === "rtl" && <span className="text-sm text-white/50">{t("rtlNote")}</span>}
-      </div>
-      {Object.values(themes).map((th) => (
-        <section key={th.id} className="mt-10">
-          {/* Style names and sectors are product data (theme tokens), shown as authored. */}
-          <h2 className="text-lg font-medium"><bdi>{th.name}</bdi> <span className="text-white/40">— <bdi>{th.goodFor.join(", ")}</bdi></span></h2>
-          <div className="mt-4 flex flex-col gap-6">
-            {Object.keys(i18nTestSpecs[lang]).map((s) => (
-              <figure key={s} className="m-0">
-                <figcaption className="mb-2 text-sm text-white/50">{tf.has(s) ? tf(s) : s}</figcaption>
-                <iframe src={`/render/${th.id}?sample=${s}&lang=${lang}`} width={1584} height={396} title={`${th.name} — ${s}`}
-                  className="max-w-full rounded-lg border border-white/10" style={{ aspectRatio: "1584/396", height: "auto" }} />
-              </figure>
-            ))}
+    <>
+      <SiteHeader />
+      <main id="main">
+        {/* ── Hero ───────────────────────────────────────── */}
+        <section className="relative overflow-hidden pb-24 pt-14 sm:pt-20">
+          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px] bg-[radial-gradient(60%_50%_at_50%_0%,var(--glow),transparent_70%)]" />
+          <div aria-hidden className="dot-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] opacity-40 [mask-image:radial-gradient(50%_60%_at_50%_0%,#000,transparent)]" />
+          <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
+            <Badge className="animate-fade-up">{t("hero.badge")}</Badge>
+            <h1 className="mx-auto mt-6 max-w-4xl animate-fade-up text-display font-semibold tracking-[-0.045em] text-balance [animation-delay:60ms]">
+              {t.rich("hero.title", { em })}
+            </h1>
+            <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-[17px] leading-relaxed text-muted text-pretty [animation-delay:120ms] sm:text-lg">
+              {t("hero.lede")}
+            </p>
+            <div className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-3 [animation-delay:180ms] sm:flex-row">
+              <Button asChild variant="primary" size="lg" className="w-full sm:w-auto">
+                <Link href="/start">{t("hero.cta")}<ArrowRight className="rtl:-scale-x-100" /></Link>
+              </Button>
+              <Button asChild variant="ghost" size="lg" className="w-full sm:w-auto">
+                <a href="#styles">{t("hero.secondary")}</a>
+              </Button>
+            </div>
+            <p className="mt-5 animate-fade-up text-xs text-subtle [animation-delay:240ms]">{t("hero.note")}</p>
+          </div>
+          <div className="mt-16 animate-[fade-in_600ms_var(--ease-out)_200ms_both] sm:mt-20">
+            <BannerMarquee rows={rows} />
           </div>
         </section>
-      ))}
-    </main>
+
+        {/* ── Quality promises ───────────────────────────── */}
+        <section className="border-y border-line bg-panel/40">
+          <ul className="mx-auto grid max-w-6xl divide-y divide-line px-4 sm:px-6 md:grid-cols-3 md:divide-y-0">
+            {([["safe", Eye], ["contrast", Contrast], ["private", Lock]] as const).map(([k, Icon]) => (
+              <li key={k} className="flex gap-4 py-6 md:px-6 md:py-8 md:first:ps-0 md:last:pe-0">
+                <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" strokeWidth={1.6} />
+                <div>
+                  <p className="text-[15px] font-medium">{t(`proof.${k}.title`)}</p>
+                  <p className="mt-1 text-sm text-muted">{t(`proof.${k}.body`)}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* ── Before / after ─────────────────────────────── */}
+        <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+          <SectionHeading eyebrow={t("compare.eyebrow")} title={t.rich("compare.title", { em })} lede={t("compare.lede")} />
+          <div className="mt-14">
+            <BeforeAfter sampleId={hero.id} person={{ name: hero.person.name, location: hero.person.location, initials: initials(hero.person.name), company: "Northwind", school: t("compare.school") }} />
+          </div>
+        </section>
+
+        {/* ── Styles ─────────────────────────────────────── */}
+        <section id="styles" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+          <SectionHeading eyebrow={t("styles.eyebrow")} title={t.rich("styles.title", { em })} lede={t("styles.lede")} />
+          <div className="mt-12"><StyleGallery items={gallery} /></div>
+          <div className="mt-12 flex justify-center">
+            <Button asChild variant="secondary" size="lg">
+              <Link href="/start">{t("styles.cta")}<ArrowRight className="rtl:-scale-x-100" /></Link>
+            </Button>
+          </div>
+        </section>
+
+        {/* ── How it works ───────────────────────────────── */}
+        <section id="how" className="border-y border-line bg-panel/40">
+          <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
+            <SectionHeading eyebrow={t("how.eyebrow")} title={t.rich("how.title", { em })} />
+            <ol className="mt-14 grid gap-4 md:grid-cols-3 md:gap-5">
+              {([["one", PenLine], ["two", Palette], ["three", Download]] as const).map(([k, Icon], i) => (
+                <li key={k} className="relative rounded-2xl border border-line bg-panel p-6">
+                  <div className="flex items-center justify-between">
+                    <span className="grid size-10 place-items-center rounded-xl border border-line bg-elevated text-fg">
+                      <Icon aria-hidden className="size-[18px]" strokeWidth={1.7} />
+                    </span>
+                    <span className="font-serif text-3xl italic text-subtle" aria-hidden>0{i + 1}</span>
+                  </div>
+                  <h3 className="mt-6 text-lg font-semibold tracking-tight">{t(`how.steps.${k}.title`)}</h3>
+                  <p className="mt-2 text-sm leading-relaxed text-muted">{t(`how.steps.${k}.body`)}</p>
+                </li>
+              ))}
+            </ol>
+            <p className="mt-8 text-center text-sm text-subtle">{t("how.minutes")}</p>
+          </div>
+        </section>
+
+        {/* ── Teams ──────────────────────────────────────── */}
+        <section id="teams" className="mx-auto grid max-w-6xl items-center gap-14 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1fr_1.15fr]">
+          <div>
+            <SectionHeading align="start" eyebrow={t("teams.eyebrow")} title={t.rich("teams.title", { em })} lede={t("teams.lede")} />
+            <ul className="mt-8 flex flex-col gap-3.5">
+              {(["lock", "bulk", "approve"] as const).map((k) => (
+                <li key={k} className="flex items-start gap-3 text-[15px]">
+                  <span className="mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-accent-soft text-accent-ink"><Check className="size-3" strokeWidth={2.5} aria-hidden /></span>
+                  {t(`teams.points.${k}`)}
+                </li>
+              ))}
+            </ul>
+          </div>
+          <div className="rounded-2xl border border-line bg-panel p-3 shadow-pop sm:p-4" aria-hidden>
+            <div className="flex items-center justify-between px-1 pb-3 pt-1 text-[13px]">
+              <span className="font-medium">{t("teams.reviewTitle")}</span>
+              <span className="text-subtle">{t("teams.reviewMeta")}</span>
+            </div>
+            <ul className="flex flex-col gap-2.5">
+              {teamSamples.map((s, i) => (
+                <li key={s.id} className="rounded-xl border border-line bg-sunken p-2">
+                  <Image src={`/samples/${s.id}.webp`} alt="" width={1584} height={396} sizes="(min-width: 1024px) 560px, 100vw" className="aspect-[4/1] w-full rounded-lg object-cover" />
+                  <div className="flex items-center justify-between gap-3 px-1 pb-0.5 pt-2 text-xs">
+                    <span className="truncate"><span className="font-medium text-fg">{s.person.name}</span> <span className="text-subtle">· {s.person.title}</span></span>
+                    {i === 1
+                      ? <Badge size="sm" tone="warning">{t("teams.pending")}</Badge>
+                      : <Badge size="sm" tone="success">{t("teams.approved")}</Badge>}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        </section>
+
+        {/* ── FAQ ────────────────────────────────────────── */}
+        <section id="faq" className="border-t border-line">
+          <div className="mx-auto grid max-w-6xl gap-10 px-4 py-20 sm:px-6 sm:py-28 lg:grid-cols-[1fr_1.6fr]">
+            <SectionHeading align="start" eyebrow={t("faq.eyebrow")} title={t.rich("faq.title", { em })} />
+            <Accordion type="single" collapsible className="border-t border-line">
+              {FAQ.map((k) => (
+                <AccordionItem key={k} value={k}>
+                  <AccordionTrigger>{t(`faq.items.${k}.q`)}</AccordionTrigger>
+                  <AccordionContent>{t(`faq.items.${k}.a`)}</AccordionContent>
+                </AccordionItem>
+              ))}
+            </Accordion>
+          </div>
+        </section>
+
+        {/* ── Final CTA ──────────────────────────────────── */}
+        <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-28">
+          <div className="relative overflow-hidden rounded-3xl border border-line bg-panel px-6 py-16 text-center sm:py-20">
+            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_120%,var(--glow),transparent_70%)]" />
+            <h2 className="relative mx-auto max-w-2xl text-title font-semibold tracking-[-0.035em] text-balance">{t.rich("final.title", { em })}</h2>
+            <p className="relative mt-4 text-muted">{t("final.lede")}</p>
+            <Button asChild variant="primary" size="lg" className="relative mt-8">
+              <Link href="/start">{t("hero.cta")}<ArrowRight className="rtl:-scale-x-100" /></Link>
+            </Button>
+          </div>
+        </section>
+      </main>
+      <SiteFooter />
+    </>
   );
 }

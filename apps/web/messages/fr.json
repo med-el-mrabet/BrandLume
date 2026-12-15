@@ -1,12 +1,23 @@
 {
   "meta": {
     "title": "Banner Studio",
-    "description": "Bannières LinkedIn et kits de profil premium, personnalisés."
+    "description": "Des bannières LinkedIn et kits de profil haut de gamme, conçus à partir de votre histoire. Gratuit, et tout tourne sur votre machine."
   },
   "nav": {
     "gallery": "Galerie",
     "preview": "Aperçu du profil",
-    "uiLanguage": "Langue de l'interface"
+    "uiLanguage": "Langue de l'interface",
+    "styles": "Styles",
+    "how": "Comment ça marche",
+    "teams": "Entreprises",
+    "faq": "FAQ",
+    "start": "Créer ma bannière",
+    "menu": "Menu",
+    "lightMode": "Passer en mode clair",
+    "darkMode": "Passer en mode sombre",
+    "skip": "Aller au contenu",
+    "home": "Accueil Banner Studio",
+    "primary": "Principale"
   },
   "langs": {
     "en": "Anglais",
@@ -54,5 +65,139 @@
     "message": "Message",
     "more": "Plus",
     "fullBanner": "Bannière entière — rouge = recadré ou masqué sur mobile (et la photo sur ordinateur)"
+  },
+  "landing": {
+    "hero": {
+      "badge": "Gratuit · Tourne sur votre machine · Aucun visuel généré par IA",
+      "title": "Votre LinkedIn, <em>redessiné</em>.",
+      "lede": "Une bannière et un kit de profil dignes d'un studio, construits à partir de votre histoire. Des styles faits main, vos mots et votre photo, vérifiés contre le recadrage LinkedIn sur chaque écran.",
+      "cta": "Créer ma bannière — gratuit",
+      "secondary": "Voir les styles",
+      "note": "Sans compte · Bannière + kit de profil complet",
+      "marquee": "Bannières créées avec Banner Studio (profils d'exemple fictifs)",
+      "pause": "Mettre l'animation en pause",
+      "play": "Relancer l'animation"
+    },
+    "proof": {
+      "safe": {
+        "title": "Lisible sur tous les écrans",
+        "body": "Rien ne se cache derrière votre photo ou le recadrage mobile — c'est mesuré, pas estimé."
+      },
+      "contrast": {
+        "title": "Un contraste qui se lit",
+        "body": "Chaque ligne est vérifiée sur les vrais pixels derrière elle (WCAG)."
+      },
+      "private": {
+        "title": "Privé par défaut",
+        "body": "Des modèles open source sur votre ordinateur. Pas d'IA payante, aucun envoi à des tiers."
+      }
+    },
+    "compare": {
+      "eyebrow": "Avant / Après",
+      "title": "Le même profil. Une <em>autre</em> première impression.",
+      "lede": "La bannière, c'est ce qu'on voit en premier — avant de lire la moindre ligne. Faites glisser pour comparer.",
+      "before": "Avant",
+      "after": "Après",
+      "slider": "Comparer le profil avant et après",
+      "connect": "Se connecter",
+      "message": "Message",
+      "school": "Université de Lyon",
+      "headline": "Senior Analytics Engineer chez Northwind"
+    },
+    "styles": {
+      "eyebrow": "Styles",
+      "title": "Conçu comme en studio, <em>éclairé</em> comme une photo.",
+      "lede": "Titres à deux polices, une seule couleur d'accent, une vraie lumière et des détails en verre — les règles de nos designers. Chaque bannière ci-dessous sort du moteur telle quelle.",
+      "filter": "Filtrer par secteur",
+      "industries": {
+        "all": "Tous",
+        "tech": "Tech",
+        "data": "Data",
+        "sales": "Ventes",
+        "consulting": "Conseil",
+        "creative": "Créatif",
+        "finance": "Finance",
+        "health": "Santé"
+      },
+      "colourway": "{style} · {colourway}",
+      "cta": "Les essayer avec vos mots",
+      "empty": "Pas encore d'exemple pour ce secteur."
+    },
+    "how": {
+      "eyebrow": "Comment ça marche",
+      "title": "De « qui êtes-vous » à un kit <em>terminé</em>.",
+      "steps": {
+        "one": {
+          "title": "Racontez votre histoire",
+          "body": "Un court formulaire, une bio collée ou le PDF que LinkedIn vous permet de télécharger de votre propre profil. Nous rédigeons trois titres à votre image — vous choisissez."
+        },
+        "two": {
+          "title": "Choisissez votre style",
+          "body": "Chaque style est rendu en direct avec vos mots et votre photo — détourée, cadrée et ré-éclairée selon la lumière."
+        },
+        "three": {
+          "title": "Exportez votre kit",
+          "body": "Bannière, photo de profil, cartes « Sélection », modèles de posts, signature et fond d'appel vidéo. Aux bonnes dimensions, prêts à publier."
+        }
+      },
+      "minutes": "Environ 10 minutes"
+    },
+    "teams": {
+      "eyebrow": "Entreprises",
+      "title": "Une marque. Chaque salarié <em>aux couleurs</em>.",
+      "lede": "Verrouillez une fois votre logo, vos couleurs, vos polices et vos accroches validées. Importez un CSV : chaque salarié reçoit une bannière que vous avez validée d'abord.",
+      "points": {
+        "lock": "Charte verrouillée : palette, polices, logo et messages validés",
+        "bulk": "Génération en masse depuis un CSV, avec suivi en direct et relances",
+        "approve": "File de validation, puis un lien magique personnel pour chaque salarié"
+      },
+      "approved": "Validée",
+      "pending": "En revue",
+      "reviewTitle": "Revue · Northwind",
+      "reviewMeta": "3 salariés sur 48"
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Vos questions, nos <em>réponses</em>.",
+      "items": {
+        "free": {
+          "q": "C'est vraiment gratuit ?",
+          "a": "Oui. Banner Studio utilise des modèles open source sur votre propre ordinateur — pas d'API payante, pas d'abonnement, pas de filigrane."
+        },
+        "ai": {
+          "q": "La bannière est-elle générée par IA ?",
+          "a": "Non. Chaque style est construit à la main par des designers et rendu par du code : il reste net et cohérent. L'IA aide seulement à rédiger vos textes, et vous validez chacun d'eux."
+        },
+        "hidden": {
+          "q": "Ma photo de profil va-t-elle cacher le texte ?",
+          "a": "Non. Chaque élément est mesuré par rapport aux mises en page LinkedIn sur ordinateur et mobile. Un design où quelque chose passe derrière votre photo ou le recadrage mobile ne vous est jamais proposé."
+        },
+        "need": {
+          "q": "De quoi ai-je besoin pour commencer ?",
+          "a": "Votre intitulé de poste et quelques lignes sur ce que vous faites. Photo et logo sont facultatifs. Vous pouvez aussi importer le PDF que LinkedIn vous permet de télécharger de votre propre profil."
+        },
+        "linkedin": {
+          "q": "Vous connectez-vous à mon compte LinkedIn ?",
+          "a": "Jamais. Nous ne nous connectons pas à LinkedIn et n'en extrayons rien. Vous téléchargez vos fichiers et les publiez vous-même — nous vous guidons étape par étape."
+        },
+        "kit": {
+          "q": "Que contient le kit ?",
+          "a": "Une bannière 1584×396, une photo de profil assortie, des cartes pour la section « Sélection », des modèles de posts, une signature e-mail et un fond d'appel vidéo."
+        }
+      }
+    },
+    "final": {
+      "title": "Prêt pour un profil qu'on <em>retient</em> ?",
+      "lede": "Une dizaine de minutes. Sans compte. Gratuit."
+    },
+    "footer": {
+      "tagline": "Des bannières LinkedIn et kits de profil haut de gamme, conçus sur votre machine.",
+      "product": "Produit",
+      "resources": "Ressources",
+      "designSystem": "Design system",
+      "preview": "Aperçu de profil",
+      "disclaimer": "Non affilié à LinkedIn ni approuvé par LinkedIn. Les profils d'exemple sont fictifs.",
+      "rights": "© {year} Banner Studio"
+    }
   }
 }

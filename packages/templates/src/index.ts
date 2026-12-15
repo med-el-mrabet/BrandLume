@@ -17,3 +17,4 @@ export {
 } from "./lighting/engine";
 export { lightColors } from "./lighting/Background";
 export { testSpecs, brokenTestSpecs, i18nTestSpecs } from "./test-specs";
+export { showcaseSamples, teamSamples, type ShowcaseSample } from "./showcase";

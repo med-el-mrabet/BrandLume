@@ -1,12 +1,23 @@
 {
   "meta": {
     "title": "Banner Studio",
-    "description": "Personalised, premium LinkedIn banners and profile kits."
+    "description": "Premium LinkedIn banners and profile kits, designed from your own story. Free, and it runs on your machine."
   },
   "nav": {
     "gallery": "Gallery",
     "preview": "Profile preview",
-    "uiLanguage": "Interface language"
+    "uiLanguage": "Interface language",
+    "styles": "Styles",
+    "how": "How it works",
+    "teams": "For teams",
+    "faq": "FAQ",
+    "start": "Design my banner",
+    "menu": "Menu",
+    "lightMode": "Switch to light mode",
+    "darkMode": "Switch to dark mode",
+    "skip": "Skip to content",
+    "home": "Banner Studio home",
+    "primary": "Main"
   },
   "langs": {
     "en": "English",
@@ -54,5 +65,139 @@
     "message": "Message",
     "more": "More",
     "fullBanner": "Full banner — red = cropped off or covered on mobile (and the desktop photo)"
+  },
+  "landing": {
+    "hero": {
+      "badge": "Free · Runs on your machine · No AI-generated art",
+      "title": "Your LinkedIn, <em>redesigned</em>.",
+      "lede": "A studio-grade banner and profile kit built from your own story. Hand-crafted styles, your words and photo, checked against LinkedIn's crop on every screen.",
+      "cta": "Design my banner — free",
+      "secondary": "Browse styles",
+      "note": "No account · Banner + full profile kit",
+      "marquee": "Banners made with Banner Studio (fictional sample profiles)",
+      "pause": "Pause animation",
+      "play": "Play animation"
+    },
+    "proof": {
+      "safe": {
+        "title": "Safe on every screen",
+        "body": "Nothing hides behind your photo or the mobile crop — measured, not guessed."
+      },
+      "contrast": {
+        "title": "Contrast you can read",
+        "body": "Every line is checked against the real pixels behind it (WCAG)."
+      },
+      "private": {
+        "title": "Private by default",
+        "body": "Open-source models on your computer. No paid AI, no third-party uploads."
+      }
+    },
+    "compare": {
+      "eyebrow": "Before / After",
+      "title": "Same profile. A <em>different</em> first impression.",
+      "lede": "The banner is the first thing people see — before they read a single line. Drag to compare.",
+      "before": "Before",
+      "after": "After",
+      "slider": "Compare the profile before and after",
+      "connect": "Connect",
+      "message": "Message",
+      "school": "University of Lyon",
+      "headline": "Senior Analytics Engineer at Northwind"
+    },
+    "styles": {
+      "eyebrow": "Styles",
+      "title": "Designed like a studio, <em>lit</em> like a photo.",
+      "lede": "Two-font headlines, one accent colour, real light and glass details — the same rules our designers use. Every banner below came out of the engine as is.",
+      "filter": "Filter by industry",
+      "industries": {
+        "all": "All",
+        "tech": "Tech",
+        "data": "Data",
+        "sales": "Sales",
+        "consulting": "Consulting",
+        "creative": "Creative",
+        "finance": "Finance",
+        "health": "Health"
+      },
+      "colourway": "{style} · {colourway}",
+      "cta": "Try them with your words",
+      "empty": "No sample for this industry yet."
+    },
+    "how": {
+      "eyebrow": "How it works",
+      "title": "From “who are you” to a <em>finished</em> kit.",
+      "steps": {
+        "one": {
+          "title": "Tell your story",
+          "body": "A short form, a pasted bio or the PDF LinkedIn lets you download of your own profile. We draft three headlines in your voice — you choose."
+        },
+        "two": {
+          "title": "Pick your look",
+          "body": "Every style is rendered live with your words and your photo — cut out, framed and relit to match the light."
+        },
+        "three": {
+          "title": "Export your kit",
+          "body": "Banner, profile photo, Featured cards, post templates, signature and call background. Sized for LinkedIn, ready to upload."
+        }
+      },
+      "minutes": "About 10 minutes"
+    },
+    "teams": {
+      "eyebrow": "For teams",
+      "title": "One brand. Every employee <em>on-brand</em>.",
+      "lede": "Lock your logo, colours, fonts and approved taglines once. Upload a CSV and every employee gets a banner that passed your review first.",
+      "points": {
+        "lock": "Brand lock: palette, fonts, logo and approved claims",
+        "bulk": "Bulk generation from a CSV, with live progress and retries",
+        "approve": "Approval queue, then a personal magic link for each employee"
+      },
+      "approved": "Approved",
+      "pending": "In review",
+      "reviewTitle": "Review · Northwind",
+      "reviewMeta": "3 of 48 employees"
+    },
+    "faq": {
+      "eyebrow": "FAQ",
+      "title": "Questions, <em>answered</em>.",
+      "items": {
+        "free": {
+          "q": "Is it really free?",
+          "a": "Yes. Banner Studio runs on open-source models on your own computer — no paid APIs, no subscription, no watermark."
+        },
+        "ai": {
+          "q": "Is the banner generated by AI?",
+          "a": "No. Every style is hand-built by designers and rendered from code, so it stays sharp and consistent. AI only helps draft your words, and you approve every one."
+        },
+        "hidden": {
+          "q": "Will my profile photo cover the text?",
+          "a": "No. Every element is measured against LinkedIn's desktop and mobile layouts. A design where anything falls behind your photo or the mobile crop is never shown to you."
+        },
+        "need": {
+          "q": "What do I need to start?",
+          "a": "Your job title and a few lines about what you do. A photo and a logo are optional. You can also import the PDF LinkedIn lets you download of your own profile."
+        },
+        "linkedin": {
+          "q": "Do you connect to my LinkedIn account?",
+          "a": "Never. We don't log in to or scrape LinkedIn. You download your files and upload them yourself — we show you how, step by step."
+        },
+        "kit": {
+          "q": "What's in the kit?",
+          "a": "A 1584×396 banner, a matching profile photo, Featured section cards, post templates, an email signature and a video-call background."
+        }
+      }
+    },
+    "final": {
+      "title": "Ready for a profile people <em>remember</em>?",
+      "lede": "About ten minutes. No account. Free."
+    },
+    "footer": {
+      "tagline": "Premium LinkedIn banners and profile kits, designed on your machine.",
+      "product": "Product",
+      "resources": "Resources",
+      "designSystem": "Design system",
+      "preview": "Profile preview",
+      "disclaimer": "Not affiliated with or endorsed by LinkedIn. Sample profiles are fictional.",
+      "rights": "© {year} Banner Studio"
+    }
   }
 }
