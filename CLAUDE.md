@@ -6,12 +6,15 @@ Design quality comes from hand-built templates + theme tokens. AI only fills per
 ## Monorepo (pnpm workspaces)
 
 ```
-apps/web             Next.js 15 app, UI in EN/FR/AR (next-intl, messages/*.json). Canvas route /render/[style] (not localised), POST /api/copy.
+apps/web             Next.js 15 app: landing, quick start, Studio, My designs (EN/FR, next-intl messages/*.json; AR routes exist).
+                     Canvas route /render/[style] (not localised). API routes in src/app/api, server modules in src/server.
 packages/templates   @banner/templates — zod BannerSpec, theme tokens, script typography, React banner templates, test specs.
 packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache, art director.
-packages/copywriter  @banner/copywriter — Claude API copy (3 headlines, one accent word) in the banner language + rule checks.
+packages/art-director @banner/art-director — local Ollama copy, scorer, variant loop + the Studio ENGINE service (src/service.ts, :4200).
+packages/copywriter  @banner/copywriter — Claude API copy (paid: NOT used by the app; the app is 100 % free/local) (3 headlines, one accent word) in the banner language + rule checks.
 services/vision      Python FastAPI photo pipeline: POST /process-photo (see services/vision/README.md).
 references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
+storage/             Local app data (gitignored): app.db (SQLite) + projects/<id>/… files. Swappable (server/storage.ts, server/projects.ts).
 out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
 ```
 
@@ -22,11 +25,15 @@ Templates and copywriter are consumed as TypeScript source (`transpilePackages` 
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install everything (Node ≥ 20, pnpm 10). First time: `pnpm exec playwright install chromium`. |
-| `pnpm dev` | Next.js on http://localhost:3000. UI locales: `/` (en), `/fr`, `/ar` (RTL). Gallery `/[fr\|ar]?lang=en\|fr\|ar` (banner language, defaults to the UI language), canvas `/render/<style>?sample=default&lang=ar`, profile mockups `/preview?sample=default&lang=ar&mode=desktop\|mobile&zones=1&viewer=ltr\|rtl`. |
+| `pnpm dev` | Everything the app needs, one command (`scripts/dev.mjs`, prefixed logs): web :3000 + studio engine :4200 + vision :8100 (if its venv exists). Ollama optional (copy falls back to the user's own words). `pnpm dev:web` = web only. Next.js on http://localhost:3000. UI locales: `/` (en), `/fr`, `/ar` (RTL). Gallery `/[fr\|ar]?lang=en\|fr\|ar` (banner language, defaults to the UI language), canvas `/render/<style>?sample=default&lang=ar`, profile mockups `/preview?sample=default&lang=ar&mode=desktop\|mobile&zones=1&viewer=ltr\|rtl`. |
 | `pnpm render:test` | Render every test spec × every style to `out/`, the same profile in EN/FR/AR (`i18nTestSpecs`) to `out/i18n/`, + the broken fixtures (with `<name>.review.json`); exits 1 unless every good spec passes ALL art-director criteria and every broken one fails. `-- --debug` draws the hidden zones. Starts the web app if it isn't running (`BASE_URL=…` to use another one). |
 | `pnpm render:backgrounds` | Render 12 light seeds per preset (cycling default/long/short) → `out/backgrounds/<preset>--seed-<n>.png`, `<preset>--grid.png` (labelled contact sheet), `<preset>--seeds.json` (resolved values). `-- --count 36 --start 100` for a wider sample. Exit 1 if any seed fails a hard criterion. |
 | `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
 | `pnpm samples` | Render the fictional showcase profiles (`templates/src/showcase.ts`) → `apps/web/public/samples/<id>.webp` for the landing page. Exit 1 if any fails the art director. |
+| `pnpm test:audit` | Dead-button audit (Playwright, `apps/web/e2e/dead-buttons.spec.ts`): every page + every Studio tab/artboard, clicks every button/link/tab/radio/switch/upload (fresh page per click) and fails on no effect, ≥ 400 navigation, 5xx or console error. Needs `pnpm dev`. |
+| `pnpm test:e2e:app` | App end-to-end (`apps/web/e2e/studio-e2e.spec.ts`): landing CTA → quick start → top 3 → inline headline edit → colours → photo drag → autosave verified via the API. |
+| `node apps/web/scripts/studio-shots.mts [out/studio]` | Every quick-start + Studio state × desktop 1440 / tablet 1024 / mobile 390 × dark / light. `ONLY=20-,29-` filters, `PROJECT=<id>` reuses a project. Exit 1 on console errors. |
+| `pnpm engine:serve` | Studio engine alone (:4200): `POST /score {spec}` (real render → renderer review + art-director criteria + fixes), `POST /variants` (SSE art-director loop). |
 | `pnpm ui:shots <out-dir> [route …]` | App UI review screenshots: each route × desktop 1440 / mobile 390 × dark / light, full page. Exit 1 on any console error. Needs `pnpm dev`. |
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
@@ -248,7 +255,7 @@ then the rule-based copywriter): headline 3–8 words; exactly one accent word, 
 not a filler, not an acronym/number ("ARR", "AEs", "4x"); 3 different accents; no clichés
 (passionate, results-driven, synergy, data-driven…); never a number that isn't in the profile
 (CTA exempt: "Book 30 min" is an offer); headline doesn't repeat the role label; every field in
-the profile's language. Retries run cooler (0.35) than the first draft (0.8).
+the profile's language; sentence case, never Title Case. Retries run cooler (0.35) than the first draft (0.8).
 
 **Rubric** (0–100 each, shown /10). Hard = failing caps the total at 4.0.
 | Criterion | Owner | Weight | Measures | Fix |
@@ -257,7 +264,7 @@ the profile's language. Retries run cooler (0.35) than the first draft (0.8).
 | light-contrast (hard) | renderer | 3 | WCAG vs real background p95 (headline ≥ 4.5, accent ≥ 3) | `scrim` +0.35 |
 | required-elements (hard) | renderer | 1 | brand logo rendered | — |
 | light-photo-zone | renderer | 1 | light under the profile photo (theme-level) | — |
-| headline-scale | renderer | 1.5 | fitted size 34 → 78 px | drop subline only if height-limited |
+| headline-scale | renderer | 1.5 | fitted size 34 px → full marks at 78 px (61 px with a photo: the column is 570 px, not 730) | drop subline only if height-limited |
 | hierarchy | art-director | 1.5 | headline/subline ratio; label + supporting line present | `headlineScale` if it can grow |
 | headline-fit | art-director | 1.5 | ≤ 2 lines, ≥ 45 % column fill, no orphan | `headlineScale` / subline |
 | balance | art-director | 1.5 | block centred, 38–82 % of height, rows not overlapping | `maxChips` / subline |
@@ -283,6 +290,59 @@ Fix vocabulary (zod `Fix`, all spec fields): `headlineScale` 0.7–1.3, `accentI
 - 7B local copy needs guardrails: it invents numbers ("200 %", "43"), accents acronyms, writes
   English CTAs in French, and makes 2-word fragments. The rules catch all of these.
 
+## Studio app (apps/web) — architecture
+
+```
+Landing CTA ──(server action POST)──▶ /studio/[id]/start ──▶ /studio/[id] ──▶ /studio/[id]/deliver
+ quick start: About (form | paste | own LinkedIn PDF) → Photo (upload + SSE steps) → Style (live gallery) → top 3
+```
+- **Storage** (no login in v1): SQLite via Node's built-in `node:sqlite` behind Drizzle's proxy driver
+  (`src/server/db.ts`, `schema.ts`: `projects`, `versions`), files under `storage/projects/<id>/…` behind the
+  `FileStore` interface (`src/server/storage.ts`), served by `GET /api/files/<key>` (immutable keys).
+  Only `src/server/projects.ts` touches the DB → Supabase can replace it.
+- **One document per project** (`src/lib/studio/types.ts` `StudioDoc`): `banner` (a BannerSpec input — THE brand
+  state: style, `brand.palette/fonts/logo`, `lightSeed`, `light`, photo), `paletteId`, `copy` (3 suggestions),
+  `profile`, `featured[3]`, `posts[2]`. Every artboard reads theme + light from `banner`, so one change updates all.
+- **Engine** (`packages/art-director/src/service.ts`, :4200): Playwright can't run inside the Next bundle, so
+  renders, the deterministic scorer and the variant loop live there; Next API routes proxy to it
+  (`src/server/engine.ts`). Vision (:8100) streams `POST /process-photo/stream` (SSE `step` events); the app
+  copies every output into project storage so a project never depends on the vision cache.
+- **API** (`src/app/api`): `projects` (create/list), `projects/[id]` (GET/PATCH autosave/DELETE), `duplicate`,
+  `prefill` (PDF via unpdf or text → Ollama JSON, heuristic fallback), `photo` (upload) + `photo/process` (SSE)
+  + `photo/touchup` (mask → new cutout/relit), `copy`, `variants` (SSE), `versions`, `assets` (proof logos),
+  `brand` (logo/URL → palette, SSRF-guarded), `score` (→ engine). Errors are always `{error:{code,message}}` with a
+  user-facing message; the UI shows it with "Try again". `src/server/queue.ts` serialises heavy jobs.
+- **Live preview < 100 ms**: the Studio renders the React templates in the browser (scaled), never screenshots.
+  Playwright is only for scoring (debounced 1.2 s, cached by spec hash) and export.
+- **Artboards** (`packages/templates/src/artboards.tsx`, same theme + light): profile photo 800², Featured cards
+  1200×627 (call / service / testimonial), posts 1080×1350 (quote / tip). Accent markup in free text: `*word*`.
+
+## Studio guardrails — users personalise everything, never break the design
+`src/lib/studio/guardrails.ts` runs on EVERY edit and returns the closest good version + a short note (a toast
+"Adjusted to keep your design clean", never an error):
+- Text limits per field (eyebrow 60, headline ≤ 10 words / 90 chars, subline 140, chip 28 × 4, CTA 24, card/post
+  fields); headline = one word per part with EXACTLY one accent (missing → most meaningful word picked).
+- Only user layouts (`text-right-photo-left`, `text-center`), knobs clamped (`headlineScale` 0.7–1.3, `scrim`,
+  `photoAdjust` dx −90…90 / dy −40…60 / zoom 0.85–1.2, profile zoom 0.8–1.5, x/y ±20 %).
+- Light knobs are POSITIONS inside the preset's ranges (`spec.light`, `adjustLighting`): a streak angle that would
+  cross the text column walks back until valid ("angle limited…").
+- Colours only through the theme generator: any custom colour is deepened / lifted to ≥ 4.5:1 and the UI says
+  "Adjusted for readability" with the new ratio. Fonts: 3 curated pairs per preset (`PRESET_OPTIONS`).
+- The template enforces the rest: auto-fit headline, locked hierarchy, chips hidden (never squeezed) when the row
+  is full, text column fixed outside every hidden zone. Photo drag/zoom snaps to the ideal head position.
+- Quality panel = live DOM checks (`src/lib/studio/checks.ts`: safe zones measured like the renderer, palette
+  contrast, headline size, text length, accent, photo resolution) + the engine's scorecard; each issue has a
+  one-click "Fix it" (art-director fixes, else a local heuristic). Delivery stays possible but warns below 80.
+
+## App design system (apps/web)
+Dark-first studio UI (Linear/Raycast feel): tokens in `src/app/globals.css` (`--bg #0a0a0b`, `--panel #111113`,
+`--line` 8 % white, light theme via `data-theme`), Geist UI + ONE Instrument Serif italic accent word per title
+(`.accent-serif`), one UI accent `#3b6ef5` (primary action, focus, active state only), 8 px grid, radii 8–16, 1 px
+borders not shadows, motion 150–250 ms ease-out (`MotionConfig reducedMotion="user"`). Every screen has designed
+loading (skeletons shaped like the content, pulsing dots: no raw spinners), empty and error (+ retry) states.
+Components live in `src/components/ui` (owned shadcn-style code on `radix-ui`); `/design` shows them all. All UI
+strings in `messages/en.json` + `fr.json` (same keys). Review loop: `studio-shots.mts`, look, fix, twice.
+
 ## Product constraints
 - Never scrape LinkedIn. Intake = user form or the user's own LinkedIn profile PDF export.
 - Users download and upload images to LinkedIn themselves (no API for member banners).
@@ -293,4 +353,6 @@ Fix vocabulary (zod `Fix`, all spec fields): `headlineScale` 0.7–1.3, `accentI
 3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
 4. ✅ Claude API copywriter (structured output: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation, in EN/FR/AR.
    ✅ FR/EN/AR: UI (next-intl), RTL mirrored templates, Arabic typography, art-director typography check.
-5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets, Company mode.
+5. ✅ Studio: quick start, live editor (4 artboards, inline editing, guardrails, live + rendered checks, versions,
+   compare), presets Ember Noir + Gold Prestige (generator-derived). Next: delivery (full-res QA, kit export, ZIP,
+   brand sheet, upload guide), Company mode merge.

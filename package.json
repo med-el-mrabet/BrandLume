@@ -4,7 +4,7 @@
   "type": "module",
   "packageManager": "pnpm@10.34.10",
   "scripts": {
-    "dev": "pnpm --filter web dev",
+    "dev": "node scripts/dev.mjs",
     "build": "pnpm --filter web build",
     "render:test": "pnpm --filter @banner/renderer render:test",
     "render": "pnpm --filter @banner/renderer render",
@@ -14,6 +14,10 @@
     "typecheck": "pnpm -r typecheck",
     "lint": "pnpm --filter web lint",
     "samples": "pnpm --filter @banner/renderer samples",
-    "ui:shots": "node apps/web/scripts/screenshots.mts"
+    "ui:shots": "node apps/web/scripts/screenshots.mts",
+    "dev:web": "pnpm --filter web dev",
+    "engine:serve": "pnpm --filter @banner/art-director serve",
+    "test:audit": "pnpm --filter web test:audit",
+    "test:e2e:app": "pnpm --filter web test:e2e"
   }
 }

@@ -19,6 +19,8 @@ export type ProfilePreviewProps = {
   banner: ReactNode;
   /** Profile photo (square). Falls back to an initials placeholder. */
   photoSrc?: string;
+  /** Live profile-photo artboard instead of an image: called with the circle's inner size (px). */
+  photoArt?: (px: number) => ReactNode;
   name?: string;
   headline?: string;
   location?: string;
@@ -81,7 +83,14 @@ function ZonesOverlay({ zones, labels = true }: { zones: HiddenZone[]; labels?: 
   );
 }
 
-function Avatar({ src, name, size, ring }: { src?: string; name: string; size: number; ring: number }) {
+function Avatar({ src, name, size, ring, art }: { src?: string; name: string; size: number; ring: number; art?: (px: number) => ReactNode }) {
+  if (art) {
+    return (
+      <div style={{ width: size, height: size, borderRadius: "50%", background: "#fff", padding: ring, boxSizing: "border-box", boxShadow: "0 1px 2px rgba(0,0,0,.08)" }}>
+        <div style={{ width: "100%", height: "100%", borderRadius: "50%", overflow: "hidden", position: "relative" }}>{art(size - ring * 2)}</div>
+      </div>
+    );
+  }
   const initials = name.split(/\s+/).map((w) => w[0]).join("").slice(0, 2).toUpperCase();
   return (
     <div style={{
@@ -132,7 +141,7 @@ function DesktopProfile(p: Resolved) {
         }}>
           <ScaledBanner scale={scale}>{p.banner}</ScaledBanner>
           <div style={{ position: "absolute", insetInlineStart: d.photo.left, top: d.photo.top, zIndex: 1 }}>
-            <Avatar src={p.photoSrc} name={p.name} size={d.photo.size} ring={d.photo.ring} />
+            <Avatar src={p.photoSrc} art={p.photoArt} name={p.name} size={d.photo.size} ring={d.photo.ring} />
           </div>
           {/* Above the photo, so the covered area stays visible. */}
           {p.showSafeZones && (
@@ -201,7 +210,7 @@ function MobileProfile(p: Resolved) {
             </ScaledBanner>
           </div>
           <div style={{ position: "absolute", insetInlineStart: m.photo.left, top: APP_BAR_H + m.photo.top, zIndex: 1 }}>
-            <Avatar src={p.photoSrc} name={p.name} size={m.photo.size} ring={m.photo.ring} />
+            <Avatar src={p.photoSrc} art={p.photoArt} name={p.name} size={m.photo.size} ring={m.photo.ring} />
           </div>
           {p.showSafeZones && (
             <div style={{ position: "absolute", left: 0, top: APP_BAR_H, width: m.screenWidth, height: m.bannerHeight, overflow: "hidden", zIndex: 2 }}>

@@ -30,6 +30,8 @@ export function checkCopy(d: CopyDraft, profile?: Profile): string[] {
     const n = words(o.headline).length;
     if (n > 8) p.push(`options[${i}].headline has ${n} words; max 8.`);
     if (n < 3) p.push(`options[${i}].headline "${o.headline}" is a fragment; use 3–8 words.`);
+    const ws = words(o.headline);
+    if (ws.length >= 3 && ws.slice(1).every((w) => /^\p{Lu}\p{Ll}/u.test(w))) p.push(`options[${i}].headline "${o.headline}" is in Title Case; write it in sentence case (only the first word and proper nouns capitalised).`);
     const shared = sharedWithLabel(o.headline, d.eyebrow);
     if (shared.length >= 2) p.push(`options[${i}].headline repeats the role label (${shared.join(", ")}); say what the person delivers instead.`);
     if (words(o.accentWord).length !== 1) p.push(`options[${i}].accentWord must be exactly ONE word.`);
@@ -78,7 +80,7 @@ export interface Copywriter {
 const SYSTEM = `You write LinkedIn banner copy for one person. Output JSON only, matching the schema.
 Rules:
 - Write EVERYTHING in the requested language.
-- options: 3 different headline angles. Each headline: 3 to 8 words, a complete phrase, concrete and specific to this person (their outcome, audience or proof), no first-person "I".
+- options: 3 different headline angles, in sentence case (not Title Case). Each headline: 3 to 8 words, a complete phrase, concrete and specific to this person (their outcome, audience or proof), no first-person "I".
 - accentWord: exactly ONE word copied from its headline, the most meaningful word (a noun or strong adjective, never a filler like "the", "your", "de", "pour", never an acronym or a number). The 3 options must use 3 DIFFERENT accent words.
 - Only use facts and numbers that appear in the profile. Never invent a number or a claim.
 - Never use clichés: passionate, results-driven, synergy, guru, ninja, rockstar, visionary, innovative, dynamic, cutting-edge, world-class, unlock, empower, elevate, seamless.

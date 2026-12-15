@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { useTranslations } from "next-intl";
-import { ArrowRight, Menu } from "lucide-react";
+import { Menu } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
+import { StartButton } from "./start-button";
 import { Wordmark } from "./brand";
 import { LocaleToggle, ThemeToggle } from "./toggles";
 
@@ -45,9 +46,7 @@ export function SiteHeader() {
           <div className="ms-auto flex items-center gap-2">
             <LocaleToggle className="hidden sm:inline-flex" />
             <ThemeToggle />
-            <Button asChild variant="primary" size="sm" className="hidden sm:inline-flex">
-              <Link href="/start">{t("start")}<ArrowRight className="rtl:-scale-x-100" /></Link>
-            </Button>
+            <StartButton size="sm" className="hidden sm:block">{t("start")}</StartButton>
             <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label={t("menu")} className="md:hidden"><Menu /></Button>
@@ -63,9 +62,7 @@ export function SiteHeader() {
                 <div className="mt-6 flex items-center justify-between">
                   <LocaleToggle />
                 </div>
-                <Button asChild variant="primary" size="lg" className="mt-6 w-full">
-                  <Link href="/start">{t("start")}<ArrowRight className="rtl:-scale-x-100" /></Link>
-                </Button>
+                <StartButton size="lg" className="mt-6">{t("start")}</StartButton>
               </DialogContent>
             </Dialog>
           </div>

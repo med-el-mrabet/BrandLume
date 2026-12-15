@@ -1,9 +1,9 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { ArrowRight, Check, Contrast, Eye, Lock, PenLine, Palette, Download } from "lucide-react";
+import { Check, Contrast, Eye, Lock, PenLine, Palette, Download } from "lucide-react";
 import { showcaseSamples, teamSamples, themes } from "@banner/templates";
-import { Link } from "@/i18n/navigation";
+import { StartButton } from "@/components/site/start-button";
 import { Button } from "@/components/ui/button";
 import { Badge, SectionHeading } from "@/components/ui/surfaces";
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from "@/components/ui/primitives";
@@ -50,9 +50,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
               {t("hero.lede")}
             </p>
             <div className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-3 [animation-delay:180ms] sm:flex-row">
-              <Button asChild variant="primary" size="lg" className="w-full sm:w-auto">
-                <Link href="/start">{t("hero.cta")}<ArrowRight className="rtl:-scale-x-100" /></Link>
-              </Button>
+              <StartButton size="lg" className="w-full sm:w-auto">{t("hero.cta")}</StartButton>
               <Button asChild variant="ghost" size="lg" className="w-full sm:w-auto">
                 <a href="#styles">{t("hero.secondary")}</a>
               </Button>
@@ -92,9 +90,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
           <SectionHeading eyebrow={t("styles.eyebrow")} title={t.rich("styles.title", { em })} lede={t("styles.lede")} />
           <div className="mt-12"><StyleGallery items={gallery} /></div>
           <div className="mt-12 flex justify-center">
-            <Button asChild variant="secondary" size="lg">
-              <Link href="/start">{t("styles.cta")}<ArrowRight className="rtl:-scale-x-100" /></Link>
-            </Button>
+            <StartButton variant="secondary" size="lg">{t("styles.cta")}</StartButton>
           </div>
         </section>
 
@@ -175,9 +171,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
             <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_120%,var(--glow),transparent_70%)]" />
             <h2 className="relative mx-auto max-w-2xl text-title font-semibold tracking-[-0.035em] text-balance">{t.rich("final.title", { em })}</h2>
             <p className="relative mt-4 text-muted">{t("final.lede")}</p>
-            <Button asChild variant="primary" size="lg" className="relative mt-8">
-              <Link href="/start">{t("hero.cta")}<ArrowRight className="rtl:-scale-x-100" /></Link>
-            </Button>
+            <StartButton size="lg" className="relative mt-8 inline-block">{t("hero.cta")}</StartButton>
           </div>
         </section>
       </main>

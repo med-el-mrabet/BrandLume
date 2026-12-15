@@ -1,0 +1,39 @@
+import "server-only";
+import { NextResponse } from "next/server";
+import { getProject } from "./projects";
+import type { ProjectDTO } from "@/lib/studio/types";
+
+/** Every API error has the same shape; `message` is user-facing (shown with "Try again"). */
+export type ApiError = { error: { code: string; message: string } };
+
+export const fail = (status: number, code: string, message: string) =>
+  NextResponse.json<ApiError>({ error: { code, message } }, { status });
+
+export async function withProject(id: string): Promise<ProjectDTO | NextResponse> {
+  const p = await getProject(id);
+  return p ?? fail(404, "not_found", "This project doesn't exist any more.");
+}
+
+/** Server-sent events over a POST response (fetch + ReadableStream on the client). */
+export function sse(run: (send: (event: string, data: unknown) => void, signal: AbortSignal) => Promise<void>, req: Request) {
+  const enc = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      let closed = false;
+      const send = (event: string, data: unknown) => {
+        if (closed) return;
+        try { controller.enqueue(enc.encode(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)); } catch { closed = true; }
+      };
+      try {
+        await run(send, req.signal);
+      } catch (e) {
+        console.error("[sse]", e);
+        send("error", { code: "internal", message: "Something went wrong on our side. Please try again." });
+      } finally {
+        closed = true;
+        try { controller.close(); } catch { /* already closed */ }
+      }
+    },
+  });
+  return new Response(stream, { headers: { "Content-Type": "text/event-stream", "Cache-Control": "no-cache, no-transform", Connection: "keep-alive" } });
+}

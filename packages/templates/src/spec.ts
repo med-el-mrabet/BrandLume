@@ -49,6 +49,10 @@ export const ProcessedPhoto = z.object({
      * from the left). Without it the template mirrors `relit` horizontally.
      */
     relit_rtl: z.url().optional(),
+    /** Same relight WITHOUT the rim light (Studio "Rim light" off). */
+    relit_norim: z.url().optional(),
+    /** Aligned photo WITHOUT the matte (profile photo "blurred studio" background, touch-up). */
+    aligned: z.url().optional(),
     profile_800: z.url().optional(),
     profile_400: z.url().optional(),
   }),
@@ -127,6 +131,29 @@ export const BannerSpec = z.object({
   maxChips: z.number().int().min(0).max(4).optional(),
   /** Extra darkening behind the text column for contrast (0–1). */
   scrim: z.number().min(0).max(1).optional(),
+  /* ── Studio controls (all optional; absent = canonical look, pixels unchanged) ── */
+  /**
+   * Photo nudge from the ideal placement (banner px) + zoom. Clamped by the Studio guardrails so
+   * the head never leaves the gap between the profile-photo zone and the text.
+   */
+  photoAdjust: z.object({
+    dx: z.number().min(-90).max(90).default(0),
+    dy: z.number().min(-40).max(60).default(0),
+    zoom: z.number().min(0.85).max(1.2).default(1),
+  }).optional(),
+  /** Relight intensity (0 = plain cutout, 1 = full style light) and rim light on/off. */
+  photoLight: z.object({
+    relight: z.number().min(0).max(1).default(1),
+    rim: z.boolean().default(true),
+  }).optional(),
+  /**
+   * Light knobs as POSITIONS inside the preset's allowed ranges (0 = min, 1 = max), so a user
+   * can never push the light outside what the style allows. See lighting/engine.ts adjustLighting.
+   */
+  light: z.object({
+    glow: z.number().min(0).max(1).optional(),
+    angle: z.number().min(0).max(1).optional(),
+  }).optional(),
 });
 
 /** Parsed spec (defaults applied). */
@@ -137,6 +164,7 @@ export type HeadlinePart = z.infer<typeof HeadlinePart>;
 export type Proof = z.infer<typeof Proof>;
 export type Layout = z.infer<typeof Layout>;
 export type ProcessedPhoto = z.infer<typeof ProcessedPhoto>;
+export type PhotoAdjust = z.output<typeof BannerSpec>["photoAdjust"];
 export type Photo = z.infer<typeof Photo>;
 export type Brand = z.output<typeof Brand>;
 export type BrandInput = z.input<typeof Brand>;

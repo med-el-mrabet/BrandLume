@@ -75,7 +75,11 @@ class _StepCache:
         return out
 
 
-def process_photo(data: bytes, style: str, tokens_override: dict | None, backends: Backends) -> PhotoResult:
+def process_photo(data: bytes, style: str, tokens_override: dict | None, backends: Backends,
+                  progress=None) -> PhotoResult:
+    """`progress(step, state)` (optional) is called as each stage starts ("active") and ends
+    ("done"); the /process-photo/stream endpoint forwards these as server-sent events."""
+    emit = progress or (lambda step, state: None)
     tokens: LightTokens = resolve_tokens(style, tokens_override)
     key = _sha(data, style.encode(), tokens.model_dump_json().encode(),
                f"v{PIPELINE_VERSION}:{backends.name}".encode())[:32]
@@ -84,6 +88,8 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     if meta_path.exists():
         res = PhotoResult(**json.loads(meta_path.read_text()))
         res.cached = True
+        for st in ("detect", "enhance", "background", "align", "relight", "profile"):
+            emit(st, "done")
         return res
 
     t0 = time.perf_counter()
@@ -109,6 +115,7 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
         src = src.resize((round(src.width * k0), round(src.height * k0)), Image.LANCZOS)
     original_size = (round(src.width / k0), round(src.height / k0))
 
+    emit("detect", "active")
     # 1. Face on the full photo → working crop around the head and shoulders.
     face0 = F.detect_face(src)
     fs = face0.size
@@ -118,6 +125,8 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     work = src.crop((x0, y0, x1, y1))
     T = np.array([[k0, 0, -x0], [0, k0, -y0]], dtype=np.float64)  # original px → work px
     lap("detect")
+    emit("detect", "done")
+    emit("enhance", "active")
 
     # 2. Small face → Real-ESRGAN upscale, then CodeFormer face restoration.
     upscaled = False
@@ -130,6 +139,8 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
         steps += [f"upscale x{scale} (real-esrgan)", "face restore (gfpgan 1.4)"]
         lap("upscale_restore")
     face = F.detect_face(work)
+    emit("enhance", "skipped" if not upscaled else "done")
+    emit("background", "active")
 
     # 3. Background removal (BiRefNet matting).
     cut = cache.get_or("birefnet", work, lambda: backends.remover.remove(work))
@@ -137,6 +148,8 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     cut = M.decontaminate(cut)
     steps.append("background removal (birefnet-portrait) + subject-only + edge decontamination")
     lap("background")
+    emit("background", "done")
+    emit("align", "active")
 
     # 4. Align: level eyes, head top → 12%, eyes → 38%, centred.
     alpha_work = np.asarray(cut.getchannel("A"))
@@ -147,20 +160,30 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
                            flags=cv2.INTER_NEAREST, borderValue=0)
     cutout, bottom_cut = M.fade_frame_edges(cutout, frame, fade_px=int(0.045 * F.CANVAS_H))
     steps.append(f"align (roll {al.roll_deg:+.1f}°)")
+    # Aligned photo WITHOUT the matte (Studio touch-up "restore" brush paints from it).
+    aligned = F.warp_rgba(work.convert("RGBA"), al.matrix)
     lap("align")
+    emit("align", "done")
+    emit("relight", "active")
 
     # 5. Relight with the style's light (colour/brightness only — geometry and identity untouched).
     relit = backends.relighter.relight(cutout, tokens)
+    # Same light without the rim (Studio "Rim light" off).
+    relit_norim = backends.relighter.relight(cutout, tokens.model_copy(update={"rim_strength": 0.0}))
     steps.append(f"relight ({backends.name}: grade, key {tokens.direction}, wash, rim)")
     lap("relight")
+    emit("relight", "done")
+    emit("profile", "active")
 
     # 6. Profile photos.
     p800 = L.profile_photo(relit, tokens, F.EYES_Y, F.HEAD_TOP_Y, bottom_cut, 800)
     p400 = p800.resize((400, 400), Image.LANCZOS)
     lap("profile")
+    emit("profile", "done")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    names = {"cutout": cutout, "relit": relit, "profile_800": p800, "profile_400": p400}
+    names = {"cutout": cutout, "relit": relit, "relit_norim": relit_norim, "aligned": aligned,
+             "profile_800": p800, "profile_400": p400}
     for n, img in names.items():
         img.save(out_dir / f"{n}.png", optimize=True)
 

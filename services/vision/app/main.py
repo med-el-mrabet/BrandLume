@@ -10,12 +10,15 @@ All models run locally (no paid APIs). POST /process-photo  (multipart)
 
 from __future__ import annotations
 
+import asyncio
 import json
+import threading
 from functools import lru_cache
 
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.concurrency import run_in_threadpool
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import StreamingResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ValidationError
 
@@ -73,3 +76,51 @@ async def process(
     except ValidationError as e:
         raise HTTPException(400, f"Invalid tokens: {e.errors()}") from e
     return result.__dict__
+
+
+@app.post("/process-photo/stream")
+async def process_stream(
+    photo: UploadFile = File(...),
+    style: str = Form("midnight-glow"),
+    tokens: str | None = Form(None),
+) -> StreamingResponse:
+    """Same as /process-photo, streamed as server-sent events:
+    `event: step` {step, state} as each stage runs, then `event: result` (the PhotoResult) or
+    `event: error` {status, message}. Stages: detect, enhance, background, align, relight, profile."""
+    data = await photo.read(MAX_UPLOAD + 1)
+    loop = asyncio.get_running_loop()
+    q: asyncio.Queue = asyncio.Queue()
+
+    def put(event: str, payload: dict):
+        loop.call_soon_threadsafe(q.put_nowait, (event, payload))
+
+    def work():
+        try:
+            if len(data) > MAX_UPLOAD:
+                raise HTTPException(413, "Photo is larger than 15 MB.")
+            if not data:
+                raise HTTPException(400, "Empty upload.")
+            override = json.loads(tokens) if tokens else None
+            res = process_photo(data, style, override, get_backends(),
+                                progress=lambda st, state: put("step", {"step": st, "state": state}))
+            put("result", res.__dict__)
+        except FaceError as e:
+            put("error", {"status": 422, "message": str(e)})
+        except HTTPException as e:
+            put("error", {"status": e.status_code, "message": e.detail})
+        except Exception as e:  # model failure: user-facing message, details in the log
+            print("process-photo/stream failed:", repr(e))
+            put("error", {"status": 502, "message": "Photo processing failed. Please try again."})
+        finally:
+            put("end", {})
+
+    threading.Thread(target=work, daemon=True).start()
+
+    async def events():
+        while True:
+            event, payload = await q.get()
+            if event == "end":
+                return
+            yield f"event: {event}\ndata: {json.dumps(payload)}\n\n"
+
+    return StreamingResponse(events(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"})

@@ -110,16 +110,23 @@ export function requiredElementsCriterion(layout: LayoutReport, required: readon
 }
 
 /** Headline at the 78 px maximum scores 100, at the 34 px floor 0. Soft (ranking only). */
-export function headlineScaleCriterion(layout: LayoutReport): Criterion {
+/**
+ * Fitted headline size → 0–100. The target scales with the text column: with a photo the column
+ * is 570 px wide instead of 730 (BannerMidnightGlow COL_LEFT_WITH_PHOTO), so the same words can
+ * only reach ~61 px. 34 px (the fit floor) = 0 either way.
+ */
+export const HEADLINE_FULL_PX = { noPhoto: 78, photo: 61 } as const;
+export function headlineScaleCriterion(layout: LayoutReport, spec?: Pick<BannerSpec, "photo">): Criterion {
   const size = layout.headlineSize;
-  const score = size === undefined ? 50 : Math.round(Math.max(0, Math.min(1, (size - 34) / (78 - 34))) * 100);
+  const full = spec?.photo ? HEADLINE_FULL_PX.photo : HEADLINE_FULL_PX.noPhoto;
+  const score = size === undefined ? 50 : Math.round(Math.max(0, Math.min(1, (size - 34) / (full - 34))) * 100);
   return {
     id: "headline-scale",
     label: "Headline scale",
     score,
     pass: true,
     soft: true,
-    summary: size === undefined ? "headline size not measured" : `headline fitted at ${size}px`,
+    summary: size === undefined ? "headline size not measured" : `headline fitted at ${size}px (full marks at ${full}px for this column)`,
     issues: [],
   };
 }
@@ -305,7 +312,7 @@ export function reviewLayout(layout: LayoutReport, spec?: Pick<BannerSpec, "bran
   const criteria: Criterion[] = [
     safeZoneCriterion(layout),
     requiredElementsCriterion(layout, spec?.brand?.required ?? []),
-    headlineScaleCriterion(layout),
+    headlineScaleCriterion(layout, spec as BannerSpec | undefined),
     lightContrastCriterion(layout, spec as BannerSpec | undefined),
     lightPhotoZoneCriterion(layout),
     typographyCriterion(layout),

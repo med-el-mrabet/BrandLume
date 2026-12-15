@@ -3,10 +3,14 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts" },
+  "exports": {
+    ".": "./src/index.ts"
+  },
   "scripts": {
     "test:profiles": "tsx src/run-tests.ts",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "serve": "tsx src/service.ts",
+    "dev": "tsx watch --clear-screen=false src/service.ts"
   },
   "dependencies": {
     "@banner/renderer": "workspace:*",

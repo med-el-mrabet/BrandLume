@@ -23,3 +23,8 @@ services/vision/test_photos/*
 !services/vision/test_photos/SOURCES.md
 services/vision/.data/
 services/vision/.assets/
+/storage/
+/storage-test/
+apps/web/.next-test/
+services/vision/.venv
+services/vision/.assets

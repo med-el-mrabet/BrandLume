@@ -23,7 +23,7 @@ PUBLIC_BASE_URL = os.environ.get("VISION_PUBLIC_URL", "http://localhost:8100").r
 VISION_BACKEND = os.environ.get("VISION_BACKEND", "local")
 
 #: Bump when pipeline changes alter outputs, to invalidate the result cache.
-PIPELINE_VERSION = 5
+PIPELINE_VERSION = 6
 
 
 #: MediaPipe face landmarker (runs locally).

@@ -7,13 +7,18 @@
     "build": "next build",
     "start": "next start -p 3000",
     "lint": "eslint src",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "test:audit": "playwright test dead-buttons",
+    "test:e2e": "playwright test studio-e2e"
   },
   "dependencies": {
+    "@banner/art-director": "workspace:*",
     "@banner/copywriter": "workspace:*",
     "@banner/templates": "workspace:*",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
+    "drizzle-orm": "0.45.4",
+    "fflate": "0.8.2",
     "lucide-react": "^1.92.0",
     "motion": "^15.0.3",
     "next": "15.5.29",
@@ -22,14 +27,18 @@
     "radix-ui": "^1.8.4",
     "react": "19.1.0",
     "react-dom": "19.1.0",
+    "server-only": "^0.0.1",
+    "sharp": "0.35.6",
     "sonner": "^2.0.8",
-    "tailwind-merge": "^3.7.3"
+    "tailwind-merge": "^3.7.3",
+    "unpdf": "1.1.0",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@playwright/test": "1.66.0",
     "@tailwindcss/postcss": "^4",
-    "@types/node": "^20",
+    "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

@@ -222,3 +222,48 @@ export function shiftColor(hex: string, hueShift: number, lightness = 1): string
   const [h, s, l] = hexToHsl(hex);
   return hslToHex(h + hueShift, s, Math.min(1, l * lightness));
 }
+
+/* ── Studio light knobs ───────────────────────────────────────── */
+
+/** User light knobs as positions (0–1) inside the preset's ranges (BannerSpec.light). */
+export type LightKnobs = { glow?: number; angle?: number };
+
+const lerpRange = (r: Range, t: number) => r[0] + (r[1] - r[0]) * Math.min(1, Math.max(0, t));
+/** Where a value sits inside a range (0–1), for showing the current knob position. */
+export const rangePos = (r: Range, v: number) => (r[1] === r[0] ? 0.5 : Math.min(1, Math.max(0, (v - r[0]) / (r[1] - r[0]))));
+
+/**
+ * Applies the Studio's light knobs on top of a resolved lighting. Values can only land inside the
+ * preset's ranges; if the requested streak angle would push the hero beam into the text column or
+ * a photo zone, it walks back toward the resolved angle until it's valid (`adjusted` = true, the
+ * Studio shows "adjusted to keep the text readable").
+ */
+export function adjustLighting(l: Lighting, R: LightingRanges, k: LightKnobs | undefined, ctx: LightingContext): { lighting: Lighting; adjusted: boolean } {
+  if (!k || (k.glow === undefined && k.angle === undefined)) return { lighting: l, adjusted: false };
+  let out: Lighting = l;
+  if (k.glow !== undefined) {
+    out = {
+      ...out,
+      glows: out.glows.map((g, i) => ({ ...g, intensity: lerpRange(R.glows[i]?.intensity ?? [g.intensity, g.intensity], k.glow!) })),
+      band: { ...out.band, intensity: lerpRange(R.band.intensity, k.glow) },
+    };
+  }
+  let adjusted = false;
+  if (k.angle !== undefined) {
+    const hero0 = out.streaks.find((s) => s.hero)?.angle ?? R.defaults.streaks[0].angle;
+    const want = lerpRange(R.streaks.angle, k.angle);
+    const withAngle = (a: number): Lighting => ({
+      ...out,
+      streaks: out.streaks.map((s, i) => ({ ...s, angle: s.hero ? a : a - 3 * i })),
+    });
+    let t = 1;
+    let cand = withAngle(want);
+    while (lightingViolations(cand, ctx).length && t > 0) {
+      t = Math.max(0, t - 0.1);
+      cand = withAngle(hero0 + (want - hero0) * t);
+      adjusted = true;
+    }
+    out = cand;
+  }
+  return { lighting: out, adjusted };
+}

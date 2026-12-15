@@ -6,7 +6,7 @@ import { BANNER_H, BANNER_W } from "./canvas";
 import { hiddenZones, SAFE_X_MAX, SAFE_X_MIN } from "./linkedin";
 import { specDir, type BannerSpec, type Photo, type Proof } from "./spec";
 import { baseBackground, GrainLayer, LightingLayers } from "./lighting/Background";
-import { resolveLighting, type Lighting } from "./lighting/engine";
+import { adjustLighting, resolveLighting, type Lighting } from "./lighting/engine";
 import type { Dir, Lang } from "./i18n";
 import { isolateDir, scriptTypography, typeset, type ScriptTypography } from "./typography";
 
@@ -32,20 +32,31 @@ const PHOTO_EYES_X = 606; // banner px
  * `start` = distance from the inline-start edge (left in LTR, right in RTL). In RTL the cutout is
  * mirrored (light comes from the other side) unless the vision service supplied `relit_rtl`.
  */
-type PhotoLayout = { src: string; start: number; top: number; width: number; height: number; flip: boolean };
+type PhotoLayout = {
+  src: string; start: number; top: number; width: number; height: number; flip: boolean;
+  /** Plain cutout under the relit one when relight < 1 (Studio "Relight intensity"). */
+  base?: string; relight: number;
+};
 
-function photoLayout(photo: Photo, dir: Dir): PhotoLayout {
+function photoLayout(photo: Photo, dir: Dir, adj?: BannerSpec["photoAdjust"], light?: BannerSpec["photoLight"]): PhotoLayout {
   const g = typeof photo === "string"
     ? { width: 1024, height: 1280, eyesY: 0.38, headTopY: 0.12, eyesX: 0.5 }
     : photo.canvas;
   const rtlSrc = dir === "rtl" && typeof photo !== "string" ? photo.files.relit_rtl : undefined;
-  const src = rtlSrc ?? (typeof photo === "string" ? photo : photo.files.relit);
+  const noRim = light?.rim === false && typeof photo !== "string" ? photo.files.relit_norim : undefined;
+  const src = rtlSrc ?? noRim ?? (typeof photo === "string" ? photo : photo.files.relit);
   const flip = dir === "rtl" && !rtlSrc;
   // Mirrored image → the eyes sit at (1 - eyesX) of its width, measured from the inline start.
   const eyesX = dir === "rtl" && !flip ? 1 - g.eyesX : g.eyesX;
-  const height = (PHOTO_EYES - PHOTO_HEAD_TOP) / (g.eyesY - g.headTopY);
+  // Studio nudge: zoom around the eyes, then move (dx is physical: + = right).
+  const zoom = adj?.zoom ?? 1;
+  const eyesAtX = PHOTO_EYES_X + (adj?.dx ?? 0) * (dir === "rtl" ? -1 : 1);
+  const eyesAtY = PHOTO_EYES + (adj?.dy ?? 0);
+  const height = ((PHOTO_EYES - PHOTO_HEAD_TOP) / (g.eyesY - g.headTopY)) * zoom;
   const width = height * (g.width / g.height);
-  return { src, height, width, flip, top: PHOTO_EYES - g.eyesY * height, start: PHOTO_EYES_X - eyesX * width };
+  const relight = light?.relight ?? 1;
+  const base = relight < 1 && typeof photo !== "string" ? photo.files.cutout : undefined;
+  return { src, height, width, flip, top: eyesAtY - g.eyesY * height, start: eyesAtX - eyesX * width, base, relight };
 }
 /** Right edge stays inside the mobile crop (+16 px breathing room). */
 const COL_RIGHT_PAD = BANNER_W - SAFE_X_MAX + 16;
@@ -80,9 +91,14 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   // Fewer chips when the row also carries proof + CTA, so it never crowds.
   const chipsMax = data.chips.slice(0, Math.min(data.maxChips ?? 4, data.proof?.type === "stats" && data.cta ? 3 : 4));
   const [chipCount, setChipCount] = useState(chipsMax.length);
-  const photo = data.photo ? photoLayout(data.photo, dir) : null;
+  const photo = data.photo ? photoLayout(data.photo, dir, data.photoAdjust, data.photoLight) : null;
   // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
-  const [photoDone, setPhotoDone] = useState(!photo);
+  // Decoded image URLs (a Set, so re-running callback refs on every render is idempotent).
+  const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
+  const markLoaded = (src: string) => setLoadedSrcs((s) => (s.has(src) ? s : new Set(s).add(src)));
+  const photoDone = !photo || (loadedSrcs.has(photo.src) && (!photo.base || loadedSrcs.has(photo.base)));
+  const photoLoaded = (el: HTMLImageElement | null) => { if (el?.complete && el.getAttribute("src")) markLoaded(el.getAttribute("src")!); };
+  const onPhoto = (e: { currentTarget: HTMLImageElement }) => markLoaded(e.currentTarget.getAttribute("src")!);
   // Brand logo: "ok" once decoded (only then is it measured), "error" if it can't load, so a
   // required-but-broken logo fails the art director's required-elements check.
   const [logoState, setLogoState] = useState<"loading" | "ok" | "error">(data.brand?.logo ? "loading" : "error");
@@ -92,8 +108,8 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   const colRight = textLeft ? BANNER_W - QA_TEXT_LEFT.left - QA_TEXT_LEFT.width : COL_RIGHT_PAD;
   // Seeded lighting (no seed → the preset's canonical look). Guarded against the text column.
   const lighting = useMemo(
-    () => resolveLighting(theme.lighting, data.lightSeed, { columnLeft: colLeft }),
-    [theme.lighting, data.lightSeed, colLeft],
+    () => adjustLighting(resolveLighting(theme.lighting, data.lightSeed, { columnLeft: colLeft }), theme.lighting, data.light, { columnLeft: colLeft }).lighting,
+    [theme.lighting, data.lightSeed, data.light, colLeft],
   );
 
   // Shrink the headline until it fits in N lines AND the column fits the canvas.
@@ -171,15 +187,25 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
 
       {/* Content layer: the renderer hides it to measure the bare lighting behind the text. */}
       <div data-layer="content" style={{ position: "absolute", inset: 0 }}>
+      {/* Relight < 1: the plain cutout shows through under the relit one (no extra shadow). */}
+      {photo?.base && (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img key={photo.base} src={photo.base} alt="" ref={photoLoaded} onLoad={onPhoto} onError={onPhoto}
+          style={{
+            position: "absolute", insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height,
+            transform: photo.flip ? "scaleX(-1)" : undefined, opacity: 1 - photo.relight,
+          }} />
+      )}
       {/* ── Photo (optional cutout) ──────────────────────────── */}
       {photo && (
         // Relit cutout already carries the style's light + rim; only seat it with a soft shadow.
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={photo.src} alt="" ref={(el) => { if (el?.complete) setPhotoDone(true); }}
-          onLoad={() => setPhotoDone(true)} onError={() => setPhotoDone(true)}
+        <img key={photo.src} src={photo.src} alt="" data-photo="" ref={photoLoaded}
+          onLoad={onPhoto} onError={onPhoto}
           style={{
             position: "absolute", insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height,
             filter: `drop-shadow(0 18px 40px rgba(0,0,0,.45))`, transform: photo.flip ? "scaleX(-1)" : undefined,
+            opacity: photo.base ? photo.relight : undefined,
           }} />
       )}
 
@@ -206,7 +232,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
           textWrap: "balance", overflowWrap: "normal", wordBreak: "normal", color: c.text,
         }}>
           {data.headline.map((tok, i) => (
-            <span key={i}>
+            <span key={i} data-part={i}>
               {i > 0 && " "}
               {tok.accent ? (
                 <span data-accent="" {...qa("accent", "text")} style={accentStyle(ty, accentGradient)}>{typeset(tok.t, data.lang)}</span>
@@ -229,7 +255,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
           {chipsMax.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
               {chipsMax.map((chip, i) => (
-                <Chip key={chip} label={typeset(chip, data.lang)} theme={theme} glass={glass} ty={ty} hidden={i >= chipCount} />
+                <Chip key={i} label={typeset(chip, data.lang)} theme={theme} glass={glass} ty={ty} hidden={i >= chipCount} />
               ))}
             </div>
           )}
@@ -262,7 +288,7 @@ function accentStyle(ty: ScriptTypography, gradient: string): CSSProperties {
   return {
     fontFamily: a.family, fontStyle: a.style, fontWeight: a.weight,
     fontSize: `${a.scale}em`, letterSpacing: `${a.tracking}em`, lineHeight: a.lineHeight,
-    background: gradient, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
+    backgroundImage: gradient, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
     // Padding widens the painted (gradient) box so overhanging ink isn't cut off; the negative
     // margins give the borrowed space back (Latin keeps its historic -0.04em end tuck).
     paddingBlock: a.padBlock ? `${a.padBlock}em` : undefined,
@@ -348,8 +374,14 @@ function TopLeftProof({ data, theme, ty }: { data: BannerSpec; theme: Theme; ty:
   if (data.proof?.type === "logos") {
     return (
       <div style={{ ...box, gap: 26 }}>
-        {data.proof.items.slice(0, 4).map((l) => (
-          <bdi key={l} dir={isolateDir(l)} {...qa("logo", "text")} style={{
+        {data.proof.items.slice(0, 4).map((l, i) => /^https?:\/\//.test(l) ? (
+          // Uploaded logo: shown as a white silhouette at ~60 % (hard rule 5), measured as a box.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img key={i} src={l} alt="" {...qa("logo", "box")} style={{
+            height: 26, width: "auto", maxWidth: 140, objectFit: "contain", filter: "brightness(0) invert(1)", opacity: 0.62, display: "block",
+          }} />
+        ) : (
+          <bdi key={i} dir={isolateDir(l)} {...qa("logo", "text")} style={{
             fontSize: 17, fontWeight: 700, letterSpacing: isolateDir(l) === "rtl" ? 0 : "-0.035em", color: c.text, opacity: 0.62,
           }}>{l}</bdi>
         ))}
@@ -413,8 +445,8 @@ function StatsBar({ proof, theme, ty }: { proof: StatsProof; theme: Theme; ty: S
       borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
       backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`, whiteSpace: "nowrap",
     }}>
-      {proof.items.slice(0, 3).map((s) => (
-        <span key={s.label} style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
+      {proof.items.slice(0, 3).map((s, i) => (
+        <span key={i} style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
           <bdi dir={isolateDir(s.value)} style={{
             fontSize: 18, fontWeight: 650, letterSpacing: isolateDir(s.value) === "rtl" ? 0 : "-0.03em", color: c.text,
           }}>{s.value}</bdi>
