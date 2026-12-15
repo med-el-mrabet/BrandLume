@@ -37,6 +37,8 @@ export type Theme = {
     headlineWeight: number;
     /** em */
     headlineTracking: number;
+    /** Optional Arabic overrides; defaults in typography.ts (ARABIC_FONTS). */
+    arabic?: Partial<{ display: string; displayWeight: number; accent: string; accentWeight: number; body: string }>;
   };
 
   /**

@@ -1,0 +1,58 @@
+{
+  "meta": {
+    "title": "Banner Studio",
+    "description": "Bannières LinkedIn et kits de profil premium, personnalisés."
+  },
+  "nav": {
+    "gallery": "Galerie",
+    "preview": "Aperçu du profil",
+    "uiLanguage": "Langue de l'interface"
+  },
+  "langs": {
+    "en": "Anglais",
+    "fr": "Français",
+    "ar": "Arabe"
+  },
+  "gallery": {
+    "title": "Banner Studio",
+    "intro": "Styles × fiches de test. Chaque cadre est la route de rendu 1584×396 en direct.",
+    "previewLink": "Aperçu du profil (ordinateur / mobile)",
+    "bannerLanguage": "Langue de la bannière",
+    "rtlNote": "De droite à gauche : mise en page en miroir, photo de profil à droite (comme dans l'interface LinkedIn en arabe)."
+  },
+  "fixtures": {
+    "default": "Standard",
+    "long": "Long",
+    "short": "Court"
+  },
+  "preview": {
+    "title": "Aperçu du profil",
+    "desktop": "Ordinateur",
+    "mobile": "Mobile",
+    "showZones": "Afficher les zones de sécurité",
+    "style": "Style {style}",
+    "unknownStyle": "{style} (inconnu)",
+    "geometry": "maquette générique, géométrie issue de {file}",
+    "zonesNote": "rouge = masqué par la photo de profil ou le recadrage mobile",
+    "viewerUi": "Interface du visiteur",
+    "viewerLtr": "Gauche à droite",
+    "viewerRtl": "Droite à gauche",
+    "mismatch": "Cette bannière est conçue pour une interface {bannerDir} ; les visiteurs avec une interface {viewerDir} voient la photo de profil de l'autre côté.",
+    "inSentenceLtr": "de gauche à droite",
+    "inSentenceRtl": "de droite à gauche",
+    "shuffleLight": "Varier la lumière",
+    "canonicalLight": "Revenir à l'éclairage d'origine du style",
+    "seed": "graine {seed}"
+  },
+  "profile": {
+    "name": "Votre nom",
+    "headline": "Votre titre",
+    "location": "Ville, Pays",
+    "contactInfo": "Coordonnées",
+    "connections": "+ de 500 relations",
+    "connect": "Se connecter",
+    "message": "Message",
+    "more": "Plus",
+    "fullBanner": "Bannière entière — rouge = recadré ou masqué sur mobile (et la photo sur ordinateur)"
+  }
+}

@@ -92,7 +92,7 @@ export class Renderer {
         renameSync(tmp, cachePath); // atomic: never leave half-written cache entries
       }
       // After the real screenshot: this one hides the content layer to see the bare light.
-      layout.light = await measureLight(page, layout.boxes);
+      layout.light = await measureLight(page, layout.boxes, layout.dir);
       writeAtomic(layoutPath, JSON.stringify(layout));
     } else {
       layout = cachedLayout!;

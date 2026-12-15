@@ -3,16 +3,16 @@
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { Theme } from "./themes/types";
 import { BANNER_H, BANNER_W } from "./canvas";
-import { HIDDEN_ZONES, SAFE_X_MAX, SAFE_X_MIN } from "./linkedin";
-import type { BannerSpec, Photo, Proof } from "./spec";
+import { hiddenZones, SAFE_X_MAX, SAFE_X_MIN } from "./linkedin";
+import { specDir, type BannerSpec, type Photo, type Proof } from "./spec";
 import { baseBackground, GrainLayer, LightingLayers } from "./lighting/Background";
-import { resolveLighting } from "./lighting/engine";
+import { resolveLighting, type Lighting } from "./lighting/engine";
+import type { Dir, Lang } from "./i18n";
+import { isolateDir, scriptTypography, typeset, type ScriptTypography } from "./typography";
 
 type Props = { data: BannerSpec; theme: Theme; debug?: boolean };
 
-const HEADLINE_MAX = 78;
-const HEADLINE_MIN = 34;
-const HEADLINE_LINE_HEIGHT = 1.02;
+// Headline size range + line height come from typography.ts (they differ per script).
 const HEADLINE_MAX_LINES = 2;
 
 /** Text column geometry (right side, clear of the profile-photo zones). */
@@ -28,16 +28,24 @@ const PHOTO_HEAD_TOP = 40; // banner px
 const PHOTO_EYES = 150; // banner px
 const PHOTO_EYES_X = 606; // banner px
 
-type PhotoLayout = { src: string; left: number; top: number; width: number; height: number };
+/**
+ * `start` = distance from the inline-start edge (left in LTR, right in RTL). In RTL the cutout is
+ * mirrored (light comes from the other side) unless the vision service supplied `relit_rtl`.
+ */
+type PhotoLayout = { src: string; start: number; top: number; width: number; height: number; flip: boolean };
 
-function photoLayout(photo: Photo): PhotoLayout {
+function photoLayout(photo: Photo, dir: Dir): PhotoLayout {
   const g = typeof photo === "string"
     ? { width: 1024, height: 1280, eyesY: 0.38, headTopY: 0.12, eyesX: 0.5 }
     : photo.canvas;
-  const src = typeof photo === "string" ? photo : photo.files.relit;
+  const rtlSrc = dir === "rtl" && typeof photo !== "string" ? photo.files.relit_rtl : undefined;
+  const src = rtlSrc ?? (typeof photo === "string" ? photo : photo.files.relit);
+  const flip = dir === "rtl" && !rtlSrc;
+  // Mirrored image → the eyes sit at (1 - eyesX) of its width, measured from the inline start.
+  const eyesX = dir === "rtl" && !flip ? 1 - g.eyesX : g.eyesX;
   const height = (PHOTO_EYES - PHOTO_HEAD_TOP) / (g.eyesY - g.headTopY);
   const width = height * (g.width / g.height);
-  return { src, height, width, top: PHOTO_EYES - g.eyesY * height, left: PHOTO_EYES_X - g.eyesX * width };
+  return { src, height, width, flip, top: PHOTO_EYES - g.eyesY * height, start: PHOTO_EYES_X - eyesX * width };
 }
 /** Right edge stays inside the mobile crop (+16 px breathing room). */
 const COL_RIGHT_PAD = BANNER_W - SAFE_X_MAX + 16;
@@ -54,12 +62,15 @@ const QA_TEXT_LEFT = { left: 56, width: 820 };
 const qa = (role: string, kind: "text" | "box") => ({ "data-qa": role, "data-qa-kind": kind });
 
 export function BannerMidnightGlow({ data, theme, debug }: Props) {
-  const { colors: c, fonts: f, glass } = theme;
+  const { colors: c, glass } = theme;
+  const dir = specDir(data);
+  const rtl = dir === "rtl";
+  const ty = scriptTypography(theme, data.lang);
   const columnRef = useRef<HTMLDivElement>(null);
   const headlineRef = useRef<HTMLHeadingElement>(null);
   const scale = data.headlineScale ?? 1;
-  const headlineMax = Math.round(HEADLINE_MAX * scale);
-  const headlineMin = Math.max(28, Math.round(HEADLINE_MIN * scale));
+  const headlineMax = Math.round(ty.headline.maxSize * scale);
+  const headlineMin = Math.max(28, Math.round(ty.headline.minSize * scale));
   const [fontSize, setFontSize] = useState(headlineMax);
   const centered = data.layout === "text-center";
   const [fitted, setFitted] = useState(false);
@@ -69,7 +80,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
   // Fewer chips when the row also carries proof + CTA, so it never crowds.
   const chipsMax = data.chips.slice(0, Math.min(data.maxChips ?? 4, data.proof?.type === "stats" && data.cta ? 3 : 4));
   const [chipCount, setChipCount] = useState(chipsMax.length);
-  const photo = data.photo ? photoLayout(data.photo) : null;
+  const photo = data.photo ? photoLayout(data.photo, dir) : null;
   // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
   const [photoDone, setPhotoDone] = useState(!photo);
   // Brand logo: "ok" once decoded (only then is it measured), "error" if it can't load, so a
@@ -106,7 +117,7 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       let size = headlineMax;
       const fits = () => {
         h.style.fontSize = `${size}px`;
-        const maxH = size * HEADLINE_LINE_HEIGHT * HEADLINE_MAX_LINES + 4;
+        const maxH = size * ty.headline.lineHeight * HEADLINE_MAX_LINES + 4;
         return h.scrollHeight <= maxH && col.scrollHeight <= BANNER_H - COL_PAD_Y * 2 + 1;
       };
       while (size > headlineMin && !fits()) size -= 1;
@@ -125,6 +136,8 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
     return () => {
       cancelled = true;
     };
+    // ty is derived from data + theme only.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, headlineMax, headlineMin]);
 
   const accentGradient = `linear-gradient(100deg, ${c.accentLight} 0%, ${c.accent} 85%)`;
@@ -134,19 +147,27 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       data-ready={ready ? "true" : "false"}
       data-headline-size={fontSize}
       data-headline-limit={headlineLimit}
+      data-dir={dir}
+      data-lang={data.lang}
+      dir={dir}
+      lang={data.lang}
       style={{
         position: "relative",
         width: BANNER_W,
         height: BANNER_H,
         overflow: "hidden",
         isolation: "isolate",
-        fontFamily: f.sans,
+        fontFamily: ty.body.family,
         color: c.text,
-        background: baseBackground(theme, lighting),
+        background: baseBackground(theme, rtl ? mirrorBase(lighting) : lighting),
       }}
     >
-      {/* ── Lighting (seeded, see lighting/engine.ts) ─────────── */}
-      <LightingLayers theme={theme} lighting={lighting} scrim={data.scrim} />
+      {/* ── Lighting (seeded, see lighting/engine.ts). The engine reasons in the LTR frame
+           (photo at the start, text at the end); RTL mirrors the rendered light as ONE layer so
+           it still falls through the gap between the photo and the text. Grain isn't mirrored. ── */}
+      <div aria-hidden style={{ position: "absolute", inset: 0, transform: rtl ? "scaleX(-1)" : undefined }}>
+        <LightingLayers theme={theme} lighting={lighting} scrim={data.scrim} />
+      </div>
 
       {/* Content layer: the renderer hides it to measure the bare lighting behind the text. */}
       <div data-layer="content" style={{ position: "absolute", inset: 0 }}>
@@ -157,51 +178,48 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
         <img src={photo.src} alt="" ref={(el) => { if (el?.complete) setPhotoDone(true); }}
           onLoad={() => setPhotoDone(true)} onError={() => setPhotoDone(true)}
           style={{
-            position: "absolute", left: photo.left, top: photo.top, width: photo.width, height: photo.height,
-            filter: `drop-shadow(0 18px 40px rgba(0,0,0,.45))`,
+            position: "absolute", insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height,
+            filter: `drop-shadow(0 18px 40px rgba(0,0,0,.45))`, transform: photo.flip ? "scaleX(-1)" : undefined,
           }} />
       )}
 
       {/* ── Top-left zone (free space above the profile photo) ── */}
-      {!textLeft && <TopLeft data={data} theme={theme} logoState={logoState} onLogo={setLogoState} />}
+      {!textLeft && <TopLeft data={data} theme={theme} ty={ty} logoState={logoState} onLogo={setLogoState} />}
 
       {/* ── Text column ──────────────────────────────────────── */}
       <div ref={columnRef} style={{
-        position: "absolute", left: colLeft, right: colRight, top: COL_PAD_Y, bottom: COL_PAD_Y,
+        position: "absolute", insetInlineStart: colLeft, insetInlineEnd: colRight, top: COL_PAD_Y, bottom: COL_PAD_Y,
         display: "flex", flexDirection: "column", justifyContent: "center",
         // "text-center": the whole stack is centred in the column (reference: TVAREET / Creator banners).
         ...(centered ? { alignItems: "center", textAlign: "center" as const } : null),
       }}>
         {/* Avatar proof leads the column (reference pattern); otherwise the role eyebrow does. */}
         {data.proof?.type === "avatars"
-          ? <AvatarProof proof={data.proof} theme={theme} centered={centered} />
-          : <Eyebrow text={data.eyebrow} theme={theme} />}
+          ? <AvatarProof proof={data.proof} theme={theme} ty={ty} lang={data.lang} centered={centered} />
+          : <Eyebrow text={typeset(data.eyebrow, data.lang)} theme={theme} ty={ty} />}
 
         <h1 ref={headlineRef} {...qa("headline", "text")} style={{
-          margin: "16px 0 0", fontSize, lineHeight: HEADLINE_LINE_HEIGHT,
-          fontWeight: f.headlineWeight, letterSpacing: `${f.headlineTracking}em`,
-          textWrap: "balance", color: c.text,
+          margin: "16px 0 0", fontSize, lineHeight: ty.headline.lineHeight,
+          fontFamily: ty.headline.family, fontWeight: ty.headline.weight,
+          letterSpacing: `${ty.headline.tracking}em`,
+          // Never break inside a word: a broken Arabic word loses its joins.
+          textWrap: "balance", overflowWrap: "normal", wordBreak: "normal", color: c.text,
         }}>
           {data.headline.map((tok, i) => (
             <span key={i}>
               {i > 0 && " "}
               {tok.accent ? (
-                <span {...qa("accent", "text")} style={{
-                  fontFamily: f.serif, fontStyle: "italic", fontWeight: 400,
-                  fontSize: "1.1em", letterSpacing: "-0.01em", lineHeight: 0.9,
-                  background: accentGradient, WebkitBackgroundClip: "text", backgroundClip: "text",
-                  color: "transparent", paddingRight: "0.08em", marginRight: "-0.04em",
-                }}>{tok.t}</span>
-              ) : tok.t}
+                <span data-accent="" {...qa("accent", "text")} style={accentStyle(ty, accentGradient)}>{typeset(tok.t, data.lang)}</span>
+              ) : typeset(tok.t, data.lang)}
             </span>
           ))}
         </h1>
 
         {data.subline && (
           <p {...qa("subline", "text")} style={{
-            margin: "14px 0 0", fontSize: 18.5, lineHeight: 1.4, fontWeight: 400,
-            color: c.textMuted, letterSpacing: "-0.005em", maxWidth: 720,
-          }}>{data.subline}</p>
+            margin: "14px 0 0", fontSize: ty.subline.size, lineHeight: ty.subline.lineHeight, fontWeight: 400,
+            color: c.textMuted, letterSpacing: ty.script === "arabic" ? 0 : "-0.005em", maxWidth: 720,
+          }}>{typeset(data.subline, data.lang)}</p>
         )}
 
         <div ref={rowRef} style={{
@@ -211,13 +229,13 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
           {chipsMax.length > 0 && (
             <div style={{ display: "flex", gap: 8, flexWrap: "nowrap" }}>
               {chipsMax.map((chip, i) => (
-                <Chip key={chip} label={chip} theme={theme} glass={glass} hidden={i >= chipCount} />
+                <Chip key={chip} label={typeset(chip, data.lang)} theme={theme} glass={glass} ty={ty} hidden={i >= chipCount} />
               ))}
             </div>
           )}
           {!centered && <div style={{ flex: 1 }} />}
-          {data.proof?.type === "stats" && <StatsBar proof={data.proof} theme={theme} />}
-          {data.cta && <Cta label={data.cta} theme={theme} />}
+          {data.proof?.type === "stats" && <StatsBar proof={data.proof} theme={theme} ty={ty} />}
+          {data.cta && <Cta label={typeset(data.cta, data.lang)} theme={theme} ty={ty} rtl={rtl} />}
         </div>
       </div>
 
@@ -226,18 +244,40 @@ export function BannerMidnightGlow({ data, theme, debug }: Props) {
       {/* Grain on top of everything — kills gradient banding. */}
       <GrainLayer lighting={lighting} />
 
-      {debug && <SafeZoneOverlay />}
+      {debug && <SafeZoneOverlay dir={dir} />}
     </div>
   );
 }
 
 /* ── Pieces ──────────────────────────────────────────────────── */
 
-function Eyebrow({ text, theme }: { text: string; theme: Theme }) {
+/** Base gradient mirrored around the vertical axis (θ → 360° − θ). */
+function mirrorBase(l: Lighting): Lighting {
+  return { ...l, base: { ...l.base, angle: 360 - l.base.angle } };
+}
+
+/** Accent word style: Latin italic serif tucked into the line; Arabic calligraphic face in a padded, clip-safe box. */
+function accentStyle(ty: ScriptTypography, gradient: string): CSSProperties {
+  const a = ty.accent;
+  return {
+    fontFamily: a.family, fontStyle: a.style, fontWeight: a.weight,
+    fontSize: `${a.scale}em`, letterSpacing: `${a.tracking}em`, lineHeight: a.lineHeight,
+    background: gradient, WebkitBackgroundClip: "text", backgroundClip: "text", color: "transparent",
+    // Padding widens the painted (gradient) box so overhanging ink isn't cut off; the negative
+    // margins give the borrowed space back (Latin keeps its historic -0.04em end tuck).
+    paddingBlock: a.padBlock ? `${a.padBlock}em` : undefined,
+    paddingInlineStart: `${a.padStart}em`, marginInlineStart: `-${a.padStart}em`,
+    paddingInlineEnd: `${a.padEnd}em`,
+    marginInlineEnd: ty.script === "latin" ? "-0.04em" : `-${a.padEnd}em`,
+    WebkitBoxDecorationBreak: "clone", boxDecorationBreak: "clone",
+  };
+}
+
+function Eyebrow({ text, theme, ty }: { text: string; theme: Theme; ty: ScriptTypography }) {
   return (
     <div style={{
-      display: "flex", alignItems: "center", gap: 10, fontSize: 13, fontWeight: 600,
-      letterSpacing: "0.2em", textTransform: "uppercase", color: theme.colors.textSubtle,
+      display: "flex", alignItems: "center", gap: 10, fontSize: ty.label.size, fontWeight: 600,
+      letterSpacing: `${ty.label.tracking}em`, textTransform: ty.label.transform, color: theme.colors.textSubtle,
     }}>
       <span style={{ width: 22, height: 1, background: theme.colors.accent, opacity: 0.9 }} />
       <span {...qa("eyebrow", "text")}>{text}</span>
@@ -245,14 +285,16 @@ function Eyebrow({ text, theme }: { text: string; theme: Theme }) {
   );
 }
 
-function Chip({ label, theme, glass, hidden }: { label: string; theme: Theme; glass: Theme["glass"]; hidden?: boolean }) {
+function Chip({ label, theme, glass, ty, hidden }: {
+  label: string; theme: Theme; glass: Theme["glass"]; ty: ScriptTypography; hidden?: boolean;
+}) {
   const style: CSSProperties = {
     display: hidden ? "none" : "inline-flex", alignItems: "center", gap: 8, height: 34, padding: "0 14px",
     borderRadius: 999, background: glass.fill, border: `1px solid ${glass.border}`,
     backdropFilter: `blur(${glass.blur}px)`, WebkitBackdropFilter: `blur(${glass.blur}px)`,
     boxShadow: "inset 0 1px 0 rgba(255,255,255,0.08)",
-    fontSize: 14, fontWeight: 500, color: theme.colors.text, letterSpacing: "-0.005em",
-    whiteSpace: "nowrap",
+    fontSize: ty.script === "arabic" ? 15 : 14, fontWeight: 500, color: theme.colors.text,
+    letterSpacing: ty.script === "arabic" ? 0 : "-0.005em", whiteSpace: "nowrap",
   };
   return (
     <span data-chip="" {...(hidden ? {} : qa("chip", "box"))} style={style}>
@@ -260,7 +302,7 @@ function Chip({ label, theme, glass, hidden }: { label: string; theme: Theme; gl
         width: 5, height: 5, borderRadius: 999, background: theme.colors.accent,
         boxShadow: `0 0 8px ${theme.colors.accent}`,
       }} />
-      {label}
+      <bdi dir={isolateDir(label)}>{label}</bdi>
     </span>
   );
 }
@@ -274,12 +316,12 @@ type AvatarsProof = Extract<Proof, { type: "avatars" }>;
 type StatsProof = Extract<Proof, { type: "stats" }>;
 
 /** Company logo (brand lock), then the logos row or the role pill. */
-function TopLeft({ data, theme, logoState, onLogo }: {
-  data: BannerSpec; theme: Theme; logoState: "loading" | "ok" | "error"; onLogo: (s: "ok" | "error") => void;
+function TopLeft({ data, theme, ty, logoState, onLogo }: {
+  data: BannerSpec; theme: Theme; ty: ScriptTypography; logoState: "loading" | "ok" | "error"; onLogo: (s: "ok" | "error") => void;
 }) {
   const logo = data.brand?.logo;
   const hasProof = data.proof?.type === "logos" || data.proof?.type === "avatars";
-  const rest = hasProof ? <TopLeftProof data={data} theme={theme} /> : null;
+  const rest = hasProof ? <TopLeftProof data={data} theme={theme} ty={ty} /> : null;
   if (!logo) return rest && <div style={TOP_LEFT_BOX}>{rest}</div>;
   return (
     <div style={{ ...TOP_LEFT_BOX, gap: 20 }}>
@@ -297,17 +339,19 @@ function TopLeft({ data, theme, logoState, onLogo }: {
   );
 }
 
-const TOP_LEFT_BOX: CSSProperties = { position: "absolute", left: TOP_LEFT_X, top: 46, display: "flex", alignItems: "center" };
+const TOP_LEFT_BOX: CSSProperties = { position: "absolute", insetInlineStart: TOP_LEFT_X, top: 46, display: "flex", alignItems: "center" };
 
 /** Logos row, or the role as a glass pill when the role isn't already above the headline. */
-function TopLeftProof({ data, theme }: { data: BannerSpec; theme: Theme }) {
+function TopLeftProof({ data, theme, ty }: { data: BannerSpec; theme: Theme; ty: ScriptTypography }) {
   const c = theme.colors;
   const box: CSSProperties = { display: "flex", alignItems: "center" };
   if (data.proof?.type === "logos") {
     return (
       <div style={{ ...box, gap: 26 }}>
         {data.proof.items.slice(0, 4).map((l) => (
-          <span key={l} {...qa("logo", "text")} style={{ fontSize: 17, fontWeight: 700, letterSpacing: "-0.035em", color: c.text, opacity: 0.62 }}>{l}</span>
+          <bdi key={l} dir={isolateDir(l)} {...qa("logo", "text")} style={{
+            fontSize: 17, fontWeight: 700, letterSpacing: isolateDir(l) === "rtl" ? 0 : "-0.035em", color: c.text, opacity: 0.62,
+          }}>{l}</bdi>
         ))}
       </div>
     );
@@ -320,10 +364,11 @@ function TopLeftProof({ data, theme }: { data: BannerSpec; theme: Theme }) {
           display: "inline-flex", alignItems: "center", gap: 9, height: 32, padding: "0 14px",
           borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
           backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`,
-          fontSize: 12, fontWeight: 600, letterSpacing: "0.14em", textTransform: "uppercase", color: c.textMuted,
+          fontSize: ty.label.size - 1, fontWeight: 600, letterSpacing: ty.label.tracking ? "0.14em" : 0,
+          textTransform: ty.label.transform, color: c.textMuted,
         }}>
           <span style={{ width: 6, height: 6, borderRadius: 999, background: c.accent, boxShadow: `0 0 8px ${c.accent}` }} />
-          {data.eyebrow}
+          {typeset(data.eyebrow, data.lang)}
         </span>
       </div>
     );
@@ -331,7 +376,7 @@ function TopLeftProof({ data, theme }: { data: BannerSpec; theme: Theme }) {
   return null;
 }
 
-function AvatarProof({ proof, theme, centered }: { proof: AvatarsProof; theme: Theme; centered?: boolean }) {
+function AvatarProof({ proof, theme, ty, lang, centered }: { proof: AvatarsProof; theme: Theme; ty: ScriptTypography; lang: Lang; centered?: boolean }) {
   const c = theme.colors;
   const initials = proof.initials ?? ["AL", "MR", "JS", "KD"];
   return (
@@ -339,64 +384,80 @@ function AvatarProof({ proof, theme, centered }: { proof: AvatarsProof; theme: T
       <div style={{ display: "flex" }}>
         {initials.slice(0, 4).map((ini, i) => (
           <span key={ini + i} style={{
-            width: 30, height: 30, borderRadius: 999, marginLeft: i ? -8 : 0,
+            width: 30, height: 30, borderRadius: 999, marginInlineStart: i ? -8 : 0,
             border: `2px solid ${c.baseTo}`, position: "relative", zIndex: 10 - i,
             background: `linear-gradient(140deg, ${AVATAR_FILLS[i % 5][0]}, ${AVATAR_FILLS[i % 5][1]})`,
-            display: "grid", placeItems: "center", fontSize: 10, fontWeight: 600, paddingLeft: i ? 4 : 0,
-            color: "rgba(255,255,255,.85)", letterSpacing: "0.02em",
+            display: "grid", placeItems: "center", fontSize: 10, fontWeight: 600, paddingInlineStart: i ? 4 : 0,
+            color: "rgba(255,255,255,.85)", letterSpacing: isolateDir(ini) === "rtl" ? 0 : "0.02em",
           }}>{ini}</span>
         ))}
       </div>
-      <span style={{ fontSize: 13, fontWeight: 600, letterSpacing: "0.12em", textTransform: "uppercase", color: c.textMuted }}>
-        <span style={{ color: c.accentLight }}>+{proof.count}</span> {proof.label}
+      <span style={{
+        fontSize: ty.label.size, fontWeight: 600, letterSpacing: ty.label.tracking ? "0.12em" : 0,
+        textTransform: ty.label.transform, color: c.textMuted,
+      }}>
+        {/* "+50" must stay "+50" inside RTL text (otherwise the bidi algorithm shows "50+"). */}
+        <bdi dir="ltr" style={{ color: c.accentLight }}>+{proof.count}</bdi> {typeset(proof.label, lang)}
       </span>
     </div>
   );
 }
 
 /** Stats grouped in one glass container (reference: "+1,4M CA/ans · +5j · +1"). */
-function StatsBar({ proof, theme }: { proof: StatsProof; theme: Theme }) {
+function StatsBar({ proof, theme, ty }: { proof: StatsProof; theme: Theme; ty: ScriptTypography }) {
   const c = theme.colors;
   const g = theme.glass;
   return (
     <div {...qa("stats", "box")} style={{
-      display: "flex", alignItems: "center", gap: 22, height: 42, padding: "0 20px", marginRight: 14,
+      display: "flex", alignItems: "center", gap: 22, height: 42, padding: "0 20px", marginInlineEnd: 14,
       borderRadius: 999, background: g.fill, border: `1px solid ${g.border}`,
       backdropFilter: `blur(${g.blur}px)`, WebkitBackdropFilter: `blur(${g.blur}px)`, whiteSpace: "nowrap",
     }}>
       {proof.items.slice(0, 3).map((s) => (
         <span key={s.label} style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
-          <span style={{ fontSize: 18, fontWeight: 650, letterSpacing: "-0.03em", color: c.text }}>{s.value}</span>
-          <span style={{ fontSize: 13, color: c.textSubtle }}>{s.label}</span>
+          <bdi dir={isolateDir(s.value)} style={{
+            fontSize: 18, fontWeight: 650, letterSpacing: isolateDir(s.value) === "rtl" ? 0 : "-0.03em", color: c.text,
+          }}>{s.value}</bdi>
+          <bdi dir={isolateDir(s.label)} style={{ fontSize: ty.script === "arabic" ? 14 : 13, color: c.textSubtle }}>{s.label}</bdi>
         </span>
       ))}
     </div>
   );
 }
 
-function Cta({ label, theme }: { label: string; theme: Theme }) {
+function Cta({ label, theme, ty, rtl }: { label: string; theme: Theme; ty: ScriptTypography; rtl: boolean }) {
   const c = theme.colors;
   return (
     <span {...qa("cta", "box")} style={{
       display: "inline-flex", alignItems: "center", gap: 10, height: 42, padding: "0 8px 0 20px",
       borderRadius: 999, background: `linear-gradient(180deg, ${c.accentLight} -40%, ${c.accent} 60%)`,
-      color: c.onAccent, fontSize: 15, fontWeight: 600, letterSpacing: "-0.01em", whiteSpace: "nowrap",
+      color: c.onAccent, fontSize: ty.script === "arabic" ? 16 : 15, fontWeight: 600,
+      letterSpacing: ty.script === "arabic" ? 0 : "-0.01em", whiteSpace: "nowrap",
       boxShadow: `0 0 0 1px ${c.accentLight}55 inset, 0 8px 28px -6px ${c.accent}aa`,
     }}>
       {label}
       <span style={{
         width: 28, height: 28, borderRadius: 999, background: c.onAccent, color: c.accentLight,
         display: "grid", placeItems: "center", fontSize: 14,
-      }}>→</span>
+      }}><Arrow flip={rtl} /></span>
     </span>
   );
 }
 
+/** Drawn, not typed: no design font has an arrow glyph (it fell back to a system font). */
+function Arrow({ flip }: { flip: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden style={{ transform: flip ? "scaleX(-1)" : undefined }}>
+      <path d="M2 7h9.5M7.5 3l4 4-4 4" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" />
+    </svg>
+  );
+}
+
 /** Debug: everything LinkedIn hides (profile photos, mobile side crops), from ./linkedin.ts. */
-function SafeZoneOverlay() {
+function SafeZoneOverlay({ dir }: { dir: Dir }) {
   return (
     <>
-      {HIDDEN_ZONES.map((z) => {
+      {hiddenZones(dir).map((z) => {
         const color = z.device === "desktop" ? "255,60,60" : "255,170,60";
         const common: CSSProperties = {
           position: "absolute", border: `2px dashed rgba(${color},.95)`, background: `rgba(${color},.12)`,

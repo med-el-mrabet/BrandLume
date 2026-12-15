@@ -4,8 +4,8 @@
  * Deterministic, measurement-based criteria live here; future criteria (e.g. a vision-model
  * critique) append to `criteria` with the same shape.
  */
-import { BANNER_H, BANNER_W, HIDDEN_ZONES, intrusionDepth, resolveTheme, type BannerSpec, type HiddenZone, type RequiredElement } from "@banner/templates";
-import type { LayoutReport, QaBox } from "./layout";
+import { BANNER_H, BANNER_W, hiddenZones, intrusionDepth, resolveTheme, type BannerSpec, type HiddenZone, type RequiredElement } from "@banner/templates";
+import type { LayoutReport, QaBox, TextRun } from "./layout";
 
 /** Intrusions up to this depth (banner px) are anti-aliasing, not a layout problem. */
 export const SAFE_ZONE_TOLERANCE_PX = 1;
@@ -61,8 +61,10 @@ export function safeZoneCriterion(layout: LayoutReport): Criterion<SafeZoneIssue
     });
   };
 
+  // RTL banners target RTL profile UIs, where the photo sits bottom-RIGHT (mirrored zones).
+  const zones = hiddenZones(layout.dir ?? "ltr");
   for (const b of layout.boxes) {
-    for (const z of HIDDEN_ZONES) flag(b, z.id, z.label, intrusionDepth(b, z));
+    for (const z of zones) flag(b, z.id, z.label, intrusionDepth(b, z));
     const off = Math.max(-b.x, -b.y, b.x + b.w - BANNER_W, b.y + b.h - BANNER_H, 0);
     flag(b, "off-canvas", "Outside the canvas", off);
   }
@@ -71,7 +73,7 @@ export function safeZoneCriterion(layout: LayoutReport): Criterion<SafeZoneIssue
   const elements = new Set(issues.map((i) => i.element));
   return {
     id: "safe-zone",
-    label: "Safe zone (profile photo + mobile crop)",
+    label: `Safe zone (profile photo + mobile crop, ${layout.dir ?? "ltr"})`,
     score: issues.length ? 0 : 100,
     pass: issues.length === 0,
     summary: issues.length
@@ -175,6 +177,109 @@ export function lightContrastCriterion(layout: LayoutReport, spec?: BannerSpec):
   };
 }
 
+/* ── Typography ───────────────────────────────────────────────── */
+
+/**
+ * Real font families (name table) the templates may render with. Anything else in the browser's
+ * font matching = a glyph fell back to a system font (missing glyph, font failed to load).
+ */
+export const DESIGN_FONTS = [
+  "Geist", "Instrument Serif", "Inter", "Playfair Display", // Latin (Inter + Playfair = Company-mode brand fonts)
+  "Alexandria", "Aref Ruqaa", "IBM Plex Sans Arabic", // Arabic
+];
+/** Ink may poke this far (px) past the line pitch / painted box before it's a defect. */
+export const TYPO_TOLERANCE_PX = 1;
+
+export type TypographyIssue = {
+  check: "fallback-font" | "arabic-tracking" | "line-collision" | "clipped-glyphs";
+  element: string;
+  text: string;
+  detail: string;
+};
+
+/**
+ * "typography": shaping + legibility rules that matter most for Arabic, checked on every banner.
+ *   fallback-font   — every glyph rendered by a design font (no silent system fallback);
+ *   arabic-tracking — letter-spacing on Arabic text breaks the joins between letters → must be 0;
+ *   line-collision  — in multi-line Arabic text, the ink of one line (descenders, dots, harakat)
+ *                     must not reach into the next: ink ascent + descent ≤ line pitch;
+ *   clipped-glyphs  — gradient text (background-clip: text) only paints inside its padding box;
+ *                     ink outside it (dots, harakat, italic overhang) disappears.
+ */
+export function typographyCriterion(layout: LayoutReport): Criterion<TypographyIssue> {
+  const runs: TextRun[] = layout.runs ?? [];
+  const issues: TypographyIssue[] = [];
+  const r1 = (n: number) => Math.round(n * 10) / 10;
+
+  for (const run of runs) {
+    // Static instances report "<Family> SemiBold" etc.: match by family prefix.
+    const foreign = run.fonts.filter((f) => f.glyphs > 0 && !DESIGN_FONTS.some((d) => f.family === d || f.family.startsWith(`${d} `)));
+    if (foreign.length) {
+      issues.push({
+        check: "fallback-font", element: run.owner, text: run.text,
+        detail: `${foreign.map((f) => `${f.family} (${f.glyphs} glyphs)`).join(", ")} not in the design fonts`,
+      });
+    }
+    if (run.arabic && Math.abs(run.letterSpacing) > 0.01) {
+      issues.push({
+        check: "arabic-tracking", element: run.owner, text: run.text,
+        detail: `letter-spacing ${r1(run.letterSpacing)}px on Arabic text (breaks letter joining)`,
+      });
+    }
+    const c = run.clipOverflow;
+    if (c && Math.max(c.top, c.bottom, c.inline) > TYPO_TOLERANCE_PX) {
+      issues.push({
+        check: "clipped-glyphs", element: run.owner, text: run.text,
+        detail: `gradient text clipped: top ${r1(c.top)}px, bottom ${r1(c.bottom)}px, inline ${r1(c.inline)}px`,
+      });
+    }
+  }
+
+  // Line collisions in multi-line Arabic text: for every pair of words that sit above each other
+  // (horizontal overlap) on consecutive lines, the lower word's ink top must stay below the upper
+  // word's ink bottom. Word boxes are conservative (a word's deepest dot may be at its other end).
+  // Latin headlines are deliberately set tight and are not checked.
+  let minGap = Infinity;
+  for (const t of layout.lines ?? []) {
+    if (!t.arabic) continue;
+    for (let i = 0; i + 1 < t.lines.length; i++) {
+      let gap = Infinity;
+      for (const up of t.lines[i].words) {
+        for (const lo of t.lines[i + 1].words) {
+          if (Math.min(up.x1, lo.x1) - Math.max(up.x0, lo.x0) > 0) gap = Math.min(gap, lo.top - up.bottom);
+        }
+      }
+      if (!Number.isFinite(gap)) continue;
+      minGap = Math.min(minGap, gap);
+      if (gap < -TYPO_TOLERANCE_PX) {
+        issues.push({
+          check: "line-collision", element: t.owner, text: `${t.lines[i].text} / ${t.lines[i + 1].text}`,
+          detail: `line ${i + 1} ink overlaps line ${i + 2} by ${r1(-gap)}px (dots/harakat collide)`,
+        });
+      }
+    }
+  }
+
+  // One issue per (check, element): the first is representative.
+  const seen = new Set<string>();
+  const unique = issues.filter((i) => !seen.has(`${i.check}|${i.element}`) && !!seen.add(`${i.check}|${i.element}`));
+  issues.length = 0;
+  issues.push(...unique);
+
+  const arabicRuns = runs.filter((r) => r.arabic).length;
+  return {
+    id: "typography",
+    label: "Typography (fonts, Arabic joining, line height, clipping)",
+    score: Math.max(0, 100 - issues.length * 25),
+    pass: issues.length === 0,
+    summary: issues.length
+      ? issues.map((i) => `${i.check}: ${i.element} — ${i.detail}`).join("; ")
+      : `${runs.length} text runs clean${arabicRuns ? ` (${arabicRuns} Arabic: joined, no clipping${
+        Number.isFinite(minGap) ? `, min line gap ${r1(minGap)}px` : ""})` : ""}`,
+    issues,
+  };
+}
+
 export type PhotoZoneLightIssue = { zone: string; p90: number; peak: number; ratio: number };
 
 /** "light-photo-zone": the light's hot spot never sits inside a profile-photo zone. */
@@ -203,6 +308,7 @@ export function reviewLayout(layout: LayoutReport, spec?: Pick<BannerSpec, "bran
     headlineScaleCriterion(layout),
     lightContrastCriterion(layout, spec as BannerSpec | undefined),
     lightPhotoZoneCriterion(layout),
+    typographyCriterion(layout),
   ];
   return {
     pass: criteria.every((c) => c.pass),

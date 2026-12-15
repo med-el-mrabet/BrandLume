@@ -5,7 +5,7 @@ import { RENDER_SCALE, type BannerSpec } from "@banner/templates";
 import { TEMPLATES_SRC } from "./paths";
 
 /** Bump when renderer behaviour changes in a way that affects pixels (viewport, scale, wait logic…). */
-export const RENDERER_VERSION = 1;
+export const RENDERER_VERSION = 2;
 
 /** JSON with object keys sorted recursively, so key order never changes the hash. */
 export function canonicalJson(value: unknown): string {

@@ -6,28 +6,31 @@ Design quality comes from hand-built templates + theme tokens. AI only fills per
 ## Monorepo (pnpm workspaces)
 
 ```
-apps/web             Next.js 15 app (UI, editor later). Hosts the canvas route /render/[style].
-packages/templates   @banner/templates — zod BannerSpec, theme tokens, React banner templates, test specs.
-packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache.
+apps/web             Next.js 15 app, UI in EN/FR/AR (next-intl, messages/*.json). Canvas route /render/[style] (not localised), POST /api/copy.
+packages/templates   @banner/templates — zod BannerSpec, theme tokens, script typography, React banner templates, test specs.
+packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache, art director.
+packages/copywriter  @banner/copywriter — Claude API copy (3 headlines, one accent word) in the banner language + rule checks.
 services/vision      Python FastAPI photo pipeline: POST /process-photo (see services/vision/README.md).
 references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
 out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
 ```
 
-Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/next.config.ts`); no build step.
+Templates and copywriter are consumed as TypeScript source (`transpilePackages` in `apps/web/next.config.ts`); no build step.
 
 ## Commands
 
 | Command | What it does |
 |---|---|
 | `pnpm install` | Install everything (Node ≥ 20, pnpm 10). First time: `pnpm exec playwright install chromium`. |
-| `pnpm dev` | Next.js on http://localhost:3000 (gallery at `/`, canvas at `/render/<style>?sample=default`, profile mockups at `/preview?sample=default&mode=desktop\|mobile&zones=1`). |
-| `pnpm render:test` | Render every test spec × every style + the broken fixtures to `out/` (with `<name>.review.json`); exits 1 unless good specs pass the safe-zone check and broken ones fail. `-- --debug` draws the hidden zones. Starts the web app if it isn't running. |
+| `pnpm dev` | Next.js on http://localhost:3000. UI locales: `/` (en), `/fr`, `/ar` (RTL). Gallery `/[fr\|ar]?lang=en\|fr\|ar` (banner language, defaults to the UI language), canvas `/render/<style>?sample=default&lang=ar`, profile mockups `/preview?sample=default&lang=ar&mode=desktop\|mobile&zones=1&viewer=ltr\|rtl`. |
+| `pnpm render:test` | Render every test spec × every style to `out/`, the same profile in EN/FR/AR (`i18nTestSpecs`) to `out/i18n/`, + the broken fixtures (with `<name>.review.json`); exits 1 unless every good spec passes ALL art-director criteria and every broken one fails. `-- --debug` draws the hidden zones. Starts the web app if it isn't running (`BASE_URL=…` to use another one). |
 | `pnpm render:backgrounds` | Render 12 light seeds per preset (cycling default/long/short) → `out/backgrounds/<preset>--seed-<n>.png`, `<preset>--grid.png` (labelled contact sheet), `<preset>--seeds.json` (resolved values). `-- --count 36 --start 100` for a wider sample. Exit 1 if any seed fails a hard criterion. |
 | `pnpm render <spec.json> [-o file.png]` | Render one spec file. |
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |
+| `pnpm --filter @banner/copywriter test` | Offline copy-rule tests (no API call). |
+| `pnpm --filter @banner/copywriter write <profile.json> --lang ar` | Live copywriter run (needs `ANTHROPIC_API_KEY` or an `ant auth login` profile). Same as `POST /api/copy {profile, lang}`. |
 | `pnpm vision:dev` | Vision service on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cp .env.example .env`, add `REPLICATE_API_TOKEN`). `VISION_BACKEND=local` = free, lower-quality stand-ins. |
 | `services/vision/.venv/bin/python -I services/vision/tests/run_photo_tests.py` | Process the test photos → before/after sheets in `out/photo-tests/` (look at them!). |
 
@@ -39,7 +42,10 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
 ```jsonc
 {
   "style": "midnight-glow",               // theme id (packages/templates/src/themes)
-  "layout": "text-right-photo-left",      // default ("text-left" = QA fixture only, must fail the safe-zone check)
+  "lang": "en",                           // "en" (default) | "fr" | "ar" — language of every text field
+  "dir": "rtl",                           // optional override; default = the language's direction (ar → rtl)
+  "layout": "text-right-photo-left",      // default ("text-left" = QA fixture only, must fail the safe-zone check;
+                                          //  "text" = start side, so in RTL it lands on the mirrored photo)
   "eyebrow": "Senior Analytics Engineer", // ≤ 60 chars
   "headline": [                           // ≥ 1 part, AT MOST ONE accent part
     { "t": "Reliable data." }, { "t": "Clear", "accent": true }, { "t": "dashboards." }
@@ -55,7 +61,10 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
 }
 ```
 
-When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `brokenTestSpecs` = must be flagged) and this section.
+`photo.files.relit_rtl` (optional): cutout lit from the left for RTL banners; without it the template mirrors `relit`.
+
+When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `i18nTestSpecs` = the same profile in every
+language, must pass, `brokenTestSpecs` = must be flagged) and this section.
 
 ## Rendering & cache
 - Renderer validates the spec, then `hash = sha256(canonicalJson(spec) + templates-source fingerprint + RENDERER_VERSION + scale + debug)`.
@@ -72,7 +81,7 @@ When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `broke
   lighting (`packages/renderer/src/light.ts`, stored as `layout.light`). `light-contrast`: WCAG contrast of the
   headline colour vs the **p95** background luminance behind each headline line ≥ **4.5**, accent word (accent colour)
   ≥ **3**. `light-photo-zone`: p90 luminance inside each profile-photo circle < **75 %** of the canvas peak (p99.5).
-- Fonts (Geist, Instrument Serif) are loaded by `apps/web/src/app/layout.tsx` via `next/font` and exposed as `--font-geist` / `--font-instrument-serif`. New fonts go there too.
+- Fonts are loaded once in `apps/web/src/app/fonts.ts` via `next/font` (shared by both root layouts) and exposed as CSS variables (`--font-geist`, `--font-instrument-serif`, `--font-inter`, `--font-playfair`, `--font-ar-*`). New fonts go there AND into `DESIGN_FONTS` (art-director.ts).
 
 ## Adding a style
 1. `packages/templates/src/themes/<id>.ts` implementing `Theme` (incl. `lighting` ranges + `defaults`); register in `themes/index.ts`.
@@ -122,6 +131,12 @@ screenshot when LinkedIn redesigns. They are defined once as mockup CSS px and c
 Consequences for templates: content x ∈ [214, 1370] (crop + 16 px), text column right pad 214, nothing below
 y ≈ 170 left of x ≈ 565. Tolerance: 1 px.
 
+**RTL**: an Arabic LinkedIn interface mirrors the profile page, so for `dir: "rtl"` every zone is mirrored
+(`hiddenZones("rtl")`: photo circles at cx 1383 / 1178.9, i.e. bottom-RIGHT; nothing below y ≈ 170 right of x ≈ 1019).
+The mobile side crops are symmetric. Caveat: a banner is ONE image; viewers whose LinkedIn UI is LTR see the photo
+bottom-left, over an RTL banner's text. `/preview?viewer=ltr` shows that case; `dir: "ltr"` on an Arabic spec is the
+escape hatch (Arabic text, LTR layout).
+
 ## Seeded lighting (`packages/templates/src/lighting/`)
 Backgrounds are code-generated: each preset's `Theme.lighting` holds an allowed **range** per parameter plus
 `defaults` (the canonical look, used when `lightSeed` is absent; must lie inside the ranges). `resolveLighting(ranges,
@@ -145,6 +160,45 @@ Only the hero beam is guarded geometrically; the renderer's light criteria judge
 
 Measured on 36 seeds after narrowing: headline ≥ 5.8:1, accent ≥ 4.5:1, mobile photo zone ≤ 63 % of peak (canonical 51 %).
 New preset = new ranges + defaults; run `pnpm render:backgrounds`, review the grid, narrow any range behind an ugly seed.
+
+## Languages & RTL (EN / FR / AR)
+Banner language (`spec.lang`) and app UI language (next-intl locale) are independent; the UI defaults the banner language to its own.
+- **One source of truth**: `packages/templates/src/i18n.ts` (LANGS, direction, script) and `typography.ts`
+  (`scriptTypography(theme, lang)`). Templates read every type setting from there — never hard-code a font, tracking,
+  line-height or text-transform in a component.
+- **Mirroring**: the template root carries `dir`/`lang`; place content with logical properties ONLY
+  (`insetInlineStart/End`, `marginInline*`, `paddingInline*`), never `left`/`right`. `LightingLayers` is mirrored
+  as ONE layer (`scaleX(-1)` wrapper, base gradient angle θ → 360° − θ); grain is not mirrored. So the seeded engine
+  keeps reasoning in the logical LTR frame (static `HIDDEN_ZONES`, `columnLeft`), while the renderer's pixel
+  measurements (`light.ts`, safe zones) use the physical `hiddenZones(dir)`. Directional glyphs (CTA arrow)
+  flip. The photo is mirrored unless `relit_rtl` exists (so the rim light still faces the text).
+- **Arabic fonts** (Google Fonts, `apps/web/src/app/fonts.ts`): headline **Alexandria 700** (`--font-ar-display`),
+  accent word **Aref Ruqaa 700** (`--font-ar-accent`, the calligraphic counterpart of the italic serif — not italic),
+  body/UI **IBM Plex Sans Arabic** (`--font-ar-body`). Latin inside Arabic falls through to Geist. Themes may override via
+  `theme.fonts.arabic`. New font → add it to `fonts.ts` AND `DESIGN_FONTS` in `packages/renderer/src/art-director.ts`.
+- **Arabic typography rules**: letter-spacing 0 everywhere (tracking breaks the joins); no uppercase/tracking on labels;
+  headline line-height 1.5 (dots below + hamza/harakat above), subline 1.65; never break inside a word
+  (`overflow-wrap/word-break: normal`); the gradient-clipped accent gets padding on all sides (+ equal negative margin)
+  because `background-clip: text` erases ink outside its padding box — this also applies to Latin italics
+  (the *p*/*f* descender hangs left of the box).
+- **Mixed Arabic + Latin**: short snippets (chips, logos, stat values/labels, initials) are `<bdi dir=…>` isolated by
+  script (`isolateDir`); "+N" is forced LTR. Brand/tool names stay in Latin exactly as written; Western digits by default.
+- **Micro-typography at render time** (`typeset(text, lang)`): FR narrow no-break space before `; ! ?`, no-break space
+  before `:` and inside `« »`; AR `، ؛ ؟` after Arabic words. Copy (human or AI) is written with normal spaces.
+- **Art director checks Arabic too**: `safe-zone` uses the layout's direction; `typography` fails on (1) any glyph
+  rendered by a non-design font (CDP `CSS.getPlatformFontsForNode` — catches silent system fallback), (2) letter-spacing
+  on Arabic, (3) ink of consecutive lines of Arabic text overlapping (word-level ink boxes, canvas `measureText` with
+  the real faces), (4) gradient text whose ink leaves its painted box. Verified by mutation (tracking / 1.0 leading /
+  no accent padding all fail). After a typography change, review `out/i18n/*--ar.png` zoomed: joins, line gaps,
+  dots/shadda/tanwin/hamza intact.
+- **UI**: `apps/web/messages/{en,fr,ar}.json` must have identical keys; `<html lang dir>` comes from the locale; use
+  logical Tailwind utilities (`ms-/me-/ps-/pe-`, `rtl:` variants). `/render` and `/api` are outside locale routing
+  (middleware matcher) and have their own root layout.
+- **Copywriter** (`packages/copywriter`, Claude `claude-opus-5-5`, structured output + server-side fallbacks): writes
+  every field in `lang` whatever the profile's language; per-language guide in `prompt.ts` (FR: sentence case,
+  infinitive/vouvoiement CTA; AR: MSA, ≤ 2 harakat, no tatweel, only the user's own Latin terms, Arabic accent word).
+  `rules.ts` re-checks everything in code (3 headlines, ≤ 8 words, one-word accent, script, lengths, clichés per
+  language, style id) and sends violations back for up to 2 fix-up rounds.
 
 ## Workflow — always use the visual feedback loop
 After any template/theme change: `pnpm render:test`, open the PNGs in `out/`, compare against
@@ -235,5 +289,6 @@ Fix vocabulary (zod `Fix`, all spec fields): `headlineScale` 0.7–1.3, `accentI
 1. ✅ Midnight Glow template + renderer + monorepo. Next: Ember Noir, Gold Prestige.
 2. Intake form → PNG export.
 3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
-4. Claude API copywriter (strict JSON: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation.
+4. ✅ Claude API copywriter (structured output: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation, in EN/FR/AR.
+   ✅ FR/EN/AR: UI (next-intl), RTL mirrored templates, Arabic typography, art-director typography check.
 5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets, Company mode.

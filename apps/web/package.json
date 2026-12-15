@@ -10,8 +10,10 @@
     "typecheck": "tsc --noEmit"
   },
   "dependencies": {
+    "@banner/copywriter": "workspace:*",
     "@banner/templates": "workspace:*",
     "next": "15.5.29",
+    "next-intl": "^4.17.3",
     "react": "19.1.0",
     "react-dom": "19.1.0"
   },
