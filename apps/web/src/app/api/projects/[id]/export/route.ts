@@ -14,15 +14,16 @@ export async function GET(_: Request, { params }: { params: Promise<{ id: string
 }
 
 /**
- * POST → text/event-stream: stage {stage: review|guide|zip} · item {kind, label, done, total}
+ * POST { force? } → text/event-stream: stage {stage: review|guide|zip} · item {kind, label, done, total}
  *   · result {kit} · error {code, message}. Reuses the previous kit when nothing changed.
  */
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
   if (!p.doc) return fail(409, "no_design", "Pick a design in the quick start first.");
+  const { force } = (await req.json().catch(() => ({}))) as { force?: boolean };
   return sse(async (send, signal) => {
-    const cached = await cachedKit(p);
+    const cached = force ? null : await cachedKit(p);
     if (cached) return send("result", { kit: cached });
     try {
       send("result", { kit: await buildKit(p, send, signal) });

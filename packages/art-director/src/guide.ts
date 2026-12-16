@@ -83,11 +83,11 @@ export function uploadGuideHtml({ lang, name, files }: { lang: string; name: str
   };
   return `<!doctype html><html lang="${lang === "fr" ? "fr" : "en"}"><head><meta charset="utf-8"><title>${esc(name)} — LinkedIn kit</title>
 <style>
-@page { size: A4; margin: 0 }
+@page { size: A4; margin: 15mm 17mm 14mm }
 * { box-sizing: border-box; margin: 0; padding: 0 }
 body { font-family: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans-serif; color: #15171c; background: #fff;
   -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10.5pt; line-height: 1.5 }
-.page { padding: 18mm 17mm 16mm }
+.page { padding: 0 }
 header { border-bottom: 1px solid #e6e7eb; padding-bottom: 7mm; margin-bottom: 7mm }
 .kicker { font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: #6b7080; font-weight: 600 }
 h1 { font-size: 25pt; line-height: 1.1; letter-spacing: -0.03em; font-weight: 700; margin: 3mm 0 3mm }
@@ -102,17 +102,16 @@ h2 { font-size: 14pt; letter-spacing: -0.02em; font-weight: 700 }
 .body { display: grid; grid-template-columns: 1fr auto; gap: 8mm; align-items: start }
 .sec.banner .body, .sec.featured .body { grid-template-columns: 1fr }
 ol { padding-left: 5mm } li { margin-bottom: 1.4mm } li::marker { color: #3b6ef5; font-weight: 700 }
-.thumbs { display: grid; gap: 3mm } .thumbs.wide { grid-template-columns: repeat(auto-fit, minmax(50mm, 1fr)) } .thumbs.narrow { grid-template-columns: repeat(auto-fill, 38mm); justify-content: end }
+.thumbs { display: grid; gap: 3mm } .thumbs.wide { grid-template-columns: repeat(auto-fit, minmax(50mm, 1fr)) } .thumbs.narrow { grid-template-columns: repeat(var(--cols, 1), 44mm); justify-content: end }
+.sec.post .thumbs { --cols: 2 }
 .sec.banner .thumbs { grid-template-columns: 1fr }
 figure img { display: block; width: 100%; border-radius: 2mm; box-shadow: 0 0 0 1px #e6e7eb }
-figcaption { font-size: 7.5pt; color: #6b7080; margin-top: 1.2mm; font-family: ui-monospace, Menlo, monospace; word-break: break-all }
+figcaption { font-size: 6.5pt; color: #6b7080; margin-top: 1.2mm; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere }
 .tip { margin-top: 3mm; font-size: 9pt; color: #4a4f5c; background: #f5f6f8; border-radius: 2mm; padding: 2.5mm 3.5mm }
 .check { margin-top: 2mm; font-size: 9.5pt; color: #15171c; border-left: 2px solid #3b6ef5; padding-left: 4mm }
-footer { margin-top: 8mm; font-size: 8pt; color: #9aa0ac }
 </style></head><body><div class="page">
 <header><p class="kicker">${t.for} ${esc(name)}</p><h1>${t.title}</h1><p class="intro">${t.intro}</p></header>
 ${kinds.map(section).join("\n")}
 <p class="check">${t.check}</p>
-<footer>Banner Studio</footer>
 </div></body></html>`;
 }

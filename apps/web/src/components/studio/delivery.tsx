@@ -26,7 +26,7 @@ export function Delivery({ projectId, projectName, hasDesign }: { projectId: str
   const [phase, setPhase] = React.useState<Phase>({ kind: "loading" });
   const abort = React.useRef<AbortController | null>(null);
 
-  const build = React.useCallback(async () => {
+  const build = React.useCallback(async (force = false) => {
     abort.current?.abort();
     const ctl = new AbortController();
     abort.current = ctl;
@@ -34,7 +34,7 @@ export function Delivery({ projectId, projectName, hasDesign }: { projectId: str
     let failed: string | null = null;
     let kit: KitDTO | null = null;
     try {
-      await streamSSE(`/api/projects/${projectId}/export`, {}, (event, data) => {
+      await streamSSE(`/api/projects/${projectId}/export`, { force }, (event, data) => {
         const d = data as Record<string, unknown>;
         if (event === "stage") setPhase((p) => ({ kind: "building", done: p.kind === "building" ? p.done : 0, total: p.kind === "building" ? p.total : 1, stage: String(d.stage) }));
         else if (event === "item") setPhase({ kind: "building", done: Number(d.done), total: Number(d.total), stage: "render" });
@@ -69,10 +69,10 @@ export function Delivery({ projectId, projectName, hasDesign }: { projectId: str
           <EmptyState icon={<PackageCheck />} title={t("noDesignTitle")} description={t("noDesignBody")}
             action={<Button asChild variant="primary"><Link href={`/studio/${projectId}/start`}>{t("noDesignCta")}</Link></Button>} />
         ) : phase.kind === "ready" ? (
-          <Ready kit={phase.kit} locale={locale} onRebuild={build} />
+          <Ready kit={phase.kit} locale={locale} onRebuild={() => build(true)} />
         ) : phase.kind === "error" ? (
           <div className="mx-auto max-w-xl">
-            <Callout tone="danger" title={t("errorTitle")} action={<Button size="sm" variant="secondary" onClick={build}><RefreshCw />{t("retry")}</Button>}>{phase.message}</Callout>
+            <Callout tone="danger" title={t("errorTitle")} action={<Button size="sm" variant="secondary" onClick={() => build()}><RefreshCw />{t("retry")}</Button>}>{phase.message}</Callout>
           </div>
         ) : (
           <Building phase={phase} />
@@ -137,7 +137,7 @@ function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebu
       </div>
 
       <section aria-labelledby="qa" className="mt-8">
-        <Card className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
+        <Card className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-x-4 gap-y-4 p-5">
           <span className={cn("grid size-11 shrink-0 place-items-center rounded-xl", kit.review.pass ? "bg-success/15 text-success" : "bg-[color-mix(in_oklab,var(--warning)_14%,transparent)] text-warning")}>
             {kit.review.pass ? <ShieldCheck className="size-5" /> : <TriangleAlert className="size-5" />}
           </span>
@@ -145,9 +145,9 @@ function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebu
             <h2 id="qa" className="text-sm font-semibold">{kit.review.pass ? t("qaPass") : t("qaWarn")}</h2>
             <p className="text-sm text-muted">{t("qaBody", { passed, total: hard.length })}</p>
           </div>
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="col-span-2 flex flex-wrap gap-1.5 md:col-span-1 md:col-start-2">
             {hard.map((c) => (
-              <li key={c.id}><Badge size="sm" tone={c.pass ? "neutral" : "warning"} title={c.summary}>{c.pass ? <Check /> : <TriangleAlert />}{c.label}</Badge></li>
+              <li key={c.id}><Badge size="sm" tone={c.pass ? "neutral" : "warning"} title={c.summary}>{c.pass ? <Check /> : <TriangleAlert />}{t.has(`criteria.${c.id}`) ? t(`criteria.${c.id}`) : c.label}</Badge></li>
             ))}
           </ul>
         </Card>
@@ -161,8 +161,8 @@ function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebu
                 <h2 id={`g-${g.k}`} className="text-xs font-semibold uppercase tracking-[0.1em] text-subtle">{t(`groups.${g.k}`)}</h2>
                 <span className="text-xs text-subtle">{t(`groupHint.${g.k}`)}</span>
               </div>
-              <div className={cn("grid gap-4", g.k === "banner" ? "grid-cols-1" : g.k === "profile" ? "sm:grid-cols-2" : g.k === "post" ? "grid-cols-2" : "sm:grid-cols-2 xl:grid-cols-3")}>
-                {g.files.map((f) => <FileCard key={f.name} f={f} locale={locale} />)}
+              <div className={cn("grid gap-4", g.k === "banner" ? "grid-cols-1" : g.k === "profile" ? "grid-cols-2 sm:grid-cols-3" : g.k === "post" ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-3")}>
+                {g.files.map((f) => <FileCard key={f.name} f={f} locale={locale} compact={g.k !== "banner"} />)}
               </div>
             </section>
           ))}
@@ -196,7 +196,7 @@ function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebu
   );
 }
 
-function FileCard({ f, locale }: { f: KitFileDTO; locale: string }) {
+function FileCard({ f, locale, compact }: { f: KitFileDTO; locale: string; compact?: boolean }) {
   const t = useTranslations("deliver");
   const [loaded, setLoaded] = React.useState(false);
   return (
@@ -210,13 +210,13 @@ function FileCard({ f, locale }: { f: KitFileDTO; locale: string }) {
       </div>
       <div className="flex items-center gap-3 px-1.5 pb-1 pt-2.5">
         <div className="min-w-0 flex-1">
-          <p className="flex items-center gap-2 text-[13px] font-medium">
+          <p className="flex items-center gap-2 truncate text-[13px] font-medium">
             {t(`kinds.${f.kind}`)}{f.hd && <Badge size="sm" tone="accent">HD</Badge>}
           </p>
-          <p className="truncate font-mono text-2xs text-subtle" title={f.name}>{f.w} × {f.h} · {mb(f.bytes, locale)}</p>
+          <p className="truncate font-mono text-2xs text-subtle" title={f.name}>{f.w} × {f.h}{!compact && ` · ${mb(f.bytes, locale)}`}</p>
         </div>
-        <Button asChild size="sm" variant="secondary" aria-label={t("downloadFile", { name: f.name })}>
-          <a href={f.download} download={f.name}><Download /><span className="hidden sm:inline">{t("download")}</span></a>
+        <Button asChild size={compact ? "icon-sm" : "sm"} variant="secondary" aria-label={t("downloadFile", { name: f.name })}>
+          <a href={f.download} download={f.name}><Download /><span className={cn("hidden", !compact && "sm:inline")}>{t("download")}</span></a>
         </Button>
       </div>
     </Card>

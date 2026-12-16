@@ -54,7 +54,7 @@ export async function exportKit(req: ExportReq, renderer: Renderer, send: (event
   const review = {
     pass: reviewed.review.pass,
     score: Math.round(reviewed.review.criteria.reduce((s, c) => s + c.score, 0) / Math.max(1, reviewed.review.criteria.length)),
-    criteria: reviewed.review.criteria.map((c) => ({ id: c.id, label: c.label, pass: c.pass, summary: c.summary, soft: c.soft })),
+    criteria: reviewed.review.criteria.filter((c) => c.id !== "required-elements" || !!spec.brand?.required?.length).map((c) => ({ id: c.id, label: c.label, pass: c.pass, summary: c.summary, soft: c.soft })),
   };
 
   // 2) Every item at 3×, then downscaled to its delivery sizes.

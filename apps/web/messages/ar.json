@@ -470,6 +470,14 @@
     "saveBody": "Create a free account to find your designs on any device and update them later.",
     "saveCta": "Create a free account",
     "rebuildHint": "Changed something in the Studio? The kit updates automatically.",
-    "rebuild": "Rebuild now"
+    "rebuild": "Rebuild now",
+    "criteria": {
+      "safe-zone": "Clear of hidden zones",
+      "required-elements": "Brand elements",
+      "light-contrast": "Readable contrast",
+      "light-photo-zone": "Light clear of your photo",
+      "text-fit": "Text fits",
+      "typography": "Clean typography"
+    }
   }
 }

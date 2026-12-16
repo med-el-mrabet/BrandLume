@@ -980,7 +980,15 @@
     "saveBody": "Créez un compte gratuit pour retrouver vos designs sur tous vos appareils et les modifier plus tard.",
     "saveCta": "Créer un compte gratuit",
     "rebuildHint": "Vous avez modifié quelque chose dans le Studio ? Le kit se met à jour automatiquement.",
-    "rebuild": "Reconstruire"
+    "rebuild": "Reconstruire",
+    "criteria": {
+      "safe-zone": "Hors des zones masquées",
+      "required-elements": "Éléments de marque",
+      "light-contrast": "Contraste lisible",
+      "light-photo-zone": "Lumière hors de votre photo",
+      "text-fit": "Texte ajusté",
+      "typography": "Typographie nette"
+    }
   },
   "gone": {
     "title": "Ce design n'existe <em>plus</em>",
