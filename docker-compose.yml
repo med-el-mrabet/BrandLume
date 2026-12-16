@@ -1,0 +1,9 @@
+# Local infrastructure not covered by `supabase start`.
+services:
+  redis:
+    image: redis:7-alpine
+    ports: ["6379:6379"]
+    command: ["redis-server", "--appendonly", "yes"]
+    volumes: ["redis-data:/data"]
+volumes:
+  redis-data:

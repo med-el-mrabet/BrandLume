@@ -1,0 +1,34 @@
+{
+  "name": "@banner/kits",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.ts",
+    "./server": "./src/server.ts"
+  },
+  "scripts": {
+    "worker": "tsx --env-file-if-exists=../../.env.local src/worker-main.ts",
+    "seed:demo": "tsx --env-file-if-exists=../../.env.local src/seed-demo.ts",
+    "env": "tsx src/write-env.ts",
+    "test:rls": "vitest run test/rls.test.ts",
+    "test:e2e": "vitest run test/e2e-bulk.test.ts",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@banner/renderer": "workspace:*",
+    "@banner/templates": "workspace:*",
+    "@supabase/supabase-js": "^2.50.0",
+    "bullmq": "^5.56.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^20",
+    "@types/pg": "^8.15.0",
+    "pg": "^8.16.0",
+    "tsx": "^4.23.16",
+    "typescript": "^5",
+    "vitest": "^3.2.0"
+  }
+}

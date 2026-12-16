@@ -18,3 +18,12 @@ body {
 body:has(.render-root) {
   background: transparent;
 }
+
+/* App UI (admin console + employee kit) */
+@layer components {
+  .field { @apply rounded-md border border-white/15 bg-white/5 px-3 py-2 text-sm outline-none focus:border-white/40; }
+  .btn { @apply rounded-md border border-white/15 px-3 py-1.5 text-sm hover:bg-white/10 disabled:opacity-40; }
+  .btn-primary { @apply rounded-md bg-white px-3 py-2 text-sm font-medium text-black hover:bg-white/90 disabled:opacity-40; }
+  .card { @apply rounded-xl border border-white/10 bg-white/[0.03] p-5; }
+  .label { @apply text-xs font-medium uppercase tracking-wider text-white/50; }
+}

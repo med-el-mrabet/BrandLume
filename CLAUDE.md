@@ -9,6 +9,8 @@ Design quality comes from hand-built templates + theme tokens. AI only fills per
 apps/web             Next.js 15 app (UI, editor later). Hosts the canvas route /render/[style].
 packages/templates   @banner/templates — zod BannerSpec, theme tokens, React banner templates, test specs.
 packages/renderer    @banner/renderer — Playwright service: spec JSON → PNG at 2× (3168×792), sha256 cache.
+packages/kits        @banner/kits — Company mode: brand lock, CSV intake, variant picker, BullMQ queue + render worker, tests.
+supabase/            Supabase project: config.toml, migrations/ (schema + RLS), templates/ (magic-link email).
 services/vision      Python FastAPI photo pipeline: POST /process-photo (see services/vision/README.md).
 references/Banners/  Designer reference artwork (gitignored; inspiration only, never ship/copy).
 out/                 render:test output (gitignored).   .cache/renders/  content-addressed PNG cache (gitignored).
@@ -28,6 +30,12 @@ Templates are consumed as TypeScript source (`transpilePackages` in `apps/web/ne
 | `pnpm renderer:serve` | HTTP render service on :4100 — `POST /render` (body = spec JSON) → PNG, headers `X-Spec-Hash`, `X-Cache: HIT\|MISS`, `X-Safe-Zone: pass\|fail`, `X-Art-Director-Score`; `POST /review` → JSON scorecard + measured boxes; `?debug=1`. |
 | `pnpm compare <dirA> <dirB>` | Pixel-compare same-named PNGs (exit 1 on any difference). |
 | `pnpm typecheck` / `pnpm lint` | All packages / web app. |
+| `pnpm db:start` | Local Supabase (Docker) + applies `supabase/migrations`, then `pnpm kits:env` writes `.env.local` + `apps/web/.env.local`. `pnpm db:reset` re-applies migrations (wipes data). Mail: Mailpit on http://127.0.0.1:54324. |
+| `pnpm redis:up` | Redis for BullMQ (`docker-compose.yml`, :6379). |
+| `pnpm worker` | Kit render worker (BullMQ `kit-render`). Needs Supabase, Redis and the web app (started on demand). |
+| `pnpm seed:demo` | Demo org "Northwind Demo" + brand lock + 20 fake employees with placeholder avatars; prints the owner login, writes `out/demo-employees.csv`. Admin UI: `/org`, employee UI: `/kit`. |
+| `pnpm test:rls` | Tenant-isolation suite against the local stack (must stay green; see Company mode). |
+| `pnpm test:e2e` | Full bulk generation: seed 20 employees → CSV → worker → progress → failure + retry → approval → magic link → employee picks, downloads, edits, re-render. Saves sample PNGs to `out/e2e-bulk/`. |
 | `pnpm vision:dev` | Vision service on :8100 (setup: `cd services/vision && python3 -m venv .venv && .venv/bin/pip install -r requirements.txt && cp .env.example .env`, add `REPLICATE_API_TOKEN`). `VISION_BACKEND=local` = free, lower-quality stand-ins. |
 | `services/vision/.venv/bin/python -I services/vision/tests/run_photo_tests.py` | Process the test photos → before/after sheets in `out/photo-tests/` (look at them!). |
 
@@ -51,7 +59,13 @@ from `@banner/templates` (`BannerSpec` = parsed type with defaults, `BannerSpecI
         // | { "type": "stats", "items": [{ "value": "14", "label": "countries" }] }  (1–3)
   "cta": "Book 30 min",                   // optional, ≤ 24
   "photo": { …POST /process-photo response… }, // or a plain cutout URL; see Photo rules
-  "lightSeed": 1252453030                 // optional uint32; "Shuffle light" = new seed. Omitted → canonical lighting
+  "lightSeed": 1252453030,                // optional uint32; "Shuffle light" = new seed. Omitted → canonical lighting
+  "brand": {                              // optional: Company mode brand lock
+    "name": "Northwind", "logo": "<url>", // logo shown top-left (data-qa "brand-logo", measured only once it loads)
+    "palette": { "base": "#0b6e4f", "accent": "#f2c14e" }, // → generateTheme (themes/generator.ts)
+    "fonts": { "sans": "inter", "serif": "playfair" },     // geist|inter · instrument-serif|playfair
+    "required": ["logo"]                  // checked by the art director ("required-elements")
+  }
 }
 ```
 
@@ -72,7 +86,12 @@ When the schema changes, update `test-specs.ts` (`testSpecs` = must pass, `broke
   lighting (`packages/renderer/src/light.ts`, stored as `layout.light`). `light-contrast`: WCAG contrast of the
   headline colour vs the **p95** background luminance behind each headline line ≥ **4.5**, accent word (accent colour)
   ≥ **3**. `light-photo-zone`: p90 luminance inside each profile-photo circle < **75 %** of the canvas peak (p99.5).
-- Fonts (Geist, Instrument Serif) are loaded by `apps/web/src/app/layout.tsx` via `next/font` and exposed as `--font-geist` / `--font-instrument-serif`. New fonts go there too.
+- `required-elements` (hard): every `spec.brand.required` element was rendered (logo → a measured `brand-logo` box).
+  `headline-scale` (soft, `soft: true`, never fails): 78 px headline = 100, 34 px floor = 0, used to rank variants.
+- Theme generator (`themes/generator.ts`): brand palette → full `Theme`. Lit colours are capped by LUMINANCE at
+  Midnight Glow's levels (glow ≤ 0.14, glow2 ≤ 0.045, baseTo ≤ 0.016) and the accent is lifted to ≥ 4.5:1 on the base,
+  so any brand colour passes `light-contrast`. `resolveTheme(spec)` = preset recoloured by `spec.brand`.
+- Fonts (Geist, Instrument Serif + brand pairs Inter, Playfair Display) are loaded by `apps/web/src/app/layout.tsx` via `next/font` and exposed as `--font-geist` / `--font-instrument-serif` / `--font-inter` / `--font-playfair`. New fonts go there too (and into `FONT_STACKS`).
 
 ## Adding a style
 1. `packages/templates/src/themes/<id>.ts` implementing `Theme` (incl. `lighting` ranges + `defaults`); register in `themes/index.ts`.
@@ -177,6 +196,47 @@ Refactors that must not change the look: save `out/` first, then `pnpm compare <
 - Warnings returned to the user: `tight_crop`, `strong_tilt` (>15°), `low_resolution` (face < 200 px).
 - Test photos are third-party (Pexels) and never committed; outputs in `.data/` are gitignored.
 
+## Company mode — data model & security (`supabase/migrations`, `packages/kits`)
+
+A company sets its brand once (brand lock); every employee gets an on-brand kit.
+
+| Table | Rows | Who reads | Who writes |
+|---|---|---|---|
+| `organisations` | one per company; `require_approval` | members | owner/admin update; owner delete; create via RPC `create_organisation(name)` (caller → owner, brand lock created) |
+| `memberships` | (org, user, role `owner\|admin\|employee`) | own row; admins all of the org | owner: any role · admin: employees only · never your own row · last owner can't leave |
+| `brand_locks` | 1:1 org: logo_path, palette (theme-generator input), fonts, allowed_presets, taglines (headline parts, exactly 1 accent), claims, chips, cta, required_elements, `unlocked` | members | admins |
+| `employees` | CSV rows; `user_id` linked automatically when a CONFIRMED auth user has the email | admins; the employee (own row) | admins; the employee may change only `photo_path`, and only if `photo` is unlocked |
+| `bulk_jobs` | one per CSV upload | admins | admins (`created_by = auth.uid()`) |
+| `kits` | one per employee: status `queued→rendering→pending_approval\|released\|failed\|rejected`, `variants` (3 best, worker output), `selected_variant`, `overrides` (employee choices) | admins; the employee once `released_at` is set | worker (service role): everything · admin: queue / release / reject · employee: `selected_variant`, unlocked `overrides`, re-render request |
+| view `bulk_job_progress` | counts per job from `kits` (no counters to race) | `security_invoker` → same as kits/jobs | — |
+
+Storage (private buckets, first path segment = org id): `brand-assets/<org>/…` (members read, admins write),
+`photos/<org>/<employee>/…` (admins + that employee; employee folder must belong to the org),
+`kits/<org>/<employee>/<kit>/…` (admins; the employee only while the kit is `released`; written by the worker only).
+
+**Security rules (never break these):**
+1. RLS is enabled on EVERY table; policies are `to authenticated` only; views are `security_invoker`. A new table
+   ships with RLS + policies in the same migration, and `pnpm test:rls` must cover it (the catalog tests fail otherwise).
+2. Every tenant row carries `org_id`; references between tenant tables use COMPOSITE foreign keys `(id, org_id)` so
+   a row can't point at another org's row even with a guessed UUID. `org_id` is immutable (trigger).
+3. Role checks live in `SECURITY DEFINER` helpers in the unexposed `private` schema (`is_member`, `is_admin`,
+   `has_role`, `is_my_employee`, storage helpers), all `set search_path = ''`, not executable by anon.
+4. What policies can't express is enforced by guard triggers, not app code: `kits_guard` (transitions, worker-owned
+   columns, unlocked overrides with approved values), `employees_guard`, `memberships_keep_owner`, `freeze_org_id`.
+5. App code (server actions, `@banner/kits` bulk functions) always uses the CALLER's Supabase session, never the
+   service key. Only the render worker and test/seed scaffolding use the service role.
+6. Account linking happens only on a confirmed email (magic link), never on sign-up alone.
+7. Worker asset fetching: CSV photo URLs go through the SSRF guard (`packages/kits/src/assets.ts`: http(s), public
+   IPs only, image type, 15 MB, no redirects). Assets reach the renderer via an in-memory content-addressed server,
+   so identical inputs keep hitting the render cache.
+
+**Flow:** admin uploads CSV → `startBulkJob` (employees upsert by email, one kit each, BullMQ job each; 3 automatic
+attempts with backoff, then `failed`; "Retry failed" re-queues) → worker renders ≤ 6 candidates (allowed presets ×
+approved taglines × claims × CTA on/off, employee overrides pinned), keeps the 3 best passing the art director
+(distinct taglines preferred) → `pending_approval` (or `released` if approval is off) → admin approves in the review
+grid → "Email magic links" (`supabase/templates/magic_link.html` → `/auth/confirm?token_hash…&next=/kit`) → employee
+uploads/confirms photo, picks a variant, edits unlocked fields (re-render → re-approval), downloads.
+
 ## Art director (`packages/art-director`) — users never see a weak design
 100 % local and free: Ollama `qwen2.5:7b` writes copy; optional `qwen2.5vl:7b` (fallback
 `gemma3:4b`) judges "premium feel". No paid API. Providers sit behind interfaces
@@ -236,4 +296,6 @@ Fix vocabulary (zod `Fix`, all spec fields): `headlineScale` 0.7–1.3, `accentI
 2. Intake form → PNG export.
 3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
 4. Claude API copywriter (strict JSON: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation.
-5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets, Company mode.
+5. Full kit (profile photo, Featured images, testimonial card, ZIP), live editor, remaining presets.
+6. ✅ Company mode: Supabase orgs/roles + RLS, brand lock + theme generator, CSV bulk generation (BullMQ), approval, magic links.
+   Next: route employee photo uploads through services/vision (cutout + relight) before rendering; kits are banner-only for now.

@@ -7,11 +7,24 @@
     "dev": "pnpm --filter web dev",
     "build": "pnpm --filter web build",
     "render:test": "pnpm --filter @banner/renderer render:test",
+    "render:backgrounds": "pnpm --filter @banner/renderer render:backgrounds",
     "render": "pnpm --filter @banner/renderer render",
     "renderer:serve": "pnpm --filter @banner/renderer serve",
     "compare": "pnpm --filter @banner/renderer compare",
     "vision:dev": "cd services/vision && .venv/bin/uvicorn app.main:app --reload --port 8100",
     "typecheck": "pnpm -r typecheck",
-    "lint": "pnpm --filter web lint"
+    "lint": "pnpm --filter web lint",
+    "db:start": "supabase start && pnpm kits:env",
+    "db:stop": "supabase stop",
+    "db:reset": "supabase db reset",
+    "redis:up": "docker compose up -d redis",
+    "kits:env": "pnpm --filter @banner/kits env",
+    "worker": "pnpm --filter @banner/kits worker",
+    "seed:demo": "pnpm --filter @banner/kits seed:demo",
+    "test:rls": "pnpm --filter @banner/kits test:rls",
+    "test:e2e": "pnpm --filter @banner/kits test:e2e"
+  },
+  "devDependencies": {
+    "supabase": "^2.122.1"
   }
 }
