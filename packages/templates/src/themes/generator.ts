@@ -8,9 +8,12 @@
  *  - text is near-white tinted towards the base hue.
  */
 import type { Theme } from "./types";
+import { fontStack, SANS_FONT_IDS, SERIF_FONT_IDS, type FontId } from "../../styles/fonts";
 
 export type BrandPalette = { base: string; accent: string };
-export type FontPair = { sans: "geist" | "inter"; serif: "instrument-serif" | "playfair" };
+export type SansFontId = Exclude<FontId, "instrument-serif" | "playfair" | "dm-serif" | "fraunces" | "cormorant" | "newsreader">;
+export type SerifFontId = Extract<FontId, "instrument-serif" | "playfair" | "dm-serif" | "fraunces" | "cormorant" | "newsreader">;
+export type FontPair = { sans: SansFontId; serif: SerifFontId };
 
 type Hsl = { h: number; s: number; l: number };
 
@@ -68,16 +71,11 @@ function rgba(hex: string, alpha: number) {
   return `rgba(${r}, ${g}, ${b}, ${alpha})`;
 }
 
+/** Legacy name → stack map (Company-mode brand fonts); every registry font is accepted. */
 export const FONT_STACKS = {
-  sans: {
-    geist: "var(--font-geist), system-ui, sans-serif",
-    inter: "var(--font-inter), system-ui, sans-serif",
-  },
-  serif: {
-    "instrument-serif": "var(--font-instrument-serif), Georgia, serif",
-    playfair: "var(--font-playfair), Georgia, serif",
-  },
-} as const;
+  sans: Object.fromEntries(SANS_FONT_IDS.map((id) => [id, fontStack(id)])) as Record<SansFontId, string>,
+  serif: Object.fromEntries(SERIF_FONT_IDS.map((id) => [id, fontStack(id)])) as Record<SerifFontId, string>,
+};
 
 export type GeneratedColors = Theme["colors"];
 
@@ -88,21 +86,54 @@ function capLuminance(h: number, s: number, l: number, maxLum: number) {
   return hex;
 }
 
-/** Pure colour derivation; exported so the admin UI can show swatches + contrast. */
-export function generateColors(palette: BrandPalette): GeneratedColors & { contrast: number } {
+export function luminanceOf(hex: string) {
+  return luminance(hex);
+}
+
+/** Lightest-first: raise L until the colour's relative luminance is ≥ minLum. */
+function floorLuminance(h: number, s: number, l: number, minLum: number) {
+  let hex = hslToHex({ h, s, l });
+  while (luminance(hex) < minLum && l < 99) hex = hslToHex({ h, s, l: (l += 1) });
+  return hex;
+}
+
+/** Midnight Glow's lit levels: the reference when a style gives none. */
+const DARK_REF = { baseFrom: 0.004, baseTo: 0.016, glow: 0.14, glow2: 0.045 };
+
+export type GenerateOptions = {
+  polarity?: "dark" | "light";
+  /**
+   * The style's own colours: lit colours are capped at THEIR luminance (dark) or floored at it
+   * (light), so a recoloured style keeps its light levels and its proven contrast.
+   */
+  ref?: Theme["colors"];
+};
+
+/** Pure colour derivation; exported so the UI can show swatches + contrast. */
+export function generateColors(palette: BrandPalette, opts: GenerateOptions = {}): GeneratedColors & { contrast: number } {
+  return opts.polarity === "light" ? generateLight(palette, opts.ref) : generateDark(palette, opts.ref);
+}
+
+function generateDark(palette: BrandPalette, ref?: Theme["colors"]): GeneratedColors & { contrast: number } {
   const base = hexToHsl(palette.base);
   const acc = hexToHsl(palette.accent);
   // Greys stay grey; anything with colour gets enough saturation to glow.
   const baseSat = base.s < 8 ? base.s : clamp(base.s, 55, 95);
   const accSat = acc.s < 8 ? acc.s : clamp(acc.s, 65, 100);
+  const lv = ref
+    ? {
+      baseFrom: Math.max(0.002, luminance(ref.baseFrom)), baseTo: Math.max(0.006, luminance(ref.baseTo)),
+      glow: Math.min(0.2, luminance(ref.glow)), glow2: Math.min(0.08, luminance(ref.glow2)),
+    }
+    : DARK_REF;
 
   // HSL lightness lies about brightness (green/yellow at L 50 % is far brighter than blue), so
-  // the lit colours are capped by LUMINANCE at Midnight Glow's levels: whatever the hue, the
-  // light behind the headline stays dark enough for the text (art director "light-contrast").
-  const baseFrom = capLuminance(base.h, baseSat, 5, 0.004);
-  const baseTo = capLuminance(base.h, baseSat, 20, 0.016);
-  const glow = capLuminance(base.h, clamp(baseSat + 10, 0, 100), 52, 0.14);
-  const glow2 = capLuminance(base.h, baseSat, 36, 0.045);
+  // the lit colours are capped by LUMINANCE at the style's levels: whatever the hue, the light
+  // behind the headline stays dark enough for the text (art director "light-contrast").
+  const baseFrom = capLuminance(base.h, baseSat, 5, lv.baseFrom);
+  const baseTo = capLuminance(base.h, baseSat, 20, lv.baseTo);
+  const glow = capLuminance(base.h, clamp(baseSat + 10, 0, 100), 52, lv.glow);
+  const glow2 = capLuminance(base.h, baseSat, 36, lv.glow2);
 
   // Lift the accent until it reads on the deep base (≥ 4.5:1 against the lighter end).
   let accL = clamp(acc.l, 55, 80);
@@ -127,11 +158,51 @@ export function generateColors(palette: BrandPalette): GeneratedColors & { contr
   };
 }
 
+/**
+ * Light styles: a pale tinted base, soft tinted glows, near-black text tinted to the base hue,
+ * and an accent DEEPENED until it has ≥ 4.5:1 on the base (accentLight = an even deeper end).
+ */
+function generateLight(palette: BrandPalette, ref?: Theme["colors"]): GeneratedColors & { contrast: number } {
+  const base = hexToHsl(palette.base);
+  const acc = hexToHsl(palette.accent);
+  const baseSat = base.s < 8 ? base.s : clamp(base.s, 40, 90);
+  const accSat = acc.s < 8 ? acc.s : clamp(acc.s, 60, 95);
+  const lv = ref
+    ? { baseFrom: luminance(ref.baseFrom), baseTo: luminance(ref.baseTo), glow: luminance(ref.glow), glow2: luminance(ref.glow2) }
+    : { baseFrom: 0.95, baseTo: 0.78, glow: 0.5, glow2: 0.66 };
+
+  const baseFrom = floorLuminance(base.h, Math.min(baseSat, 70), 96, lv.baseFrom);
+  const baseTo = floorLuminance(base.h, baseSat, 86, lv.baseTo);
+  const glow = floorLuminance(base.h, clamp(baseSat + 10, 0, 100), 70, lv.glow);
+  const glow2 = floorLuminance(base.h, baseSat, 80, lv.glow2);
+
+  let accL = clamp(acc.l, 25, 55);
+  let accent = hslToHex({ h: acc.h, s: accSat, l: accL });
+  while (contrastRatio(accent, baseTo) < 4.5 && accL > 8) accent = hslToHex({ h: acc.h, s: accSat, l: (accL -= 2) });
+  const accentLight = hslToHex({ h: acc.h, s: accSat, l: Math.max(10, accL - 12) });
+  const onAccent = contrastRatio(accent, "#ffffff") >= 4.5 ? "#ffffff" : hslToHex({ h: acc.h, s: 60, l: 8 });
+
+  const ink = hslToHex({ h: base.h, s: Math.min(baseSat, 60), l: 11 });
+  return {
+    baseFrom,
+    baseTo,
+    glow,
+    glow2,
+    accent,
+    accentLight,
+    onAccent,
+    text: ink,
+    textMuted: rgba(ink, 0.7),
+    textSubtle: rgba(ink, 0.56),
+    contrast: Math.round(contrastRatio(accent, baseTo) * 10) / 10,
+  };
+}
+
 /** Recolour a preset with a brand palette and/or font pair. */
 export function generateTheme(preset: Theme, opts: { palette?: BrandPalette; fonts?: Partial<FontPair>; id?: string; name?: string }): Theme {
   let colors = preset.colors;
   if (opts.palette) {
-    const { contrast: _c, ...generated } = generateColors(opts.palette);
+    const { contrast: _c, ...generated } = generateColors(opts.palette, { polarity: preset.polarity, ref: preset.colors });
     colors = generated;
   }
   return {

@@ -16,7 +16,9 @@
     "serve": "tsx src/http.ts",
     "compare": "tsx src/compare.ts",
     "typecheck": "tsc --noEmit",
-    "samples": "tsx src/render-samples.ts"
+    "samples": "tsx src/render-samples.ts",
+    "test:styles": "tsx src/styles.ts test",
+    "styles:grid": "tsx src/styles.ts grid"
   },
   "dependencies": {
     "@banner/templates": "workspace:*",

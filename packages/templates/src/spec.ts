@@ -1,5 +1,7 @@
 import { z } from "zod";
 import { LANGS, langDir, type Dir } from "./i18n";
+import { SANS_FONT_IDS, SERIF_FONT_IDS, type FontId } from "../styles/fonts";
+import { VOICE_IDS } from "../styles/types";
 
 /**
  * BannerSpec — the ONE JSON document every design renders from.
@@ -29,10 +31,14 @@ export const Proof = z.discriminatedUnion("type", [
 ]);
 
 /**
+ * User layouts (each style pack offers 3, see styles/types.ts USER_LAYOUTS):
+ *   "text-right-photo-left" — Classic: the person between the profile photo and the text;
+ *   "photo-right"           — Spotlight: text in the middle, the person on the right;
+ *   "text-center"           — Text only: the stack centred on the right two-thirds, no cutout.
  * "text-left" exists ONLY as a QA fixture: it puts the text over the profile photo so the
  * renderer's safe-zone check has a known-bad case to flag. Never offer it to users.
  */
-export const Layout = z.enum(["text-right-photo-left", "text-center", "text-left"]);
+export const Layout = z.enum(["text-right-photo-left", "photo-right", "text-center", "text-left"]);
 
 /**
  * Output of the vision service's POST /process-photo (only the fields templates need;
@@ -68,9 +74,9 @@ export const ProcessedPhoto = z.object({
 
 const Hex = z.string().regex(/^#[0-9a-fA-F]{6}$/, "expected #rrggbb");
 
-/** Font pairs that are loaded by apps/web/src/app/layout.tsx (free Google Fonts only). */
-export const SansFont = z.enum(["geist", "inter"]);
-export const SerifFont = z.enum(["instrument-serif", "playfair"]);
+/** Any face of the font registry (styles/fonts.ts), loaded by apps/web/src/app/fonts.ts. */
+export const SansFont = z.enum(SANS_FONT_IDS as [FontId, ...FontId[]]);
+export const SerifFont = z.enum(SERIF_FONT_IDS as [FontId, ...FontId[]]);
 
 /** Elements a brand lock can require on every banner; checked by the art director. */
 export const RequiredElement = z.enum(["logo"]);
@@ -84,7 +90,7 @@ export const Brand = z.object({
   /** Company logo (light/white artwork on transparent works best). Shown top-left. */
   logo: z.url().optional(),
   palette: z.object({ base: Hex, accent: Hex }).optional(),
-  fonts: z.object({ sans: SansFont.default("geist"), serif: SerifFont.default("instrument-serif") }).optional(),
+  fonts: z.object({ sans: SansFont.optional(), serif: SerifFont.optional() }).optional(),
   required: z.array(RequiredElement).default([]),
 });
 
@@ -113,8 +119,35 @@ export const BannerSpec = z.object({
     }),
   subline: z.string().max(140).optional(),
   chips: z.array(z.string().max(28)).max(4).default([]),
+  /** Legacy single proof; still accepted. The fields below can ALL be present at once. */
   proof: Proof.optional(),
+  /** Social proof content (each shown when present unless its `decor` toggle is off). */
+  avatars: z.object({ count: z.number().int().nonnegative(), label: z.string().max(40), initials: z.array(z.string().max(3)).max(4).optional() }).optional(),
+  logos: z.array(z.string()).min(1).max(5).optional(),
+  stats: z.array(z.object({ value: z.string().max(12), label: z.string().max(28) })).min(1).max(3).optional(),
+  /** One short line in the user's voice ("I make deeptech stories heard."), shown above the headline. */
+  quote: z.string().max(90).optional(),
+  /** Screenshots of the user's work (1–3) for the "collage" decor. */
+  screenshots: z.array(z.url()).max(3).optional(),
   cta: z.string().max(24).optional(),
+  /* ── Style choices (all optional: absent = the style's own palette / voice / details) ── */
+  /** Curated palette id of the style pack ("brand" = `brand.palette`, generated). */
+  palette: z.string().optional(),
+  /** Font voice of the style pack ("modern" | "elegant" | "bold"). */
+  voice: z.enum(VOICE_IDS).optional(),
+  /** Advanced: any registry font, overriding the voice. */
+  fonts: z.object({ sans: SansFont.optional(), serif: SerifFont.optional() }).optional(),
+  /** Details on/off (absent = the style's default) + decor intensity (Advanced). */
+  decor: z.object({
+    logos: z.boolean().optional(),
+    avatars: z.boolean().optional(),
+    stats: z.boolean().optional(),
+    chips: z.boolean().optional(),
+    quote: z.boolean().optional(),
+    cta: z.boolean().optional(),
+    special: z.boolean().optional(),
+    intensity: z.number().min(0).max(1).optional(),
+  }).optional(),
   /** Processed cutout from services/vision (preferred) or a cutout URL. */
   photo: Photo.optional(),
   /** Company brand lock (logo, generated palette, fonts, required elements). */

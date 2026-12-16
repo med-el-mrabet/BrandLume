@@ -9,6 +9,8 @@ export type Theme = {
   name: string;
   description: string;
   goodFor: string[];
+  /** "dark" = light text on a deep base; "light" = dark text on a pale base (lighting inverts). */
+  polarity: "dark" | "light";
 
   colors: {
     /** Deep base, top-left → bottom-right. */
@@ -20,7 +22,10 @@ export type Theme = {
     glow2: string;
     /** The ONE accent colour: accent word, chips dot, CTA. */
     accent: string;
-    /** Lighter end of the accent, used in the accent-word gradient. */
+    /**
+     * The HIGHER-CONTRAST end of the accent (accent-word gradient, "+N", small accent text):
+     * lighter than `accent` on dark styles, deeper than it on light styles.
+     */
     accentLight: string;
     /** Text on accent backgrounds (CTA). */
     onAccent: string;
@@ -37,6 +42,16 @@ export type Theme = {
     headlineWeight: number;
     /** em */
     headlineTracking: number;
+    /** Headline line-height (default 1.02). */
+    lineHeight?: number;
+    /** Condensed display voices: headline in capitals. */
+    uppercase?: boolean;
+    /** Headline max fitted size, px (default 78). */
+    maxSize?: number;
+    /** Accent word: italic serif (default) or the headline face in the accent colour only. */
+    accentMode?: "serif-italic" | "colour";
+    /** Accent size relative to the headline (default 1.1). */
+    accentScale?: number;
     /** Optional Arabic overrides; defaults in typography.ts (ARABIC_FONTS). */
     arabic?: Partial<{ display: string; displayWeight: number; accent: string; accentWeight: number; body: string }>;
   };
@@ -52,4 +67,11 @@ export type Theme = {
     border: string;
     blur: number;
   };
+
+  /** Chip look: frosted glass pill, thin outline, or soft tinted fill. */
+  chip: "glass" | "outline" | "soft";
+  /** Background texture drawn by the lighting layer. */
+  texture: { grid: "dots" | "lines" | "none" };
+  /** Style-specific decor (resolved from the pack + spec.decor), drawn behind the content. */
+  special?: { kind: import("../../styles/types").SpecialDecor; intensity: number };
 };

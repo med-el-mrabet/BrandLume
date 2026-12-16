@@ -28,3 +28,6 @@ services/vision/.assets/
 apps/web/.next-test/
 services/vision/.venv
 services/vision/.assets
+
+# Local review photos for styles:grid (third-party, never committed)
+apps/web/public/test-assets/local/

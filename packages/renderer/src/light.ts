@@ -10,7 +10,7 @@ import { BANNER_H, BANNER_W, hiddenZones, type Dir } from "@banner/templates";
 import type { QaBox } from "./layout";
 
 /** Bump when the measurement changes (cached layout sidecars are re-measured). 2 = direction-aware zones. */
-export const LIGHT_STATS_VERSION = 2;
+export const LIGHT_STATS_VERSION = 4;
 
 /** Text roles whose background is measured. */
 export const LIGHT_TEXT_ROLES = ["headline", "accent", "subline", "eyebrow"] as const;
@@ -20,7 +20,10 @@ export type RegionLight = {
   id: string;
   role: string;
   /** WCAG relative luminance (0–1) percentiles of the background behind the element. */
+  /** Darkest 5 % — the worst case for DARK text on a light style. */
+  p05: number;
   p50: number;
+  /** Brightest 5 % — the worst case for LIGHT text on a dark style. */
   p95: number;
 };
 
@@ -32,6 +35,9 @@ export type LightStats = {
   peak: number;
   /** Mean luminance of the whole canvas. */
   mean: number;
+  /** Median and p95 luminance of the whole canvas. */
+  p50: number;
+  p95: number;
   regions: RegionLight[];
   zones: ZoneLight[];
 };
@@ -97,7 +103,7 @@ export async function measureLight(page: Page, boxes: QaBox[], dir: Dir = "ltr")
         for (let x = Math.max(0, b.x); x < Math.min(BANNER_W, b.x + b.w); x += 0.5) { h[bin(lum(x, y))]++; m++; }
       }
     }
-    if (m) regions.push({ id, role: bs[0].role, p50: pct(h, m, 0.5), p95: pct(h, m, 0.95) });
+    if (m) regions.push({ id, role: bs[0].role, p05: pct(h, m, 0.05), p50: pct(h, m, 0.5), p95: pct(h, m, 0.95) });
   }
 
   // Inside each profile-photo circle (on-canvas part).
@@ -117,5 +123,5 @@ export async function measureLight(page: Page, boxes: QaBox[], dir: Dir = "ltr")
     zones.push({ id: z.id, mean: m ? s / m : 0, p90: m ? pct(h, m, 0.9) : 0, max });
   }
 
-  return { v: LIGHT_STATS_VERSION, peak: pct(all, n, 0.995), mean: sum / n, regions, zones };
+  return { v: LIGHT_STATS_VERSION, peak: pct(all, n, 0.995), mean: sum / n, p50: pct(all, n, 0.5), p95: pct(all, n, 0.95), regions, zones };
 }

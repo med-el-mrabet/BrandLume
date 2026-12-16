@@ -4,15 +4,17 @@ export * from "./linkedin";
 export * from "./i18n";
 export * from "./typography";
 export { Banner } from "./Banner";
-export { BannerMidnightGlow } from "./BannerMidnightGlow";
+export { BannerTemplate, BannerMidnightGlow, layoutGeometry, type Geometry } from "./BannerTemplate";
+export { bannerContent, rawContent, isDecorOn, type BannerContent } from "./content";
+export * from "../styles";
 export { themes, getTheme, PRESET_OPTIONS, type PresetOptions, type PresetPalette } from "./themes";
 export type { Theme } from "./themes/types";
 
 export { resolveTheme } from "./Banner";
-export { generateTheme, generateColors, contrastRatio, FONT_STACKS, type BrandPalette, type FontPair } from "./themes/generator";
+export { generateTheme, generateColors, contrastRatio, luminanceOf, FONT_STACKS, type BrandPalette, type FontPair } from "./themes/generator";
 export { placeholderLogoSvg, placeholderAvatarSvg, svgDataUri } from "./placeholders";
 export {
-  resolveLighting, lightingViolations, newLightSeed, streakXAt, rng, adjustLighting, rangePos,
+  resolveLighting, lightingViolations, shiftLighting, newLightSeed, streakXAt, rng, adjustLighting, rangePos,
   type LightKnobs,
   type Lighting, type LightingRanges, type LightingContext, type Range as LightRange,
 } from "./lighting/engine";
@@ -24,3 +26,4 @@ export {
   PROFILE_EYES, PROFILE_HEAD_TOP, PROFILE_FRAME_Y,
   type ProfileArt, type FeaturedContent, type FeaturedKind, type PostContent, type PostKind,
 } from "./artboards";
+export { matrixProfiles, styleMatrix, MATRIX_BRAND, type MatrixJob, type MatrixProfile } from "./style-matrix";

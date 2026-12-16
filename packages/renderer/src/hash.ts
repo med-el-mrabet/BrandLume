@@ -2,10 +2,10 @@ import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join, relative } from "node:path";
 import { RENDER_SCALE, type BannerSpec } from "@banner/templates";
-import { TEMPLATES_SRC } from "./paths";
+import { REPO_ROOT, TEMPLATES_SRC, TEMPLATES_STYLES } from "./paths";
 
 /** Bump when renderer behaviour changes in a way that affects pixels (viewport, scale, wait logic…). */
-export const RENDERER_VERSION = 2;
+export const RENDERER_VERSION = 3;
 
 /** JSON with object keys sorted recursively, so key order never changes the hash. */
 export function canonicalJson(value: unknown): string {
@@ -27,12 +27,12 @@ function walk(dir: string): string[] {
 }
 
 let templatesFingerprint: string | undefined;
-/** sha256 of all template source files: editing a template invalidates the cache automatically. */
+/** sha256 of all template + style-pack source files: editing a template invalidates the cache automatically. */
 export function getTemplatesFingerprint(): string {
   if (templatesFingerprint) return templatesFingerprint;
   const h = createHash("sha256");
-  for (const file of walk(TEMPLATES_SRC).sort()) {
-    h.update(relative(TEMPLATES_SRC, file)).update("\0").update(readFileSync(file)).update("\0");
+  for (const file of [...walk(TEMPLATES_SRC), ...walk(TEMPLATES_STYLES)].sort()) {
+    h.update(relative(REPO_ROOT, file)).update("\0").update(readFileSync(file)).update("\0");
   }
   return (templatesFingerprint = h.digest("hex"));
 }

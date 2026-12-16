@@ -63,6 +63,8 @@ export type LayoutReport = {
   headlineSize?: number;
   /** What capped the headline size (`data-headline-limit`): column height, line count, or nothing. */
   headlineLimit?: "none" | "width" | "height";
+  /** Template's own fit verdict (`data-fit`), headline line count and the optional lines it hid. */
+  fit?: { ok: boolean; headlineLines: number; dropped: string[]; chipsShown?: number };
   /** Bare-lighting luminance behind text + inside photo zones (see ./light.ts). */
   light?: LightStats;
 };
@@ -207,6 +209,11 @@ export async function measureLayout(page: Page): Promise<LayoutReport> {
       width: origin.width, height: origin.height, boxes, runs, lines,
       headlineSize: Number.isFinite(hs) && hs > 0 ? hs : undefined,
       headlineLimit: hl === "width" || hl === "height" || hl === "none" ? (hl as "width" | "height" | "none") : undefined,
+      fit: ds.fit ? {
+        ok: ds.fit === "ok", headlineLines: Number(ds.headlineLines) || 0,
+        dropped: (ds.dropped ?? "").split(",").filter(Boolean),
+        chipsShown: ds.chipsShown !== undefined ? Number(ds.chipsShown) : undefined,
+      } : undefined,
       dir: (ds.dir === "rtl" ? "rtl" : "ltr") as Dir, lang: (ds.lang ?? "en") as Lang,
     };
   });

@@ -1,3 +1,4 @@
+import { PRESET_OPTIONS } from "@banner/templates";
 import { BannerSpec, type BannerSpecInput, type HeadlinePart } from "@banner/templates";
 import type { About, FeaturedCard, PhotoAsset, PostDoc, StudioDoc } from "./types";
 
@@ -97,7 +98,7 @@ export function defaultKit(a: About, spec: BannerSpecInput): { featured: Feature
 }
 
 /** First Studio document from the chosen variant. */
-export function buildDoc(a: About, variant: BannerSpecInput, headlines?: HeadlinePart[][], paletteId = "original"): StudioDoc {
+export function buildDoc(a: About, variant: BannerSpecInput, headlines?: HeadlinePart[][], paletteId = PRESET_OPTIONS[variant.style]?.palettes[0].id ?? "electric"): StudioDoc {
   const banner = { ...variant };
   return {
     v: 1,
