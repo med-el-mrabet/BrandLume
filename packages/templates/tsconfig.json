@@ -8,7 +8,13 @@
     "noEmit": true,
     "skipLibCheck": true,
     "isolatedModules": true,
-    "lib": ["DOM", "ES2022"]
+    "lib": [
+      "DOM",
+      "ES2022"
+    ]
   },
-  "include": ["src"]
+  "include": [
+    "src",
+    "styles"
+  ]
 }

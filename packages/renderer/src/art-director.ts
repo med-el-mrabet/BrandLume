@@ -4,7 +4,7 @@
  * Deterministic, measurement-based criteria live here; future criteria (e.g. a vision-model
  * critique) append to `criteria` with the same shape.
  */
-import { BANNER_H, BANNER_W, hiddenZones, intrusionDepth, resolveTheme, type BannerSpec, type HiddenZone, type RequiredElement } from "@banner/templates";
+import { BANNER_H, BANNER_W, DESIGN_FONT_FAMILIES, hiddenZones, intrusionDepth, resolveTheme, type BannerSpec, type HiddenZone, type RequiredElement } from "@banner/templates";
 import type { LayoutReport, QaBox, TextRun } from "./layout";
 
 /** Intrusions up to this depth (banner px) are anti-aliasing, not a layout problem. */
@@ -148,7 +148,15 @@ function hexLuminance(hex: string): number {
 }
 const contrast = (a: number, b: number) => (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05);
 
-export type LightContrastIssue = { element: string; role: string; contrast: number; min: number; bgP95: number };
+export type LightContrastIssue = { element: string; role: string; contrast: number; min: number; bgP95: number; bgP05?: number };
+
+/**
+ * Worst-case background for a text colour: light text → the brightest 5 % behind it (p95);
+ * dark text (light styles) → the darkest 5 % (p05).
+ */
+function worstBg(textL: number, r: { p05?: number; p50: number; p95: number }) {
+  return textL >= r.p50 ? r.p95 : (r.p05 ?? r.p50);
+}
 
 /**
  * "light-contrast": the light must never sit behind the headline so that it hurts contrast.
@@ -167,12 +175,12 @@ export function lightContrastCriterion(layout: LayoutReport, spec?: BannerSpec):
   for (const r of light.regions) {
     if (r.role !== "headline" && r.role !== "accent") continue;
     const min = LIGHT_CONTRAST_MIN[r.role];
-    const c = contrast(textL[r.role], r.p95);
+    const c = contrast(textL[r.role], worstBg(textL[r.role], r));
     worst = Math.min(worst, c / min);
-    if (c < min) issues.push({ element: r.id, role: r.role, contrast: round(c), min, bgP95: round(r.p95 * 1000) / 1000 });
+    if (c < min) issues.push({ element: r.id, role: r.role, contrast: round(c), min, bgP95: round(r.p95 * 1000) / 1000, bgP05: r.p05 });
   }
   const measured = light.regions.filter((r) => r.role === "headline" || r.role === "accent");
-  const detail = measured.map((r) => `${r.id} ${round(contrast(textL[r.role as "headline" | "accent"], r.p95))}:1`).join(", ");
+  const detail = measured.map((r) => { const t = textL[r.role as "headline" | "accent"]; return `${r.id} ${round(contrast(t, worstBg(t, r)))}:1`; }).join(", ");
   return {
     id: "light-contrast",
     label: "Light vs headline contrast",
@@ -190,10 +198,7 @@ export function lightContrastCriterion(layout: LayoutReport, spec?: BannerSpec):
  * Real font families (name table) the templates may render with. Anything else in the browser's
  * font matching = a glyph fell back to a system font (missing glyph, font failed to load).
  */
-export const DESIGN_FONTS = [
-  "Geist", "Instrument Serif", "Inter", "Playfair Display", // Latin (Inter + Playfair = Company-mode brand fonts)
-  "Alexandria", "Aref Ruqaa", "IBM Plex Sans Arabic", // Arabic
-];
+export const DESIGN_FONTS = DESIGN_FONT_FAMILIES; // packages/templates/styles/fonts.ts (Latin registry + Arabic faces)
 /** Ink may poke this far (px) past the line pitch / painted box before it's a defect. */
 export const TYPO_TOLERANCE_PX = 1;
 
@@ -290,31 +295,64 @@ export function typographyCriterion(layout: LayoutReport): Criterion<TypographyI
 export type PhotoZoneLightIssue = { zone: string; p90: number; peak: number; ratio: number };
 
 /** "light-photo-zone": the light's hot spot never sits inside a profile-photo zone. */
-export function lightPhotoZoneCriterion(layout: LayoutReport): Criterion<PhotoZoneLightIssue> {
+export function lightPhotoZoneCriterion(layout: LayoutReport, spec?: BannerSpec): Criterion<PhotoZoneLightIssue> {
   const light = layout.light;
   if (!light) {
     return { id: "light-photo-zone", label: "Light clear of the profile photo", score: 50, pass: true, summary: "not measured", issues: [] };
   }
-  const rows = light.zones.map((z) => ({ zone: z.id, p90: z.p90, peak: light.peak, ratio: z.p90 / Math.max(light.peak, 1e-6) }));
-  const issues = rows.filter((r) => r.ratio >= PHOTO_ZONE_MAX_OF_PEAK).map((r) => ({ ...r, ratio: round(r.ratio * 100) / 100 }));
+  // Light styles: the pale BASE is the brightest thing on the canvas, so "share of the peak" means
+  // nothing. A hot spot there = a sheen brighter than 95 % of the canvas under the photo: fail when
+  // the zone's p90 rises above the canvas p95 (+ 0.02 luminance for anti-aliased grain).
+  const lightStyle = spec?.style ? resolveTheme(spec).polarity === "light" : false;
+  const rows = light.zones.map((z) => ({
+    zone: z.id, p90: z.p90, peak: light.peak,
+    ratio: lightStyle ? z.p90 / Math.max((light.p95 ?? light.peak) + 0.02, 1e-6) : z.p90 / Math.max(light.peak, 1e-6),
+  }));
+  const max = lightStyle ? 1 : PHOTO_ZONE_MAX_OF_PEAK;
+  const issues = rows.filter((r) => r.ratio >= max).map((r) => ({ ...r, ratio: round(r.ratio * 100) / 100 }));
   const worst = Math.max(0, ...rows.map((r) => r.ratio));
   return {
     id: "light-photo-zone",
     label: "Light clear of the profile photo",
-    score: issues.length ? 0 : Math.round((1 - worst) * 100),
+    score: issues.length ? 0 : lightStyle ? Math.round(100 - 100 * Math.max(0, worst - 0.9) / 0.1) : Math.round((1 - worst) * 100),
     pass: issues.length === 0,
-    summary: rows.map((r) => `${r.zone} ${Math.round(r.ratio * 100)}% of peak`).join(", "),
+    summary: rows.map((r) => `${r.zone} ${Math.round(r.ratio * 100)}% of ${lightStyle ? "the canvas p95 (light style)" : "peak"}`).join(", "),
     issues,
   };
 }
 
-export function reviewLayout(layout: LayoutReport, spec?: Pick<BannerSpec, "brand">): ArtDirectorReview {
+/** Max headline lines: 2 by design, 3 only for very long headlines (CLAUDE.md quality rules). */
+export const HEADLINE_MAX_LINES = 3;
+
+/**
+ * "text-fit" (hard): the column fits the canvas with the headline on ≤ 3 lines (3 = long-headline fallback). Optional lines the
+ * fitter had to hide (quote, subline) don't fail it but are listed (the Studio turns them into tips).
+ */
+export function textFitCriterion(layout: LayoutReport): Criterion<{ problem: string }> {
+  const f = layout.fit;
+  if (!f) return { id: "text-fit", label: "Text fits", score: 50, pass: true, summary: "not reported", issues: [] };
+  const issues: { problem: string }[] = [];
+  if (!f.ok) issues.push({ problem: "text column overflows the banner even at the minimum headline size" });
+  if (f.headlineLines > HEADLINE_MAX_LINES) issues.push({ problem: `headline on ${f.headlineLines} lines (max ${HEADLINE_MAX_LINES})` });
+  const notes = [`headline ${layout.headlineSize ?? "?"}px on ${f.headlineLines} line(s)`, ...(f.dropped.length ? [`hidden to fit: ${f.dropped.join(", ")}`] : [])];
+  return {
+    id: "text-fit",
+    label: "Text fits",
+    score: issues.length ? 0 : f.dropped.length ? 80 : 100,
+    pass: issues.length === 0,
+    summary: issues.length ? issues.map((i) => i.problem).join("; ") : notes.join(" · "),
+    issues,
+  };
+}
+
+export function reviewLayout(layout: LayoutReport, spec?: Pick<BannerSpec, "brand" | "style">): ArtDirectorReview {
   const criteria: Criterion[] = [
     safeZoneCriterion(layout),
     requiredElementsCriterion(layout, spec?.brand?.required ?? []),
     headlineScaleCriterion(layout, spec as BannerSpec | undefined),
     lightContrastCriterion(layout, spec as BannerSpec | undefined),
-    lightPhotoZoneCriterion(layout),
+    lightPhotoZoneCriterion(layout, spec as BannerSpec | undefined),
+    textFitCriterion(layout),
     typographyCriterion(layout),
   ];
   return {

@@ -1,18 +1,55 @@
 {
   "$comment": "Photo light per style. Single source of truth: imported by the TS themes and read by services/vision. Intensities are 0-1.",
   "midnight-glow": {
-    "bgFrom": "#02041a", "bgTo": "#0a1a6e", "glow": "#2e55ff", "rim": "#8fb0ff",
+    "bgFrom": "#02041a",
+    "bgTo": "#0a1a6e",
+    "glow": "#2e55ff",
+    "rim": "#8fb0ff",
     "direction": "right",
-    "neutralize": 0.45, "grade": 0.55, "key": 0.35, "wash": 0.22, "rimStrength": 0.6, "shadow": 0.25
+    "neutralize": 0.45,
+    "grade": 0.55,
+    "key": 0.35,
+    "wash": 0.22,
+    "rimStrength": 0.6,
+    "shadow": 0.25
   },
   "ember-noir": {
-    "bgFrom": "#0a0503", "bgTo": "#2a0f04", "glow": "#ff6a1a", "rim": "#ffa25a",
+    "bgFrom": "#0a0503",
+    "bgTo": "#2a0f04",
+    "glow": "#ff6a1a",
+    "rim": "#ffa25a",
     "direction": "right",
-    "neutralize": 0.4, "grade": 0.6, "key": 0.4, "wash": 0.28, "rimStrength": 0.65, "shadow": 0.3
+    "neutralize": 0.4,
+    "grade": 0.6,
+    "key": 0.4,
+    "wash": 0.28,
+    "rimStrength": 0.65,
+    "shadow": 0.3
   },
   "gold-prestige": {
-    "bgFrom": "#0b0906", "bgTo": "#2a2110", "glow": "#e8b04a", "rim": "#f3d08a",
+    "bgFrom": "#0b0906",
+    "bgTo": "#2a2110",
+    "glow": "#e8b04a",
+    "rim": "#f3d08a",
     "direction": "top",
-    "neutralize": 0.4, "grade": 0.5, "key": 0.3, "wash": 0.2, "rimStrength": 0.5, "shadow": 0.25
+    "neutralize": 0.4,
+    "grade": 0.5,
+    "key": 0.3,
+    "wash": 0.2,
+    "rimStrength": 0.5,
+    "shadow": 0.25
+  },
+  "clean-light": {
+    "bgFrom": "#fbfcff",
+    "bgTo": "#d2dffb",
+    "glow": "#dce8ff",
+    "rim": "#ffffff",
+    "direction": "front",
+    "neutralize": 0.5,
+    "grade": 0.12,
+    "key": 0.18,
+    "wash": 0.08,
+    "rimStrength": 0.3,
+    "shadow": 0.06
   }
 }

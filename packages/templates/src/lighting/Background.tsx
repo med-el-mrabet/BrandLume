@@ -36,6 +36,12 @@ export function baseBackground(theme: Theme, l: Lighting): string {
 export function LightingLayers({ theme, lighting: l, scrim = 0 }: { theme: Theme; lighting: Lighting; scrim?: number }) {
   const k = lightColors(theme, l);
   const hero = l.streaks.find((s) => s.hero);
+  // Light styles: "light" is a soft tinted glow + white sheen, composited normally (screen would
+  // vanish on a pale base). Dark styles: additive (screen) light on a deep base.
+  const lightStyle = theme.polarity === "light";
+  const blend = lightStyle ? "normal" : "screen";
+  const top = l.source === "top";
+  const core = lightStyle ? "#ffffff" : k.accentLight;
   return (
     <>
       {l.glows.map((g, i) => (
@@ -46,41 +52,45 @@ export function LightingLayers({ theme, lighting: l, scrim = 0 }: { theme: Theme
       <div style={{
         position: "absolute", left: `${l.band.x}%`, top: "50%", width: l.band.width, height: 1200,
         transform: `translate(-50%, -50%) rotate(${l.band.angle}deg)`,
-        background: `linear-gradient(90deg, transparent 0%, ${k.glow} 38%, ${k.accentLight} 50%, ${k.glow} 62%, transparent 100%)`,
-        filter: "blur(48px)", opacity: l.band.intensity, mixBlendMode: "screen",
+        background: lightStyle
+          ? "linear-gradient(90deg, transparent 0%, rgba(255,255,255,.55) 38%, #ffffff 50%, rgba(255,255,255,.55) 62%, transparent 100%)"
+          : `linear-gradient(90deg, transparent 0%, ${k.glow} 38%, ${k.accentLight} 50%, ${k.glow} 62%, transparent 100%)`,
+        filter: "blur(48px)", opacity: l.band.intensity, mixBlendMode: blend,
       }} />
 
       {l.streaks.map((s, i) => s.hero ? (
         // Hero beam: very wide bloom, soft body, thin hot core, hairline. Tapers toward the top.
         <Fragment key={i}>
-          <Beam x={s.x} angle={s.angle} width={s.width * 4} blur={70 * s.softness} color={k.glow} opacity={s.intensity * 0.7} />
-          <Beam x={s.x} angle={s.angle} width={s.width * 1.2} blur={34 * s.softness} color={k.accent} opacity={s.intensity * 0.8} />
-          <Beam x={s.x + 0.3} angle={s.angle} width={14} blur={6 * s.softness} color={k.accentLight} opacity={s.intensity * 0.7} />
-          <Beam x={s.x + 0.3} angle={s.angle} width={3} blur={1} color="#ffffff" opacity={s.intensity * 0.85} />
+          <Beam x={s.x} angle={s.angle} width={s.width * 4} blur={70 * s.softness} color={lightStyle ? "#ffffff" : k.glow} opacity={s.intensity * 0.7} blend={blend} top={top} />
+          <Beam x={s.x} angle={s.angle} width={s.width * 1.2} blur={34 * s.softness} color={lightStyle ? k.glow : k.accent} opacity={s.intensity * (lightStyle ? 0.45 : 0.8)} blend={blend} top={top} />
+          <Beam x={s.x + 0.3} angle={s.angle} width={14} blur={6 * s.softness} color={core} opacity={s.intensity * 0.7} blend={blend} top={top} />
+          <Beam x={s.x + 0.3} angle={s.angle} width={3} blur={1} color="#ffffff" opacity={s.intensity * 0.85} blend={blend} top={top} />
         </Fragment>
       ) : (
         // Echo: faint secondary streak for depth.
-        <Beam key={i} x={s.x} angle={s.angle} width={s.width} blur={s.width * 0.4 * s.softness} color={k.accent} opacity={s.intensity} />
+        <Beam key={i} x={s.x} angle={s.angle} width={s.width} blur={s.width * 0.4 * s.softness} color={lightStyle ? "#ffffff" : k.accent} opacity={s.intensity} blend={blend} top={top} />
       ))}
 
-      {/* Source hotspot where the hero beam meets the bottom edge. */}
+      {/* Source hotspot where the hero beam meets the frame edge (bottom, or top for top-lit styles). */}
       {hero && (
         <div style={{
-          position: "absolute", left: `${hero.x + 2}%`, bottom: -150, width: 560, height: 260,
+          position: "absolute", left: `${hero.x + (top ? -3 : 2)}%`, ...(top ? { top: -150 } : { bottom: -150 }), width: 560, height: 260,
           transform: "translateX(-50%)",
-          background: `radial-gradient(ellipse at center, ${k.accentLight}66 0%, ${k.glow}40 30%, transparent 68%)`,
-          filter: "blur(24px)", mixBlendMode: "screen",
+          background: `radial-gradient(ellipse at center, ${core}66 0%, ${lightStyle ? "#ffffff" : k.glow}40 30%, transparent 68%)`,
+          filter: "blur(24px)", mixBlendMode: blend,
         }} />
       )}
 
-      {/* Soft ambient light behind the text so the right side isn't flat. */}
+      {/* Soft ambient light behind the text so the end side isn't flat (white sheen on light styles). */}
       <div style={{
         position: "absolute", left: "52%", top: "-10%", width: 1000, height: 560,
-        background: `radial-gradient(closest-side, ${k.glow} 0%, ${k.glow2} 55%, transparent 100%)`,
+        background: lightStyle
+          ? "radial-gradient(closest-side, #ffffff 0%, rgba(255,255,255,.6) 55%, transparent 100%)"
+          : `radial-gradient(closest-side, ${k.glow} 0%, ${k.glow2} 55%, transparent 100%)`,
         filter: "blur(40px)", opacity: l.field,
       }} />
 
-      {l.grid > 0 && <Grid opacity={l.grid} />}
+      {l.grid > 0 && theme.texture.grid !== "none" && <Grid opacity={l.grid} kind={theme.texture.grid} ink={lightStyle ? "rgba(20,36,80,.9)" : "rgba(255,255,255,.9)"} />}
 
       {/* Readability scrim behind the text column. */}
       <div style={{
@@ -97,10 +107,10 @@ export function LightingLayers({ theme, lighting: l, scrim = 0 }: { theme: Theme
         }} />
       )}
 
-      {/* Vignette */}
+      {/* Vignette (a faint ink-tinted edge on light styles) */}
       <div style={{
         position: "absolute", inset: 0,
-        background: `radial-gradient(130% 160% at 42% 45%, transparent 45%, rgba(0,0,0,${l.vignette}) 100%)`,
+        background: `radial-gradient(130% 160% at 42% 45%, transparent 45%, ${lightStyle ? inkRgba(theme.colors.text, l.vignette) : `rgba(0,0,0,${l.vignette})`} 100%)`,
       }} />
     </>
   );
@@ -128,28 +138,35 @@ function Glow({ color, x, y, size, opacity }: { color: string; x: number; y: num
   );
 }
 
-function Beam({ x, angle, width, blur, color, opacity }: {
-  x: number; angle: number; width: number; blur: number; color: string; opacity: number;
+export function inkRgba(hex: string, a: number) {
+  const n = parseInt(hex.slice(1, 7), 16);
+  return `rgba(${(n >> 16) & 255}, ${(n >> 8) & 255}, ${n & 255}, ${a})`;
+}
+
+function Beam({ x, angle, width, blur, color, opacity, blend = "screen", top = false }: {
+  x: number; angle: number; width: number; blur: number; color: string; opacity: number; blend?: "screen" | "normal"; top?: boolean;
 }) {
   return (
     <div style={{
       position: "absolute", left: `${x}%`, top: "50%", width, height: 1400,
       transform: `translate(-50%, -50%) rotate(${angle}deg)`,
       background: `linear-gradient(90deg, transparent 0%, ${color}55 30%, ${color} 50%, ${color}55 70%, transparent 100%)`,
-      // Fades in from the top, strongest at the bottom edge (light source below frame).
-      maskImage: "linear-gradient(180deg, transparent 22%, rgba(0,0,0,.35) 42%, black 62%, black 100%)",
-      filter: `blur(${blur}px)`, opacity, mixBlendMode: "screen",
+      // Strongest at the source edge (below the frame by default, above it for top-lit styles).
+      maskImage: `linear-gradient(${top ? 0 : 180}deg, transparent 22%, rgba(0,0,0,.35) 42%, black 62%, black 100%)`,
+      filter: `blur(${blur}px)`, opacity, mixBlendMode: blend,
     }} />
   );
 }
 
-/** Faint dot grid, masked to fade out toward the edges. */
-function Grid({ opacity }: { opacity: number }) {
+/** Faint texture (dot grid or square line grid), masked to fade out toward the edges. */
+function Grid({ opacity, kind = "dots", ink = "rgba(255,255,255,.9)" }: { opacity: number; kind?: "dots" | "lines"; ink?: string }) {
   return (
     <div style={{
       position: "absolute", inset: 0, opacity,
-      backgroundImage: "radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.4px)",
-      backgroundSize: "22px 22px",
+      backgroundImage: kind === "lines"
+        ? `linear-gradient(${ink} 1px, transparent 1px), linear-gradient(90deg, ${ink} 1px, transparent 1px)`
+        : `radial-gradient(${ink} 1px, transparent 1.4px)`,
+      backgroundSize: kind === "lines" ? "44px 44px" : "22px 22px",
       maskImage: "radial-gradient(ellipse at 65% 45%, black 0%, transparent 70%)",
     }} />
   );

@@ -8,6 +8,7 @@
  *
  * Accent markup in free text: wrap ONE word in *stars* ("Map your *data* stack").
  */
+import { inkRgba } from "./lighting/Background";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Theme } from "./themes/types";
 import type { BannerSpec } from "./spec";
@@ -78,12 +79,16 @@ export function ArtLight({ theme, lighting: l, w, h, beamX = 0.72, glowAt = [0.2
   const s = Math.max(w, h) / 1584;
   const angle = hero?.angle ?? -26;
   const intensity = hero?.intensity ?? 0.6;
+  // Light styles: light is WHITE sheen in normal blend (screen on a pale base does nothing), the
+  // vignette and dot grid are tinted ink, never black.
+  const lightStyle = theme.polarity === "light";
+  const blend: CSSProperties["mixBlendMode"] = lightStyle ? "normal" : "screen";
   const beam = (width: number, blur: number, color: string, opacity: number, dx = 0): CSSProperties => ({
     position: "absolute", left: `${beamX * 100 + dx}%`, top: "50%", width: width * s, height: Math.max(w, h) * 1.6,
     transform: `translate(-50%, -50%) rotate(${angle}deg)`,
     background: `linear-gradient(90deg, transparent 0%, ${color}55 30%, ${color} 50%, ${color}55 70%, transparent 100%)`,
     maskImage: "linear-gradient(180deg, transparent 18%, rgba(0,0,0,.4) 40%, black 64%)",
-    filter: `blur(${blur * s}px)`, opacity, mixBlendMode: "screen",
+    filter: `blur(${blur * s}px)`, opacity: lightStyle ? opacity * 0.6 : opacity, mixBlendMode: blend,
   });
   return (
     <div aria-hidden style={{ position: "absolute", inset: 0, overflow: "hidden", background: `linear-gradient(${l.base.angle}deg, ${k.baseFrom} 0%, ${k.baseTo} 100%)` }}>
@@ -103,15 +108,15 @@ export function ArtLight({ theme, lighting: l, w, h, beamX = 0.72, glowAt = [0.2
       }} />
       <div style={beam((hero?.width ?? 110) * 4, 70, k.glow, intensity * 0.7)} />
       <div style={beam((hero?.width ?? 110) * 1.2, 34, k.accent, intensity * 0.8)} />
-      <div style={beam(14, 6, k.accentLight, intensity * 0.7, 0.3)} />
-      <div style={beam(3, 1, "#ffffff", intensity * 0.8, 0.3)} />
+      {!lightStyle && <div style={beam(14, 6, k.accentLight, intensity * 0.7, 0.3)} />}
+      <div style={beam(lightStyle ? 40 : 3, lightStyle ? 12 : 1, "#ffffff", intensity * 0.8, 0.3)} />
       <div style={{
         position: "absolute", inset: 0, opacity: l.grid,
-        backgroundImage: "radial-gradient(rgba(255,255,255,.9) 1px, transparent 1.4px)", backgroundSize: `${22 * Math.max(1, s)}px ${22 * Math.max(1, s)}px`,
+        backgroundImage: `radial-gradient(${lightStyle ? inkRgba(theme.colors.text, 0.5) : "rgba(255,255,255,.9)"} 1px, transparent 1.4px)`, backgroundSize: `${22 * Math.max(1, s)}px ${22 * Math.max(1, s)}px`,
         maskImage: "radial-gradient(ellipse at 40% 50%, black 0%, transparent 70%)",
       }} />
       {dim > 0 && <div style={{ position: "absolute", inset: 0, background: `${k.baseFrom}`, opacity: dim }} />}
-      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(130% 130% at 45% 45%, transparent 45%, rgba(0,0,0,${l.vignette}) 100%)` }} />
+      <div style={{ position: "absolute", inset: 0, background: `radial-gradient(130% 130% at 45% 45%, transparent 45%, ${lightStyle ? inkRgba(theme.colors.text, l.vignette) : `rgba(0,0,0,${l.vignette})`} 100%)` }} />
       <Grain lighting={l} />
     </div>
   );
@@ -275,7 +280,7 @@ export function ProfilePhotoArt({ spec, art, name, debugFrame }: { spec: BannerS
         // eslint-disable-next-line @next/next/no-img-element
         <img src={ph.relit} alt="" data-photo="" ref={img.ref} onLoad={img.onLoad} onError={img.onLoad}
           style={{
-            position: "absolute", left, top, width, height, filter: "drop-shadow(0 24px 48px rgba(0,0,0,.45))",
+            position: "absolute", left, top, width, height, filter: `drop-shadow(0 24px 48px rgba(0,0,0,${theme.polarity === "light" ? 0.18 : 0.45}))`,
             // The cutout canvas can end inside the square: fade its sides and bottom so no hard edge shows.
             maskImage: "linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%), linear-gradient(180deg, #000 80%, transparent 100%)",
             maskComposite: "intersect", WebkitMaskComposite: "source-in",
@@ -381,7 +386,7 @@ function CalendarMotif({ theme }: { theme: Theme }) {
         {Array.from({ length: 15 }, (_, i) => (
           <span key={i} style={{
             height: 44, borderRadius: 12, display: "grid", placeItems: "center", fontSize: 16,
-            background: i === 7 ? c.accent : "rgba(255,255,255,0.05)", color: i === 7 ? c.onAccent : c.textMuted, fontWeight: i === 7 ? 700 : 500,
+            background: i === 7 ? c.accent : theme.polarity === "light" ? inkRgba(c.text, 0.05) : "rgba(255,255,255,0.05)", color: i === 7 ? c.onAccent : c.textMuted, fontWeight: i === 7 ? 700 : 500,
             boxShadow: i === 7 ? `0 0 24px ${c.accent}88` : undefined,
           }}>{i + 8}</span>
         ))}

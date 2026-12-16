@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1280" viewBox="0 0 1024 1280">
+  <!-- Neutral test cutout (committed): follows the cutout canvas rules — head top at 12 %,
+       eyes at 38 %, centred. Used by the style test matrix so it never depends on real photos. -->
+  <defs>
+    <linearGradient id="skin" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#c9b5a6"/><stop offset="1" stop-color="#8d7566"/>
+    </linearGradient>
+    <linearGradient id="coat" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2b3140"/><stop offset="1" stop-color="#151922"/>
+    </linearGradient>
+    <linearGradient id="hair" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#2a211c"/><stop offset="1" stop-color="#3a2d25"/>
+    </linearGradient>
+  </defs>
+  <path d="M 70 1280 C 80 1060, 210 960, 400 925 L 624 925 C 814 960, 944 1060, 954 1280 Z" fill="url(#coat)"/>
+  <path d="M 420 760 L 604 760 L 618 940 C 560 990, 464 990, 406 940 Z" fill="url(#skin)"/>
+  <path d="M 452 930 L 512 1060 L 572 930 Z" fill="#e9edf3"/>
+  <ellipse cx="512" cy="520" rx="196" ry="262" fill="url(#skin)"/>
+  <path d="M 318 470 C 300 260, 420 150, 520 154 C 640 150, 736 250, 708 470 C 690 360, 640 300, 520 300 C 410 300, 340 350, 318 470 Z" fill="url(#hair)"/>
+  <ellipse cx="438" cy="486" rx="20" ry="11" fill="#3a2b24"/>
+  <ellipse cx="586" cy="486" rx="20" ry="11" fill="#3a2b24"/>
+  <path d="M 470 640 Q 512 668 554 640" fill="none" stroke="#7a5a4d" stroke-width="9" stroke-linecap="round"/>
+</svg>

@@ -26,6 +26,8 @@ export type GlowRange = {
 };
 
 export type LightingRanges = {
+  /** Where the beams come from: below the frame (default, Midnight Glow) or above it (Gold Prestige). */
+  source?: "bottom" | "top";
   base: {
     /** Gradient angle, degrees (CSS). */
     angle: Range;
@@ -68,6 +70,8 @@ export type Streak = { x: number; angle: number; width: number; softness: number
 /** Concrete, fully-resolved lighting for one banner. */
 export type Lighting = {
   seed: number | null;
+  /** Beam source (default "bottom"). */
+  source?: "bottom" | "top";
   base: { angle: number; hueShift: number; lightness: number };
   glows: Glow[];
   band: { x: number; angle: number; width: number; intensity: number };
@@ -100,7 +104,17 @@ export function newLightSeed(): number {
 /* ── Guards (geometry only; pixels are checked by the renderer) ── */
 
 /** Where the text column starts for a given layout (mirrors the template constants). */
-export type LightingContext = { columnLeft: number };
+export type LightingContext = {
+  columnLeft: number;
+  /**
+   * Shift (in % of the width) applied to every light x after picking — layouts whose gap between
+   * person and text sits elsewhere (Spotlight: the frame is mirrored and the light moves 12 %
+   * toward the person). Guards run AFTER the shift.
+   */
+  shiftX?: number;
+  /** The profile-photo zones sit on the OTHER side of this frame (mirrored light frame). */
+  mirrorZones?: boolean;
+};
 
 /** Headline band (banner px) the hero beam's hot core must stay left of. */
 const TEXT_TOP = 90;
@@ -117,21 +131,24 @@ export function streakXAt(s: Pick<Streak, "x" | "angle">, y: number): number {
 // "photo at the start, text at the end" holds for both directions. Physical, direction-aware
 // zones are measured by packages/renderer/src/light.ts.
 const photoZones = HIDDEN_ZONES.filter((z) => z.shape === "circle");
+const mirroredPhotoZones = photoZones.map((z) => (z.shape === "circle" ? { ...z, cx: BANNER_W - z.cx } : z));
 
 /** Reasons a lighting pick is rejected (empty = OK). */
 export function lightingViolations(l: Lighting, ctx: LightingContext): string[] {
   const out: string[] = [];
+  const zones = ctx.mirrorZones ? mirroredPhotoZones : photoZones;
   l.streaks.forEach((s, i) => {
-    // Only the hero is bright enough to hurt contrast; faint echoes may pass behind text
-    // (the renderer's pixel check is the judge). Hero: core + inner body half-width.
-    if (s.hero) {
-      const half = s.width * 0.3 * s.softness;
-      const right = Math.max(streakXAt(s, TEXT_TOP), streakXAt(s, TEXT_BOTTOM)) + half;
-      if (right > ctx.columnLeft - STREAK_CLEARANCE) out.push(`hero streak crosses the text column (right edge ${Math.round(right)})`);
-    }
+    // Hero: core + inner body half-width, 24 px clearance. Echoes are faint but still brighter than
+    // the base: their core must not reach the column either (seed 4 put one behind an accent word
+    // that starts a line at the column edge).
+    const half = s.hero ? s.width * 0.3 * s.softness : s.width * 0.25;
+    const right = Math.max(streakXAt(s, TEXT_TOP), streakXAt(s, TEXT_BOTTOM)) + half;
+    const clearance = s.hero ? STREAK_CLEARANCE : 0;
+    if (right > ctx.columnLeft - clearance) out.push(`${s.hero ? "hero" : `echo ${i}`} streak crosses the text column (right edge ${Math.round(right)})`);
     // The beam's brightest point is where it meets the bottom edge: keep it out of the photo circles.
+    // (Top-lit styles have their hotspot at the top edge, far above the photo zones.)
     const bx = streakXAt(s, BANNER_H);
-    for (const z of photoZones) {
+    if (l.source !== "top") for (const z of zones) {
       if (z.shape === "circle" && Math.hypot(bx - z.cx, BANNER_H - z.cy) < z.r) {
         out.push(`streak ${i} hits the bottom edge inside ${z.id}`);
       }
@@ -142,7 +159,7 @@ export function lightingViolations(l: Lighting, ctx: LightingContext): string[] 
     const cy = (g.y / 100) * BANNER_H;
     // Off-frame glows are diffuse floor/sky light; only an on-canvas centre is a hot spot.
     if (cy > BANNER_H || cy < 0) return;
-    for (const z of photoZones) {
+    for (const z of zones) {
       if (z.shape === "circle" && Math.hypot(cx - z.cx, cy - z.cy) < z.r) out.push(`glow ${i} centred inside ${z.id}`);
     }
   });
@@ -153,15 +170,36 @@ export function lightingViolations(l: Lighting, ctx: LightingContext): string[] 
 
 const MAX_TRIES = 64;
 
+/** Moves every light along x by `dx` % of the width (layout light frames, see LightingContext.shiftX). */
+export function shiftLighting(l: Lighting, dx: number | undefined): Lighting {
+  if (!dx) return l;
+  return {
+    ...l,
+    glows: l.glows.map((g) => ({ ...g, x: g.x + dx })),
+    band: { ...l.band, x: l.band.x + dx },
+    streaks: l.streaks.map((s) => ({ ...s, x: s.x + dx })),
+  };
+}
+
+/**
+ * The wide band is soft but bright: its core must end before the text column (core ≈ 30 % of its
+ * width each side of its centre). Clamped deterministically (not rejected), so the canonical look
+ * and every seed keep the same band, only pulled left when the column starts early (no photo).
+ */
+export function clampBand(l: Lighting, ctx: LightingContext): Lighting {
+  const maxX = ((ctx.columnLeft - l.band.width * 0.3) / BANNER_W) * 100;
+  return l.band.x <= maxX ? l : { ...l, band: { ...l.band, x: maxX } };
+}
+
 export function resolveLighting(ranges: LightingRanges, seed: number | undefined | null, ctx: LightingContext): Lighting {
-  if (seed == null) return ranges.defaults;
+  if (seed == null) return clampBand(shiftLighting(ranges.defaults, ctx.shiftX), ctx);
   const r = rng(seed);
   for (let i = 0; i < MAX_TRIES; i++) {
-    const l = pick(ranges, r, seed);
+    const l = clampBand(shiftLighting(pick(ranges, r, seed), ctx.shiftX), ctx);
     if (lightingViolations(l, ctx).length === 0) return l;
   }
   // Ranges are tuned so this practically never happens; the canonical look is always valid.
-  return { ...ranges.defaults, seed };
+  return { ...clampBand(shiftLighting(ranges.defaults, ctx.shiftX), ctx), seed };
 }
 
 function pick(R: LightingRanges, r: () => number, seed: number): Lighting {
@@ -187,7 +225,7 @@ function pick(R: LightingRanges, r: () => number, seed: number): Lighting {
     });
   }
   return {
-    seed, base, glows, band, streaks,
+    seed, source: R.source, base, glows, band, streaks,
     field: u(R.field), vignette: u(R.vignette), grain: u(R.grain), grid: u(R.grid),
   };
 }

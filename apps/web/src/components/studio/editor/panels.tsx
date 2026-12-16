@@ -252,7 +252,7 @@ export function StylePanel({ store, spec, about }: { store: StudioStore; spec: B
                   // Curated palettes belong to a preset; brand/custom colours travel with the user.
                   const keep = d.paletteId === "brand" || d.paletteId === "custom";
                   const brand = d.banner.brand ? { ...d.banner.brand, palette: keep ? d.banner.brand.palette : undefined, fonts: undefined } : undefined;
-                  return { ...d, paletteId: keep ? d.paletteId : "original", banner: { ...d.banner, style: th.id, brand } };
+                  return { ...d, paletteId: keep ? d.paletteId : PRESET_OPTIONS[th.id].palettes[0].id, banner: { ...d.banner, style: th.id, palette: keep ? "brand" : undefined, voice: undefined, brand } };
                 })}
                 className={cn("rounded-xl border p-1.5 text-start transition-colors", active ? "border-accent shadow-[0_0_0_2px_var(--ring)]" : "border-line hover:border-line-strong")}>
                 <Mini spec={{ ...spec, style: th.id, brand: spec.brand && (store.doc.paletteId === "brand" || store.doc.paletteId === "custom") ? { ...spec.brand, fonts: undefined } : undefined }} />
@@ -306,8 +306,13 @@ export function ColoursPanel({ store, spec, about, projectId }: { store: StudioS
   const t = useTranslations("studio.colours");
   const palettes = PRESET_OPTIONS[spec.style]?.palettes ?? [];
   const cur = store.doc.paletteId;
+  // Curated → spec.palette = its id (brand colours stay remembered); brand/custom → "brand" + generated palette.
   const setPalette = (id: string, palette?: BrandPalette, logo?: string) =>
-    store.update((d) => ({ ...d, paletteId: id, banner: { ...d.banner, brand: { ...brandOf(d, about), palette, ...(logo ? { logo } : {}) } } }));
+    store.update((d) => {
+      const own = id === "brand" || id === "custom";
+      const prev = brandOf(d, about);
+      return { ...d, paletteId: id, banner: { ...d.banner, palette: own ? "brand" : id, brand: { ...prev, palette: own ? palette : prev.palette, ...(logo ? { logo } : {}) } } };
+    });
   const custom = spec.brand?.palette ?? { base: resolveTheme(spec).colors.baseTo, accent: resolveTheme(spec).colors.accent };
   const [draft, setDraft] = React.useState<BrandPalette>(custom);
   const gen = generateColors(draft);

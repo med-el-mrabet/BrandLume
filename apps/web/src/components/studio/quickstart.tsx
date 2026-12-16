@@ -44,7 +44,7 @@ export function looksFor(brand: (BrandPalette & { logo?: string }) | null): Look
 
 export function lookSpec(about: About, look: Look, photo: PhotoAsset | null, headline?: HeadlinePart[]): BannerSpec {
   const base = quickSpec(about, look.style, photo, headline);
-  return look.palette ? { ...base, brand: { name: about.name || "Me", palette: look.palette, required: [] } } : base;
+  return look.palette ? { ...base, palette: "brand", brand: { name: about.name || "Me", palette: look.palette, required: [] } } : { ...base, palette: look.paletteId };
 }
 
 export function QuickStart({ project: initial }: { project: ProjectDTO }) {
@@ -359,7 +359,7 @@ function StyleStep({ projectId, about, photo, headline, recommended, look, onLoo
   const ts = useTranslations("styles");
   const [group, setGroup] = React.useState("all");
   const looks = looksFor(brand).filter((l) => GROUPS.find((g) => g.id === group)!.styles.includes(l.style));
-  const selected = look ?? looksFor(brand).find((l) => l.style === recommended && l.paletteId === (brand ? "brand" : "original"))!;
+  const selected = look ?? looksFor(brand).find((l) => l.style === recommended && l.paletteId === (brand ? "brand" : PRESET_OPTIONS[l.style].palettes[0].id))!;
   React.useEffect(() => { if (!look) onLook(selected); }, [look, selected, onLook]);
 
   return (
@@ -381,7 +381,7 @@ function StyleStep({ projectId, about, photo, headline, recommended, look, onLoo
       <motion.div layout className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t("gallery")}>
         {looks.map((l) => {
           const active = selected.key === l.key;
-          const rec = l.style === recommended && l.paletteId === "original";
+          const rec = l.style === recommended && l.paletteId === PRESET_OPTIONS[l.style].palettes[0].id;
           return (
             <motion.button layout key={l.key} type="button" role="radio" aria-checked={active} onClick={() => onLook(l)}
               transition={{ duration: 0.2, ease: EASE_OUT }}

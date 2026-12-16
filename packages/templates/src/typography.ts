@@ -16,6 +16,8 @@ export type ScriptTypography = {
     lineHeight: number;
     maxSize: number;
     minSize: number;
+    /** Condensed display voices set the headline in capitals (never Arabic). */
+    transform: "uppercase" | "none";
   };
   /** The ONE accent word: italic serif in Latin, a contrasting calligraphic face in Arabic. */
   accent: {
@@ -62,7 +64,7 @@ export function scriptTypography(theme: Theme, lang: Lang): ScriptTypography {
     return {
       script: "arabic",
       // 1.5: two lines of dots below + hamza/harakat above need the room (checked by the art director).
-      headline: { family: ar.display, weight: ar.displayWeight, tracking: 0, lineHeight: 1.5, maxSize: 70, minSize: 32 },
+      headline: { family: ar.display, weight: ar.displayWeight, tracking: 0, lineHeight: 1.5, maxSize: 70, minSize: 32, transform: "none" },
       accent: {
         family: ar.accent, style: "normal", weight: ar.accentWeight, scale: 1.12, tracking: 0,
         lineHeight: "inherit", padBlock: 0.3, padStart: 0.06, padEnd: 0.06,
@@ -72,13 +74,19 @@ export function scriptTypography(theme: Theme, lang: Lang): ScriptTypography {
       label: { size: 14, tracking: 0, transform: "none" },
     };
   }
+  const colourAccent = f.accentMode === "colour";
   return {
     script: "latin",
-    headline: { family: f.sans, weight: f.headlineWeight, tracking: f.headlineTracking, lineHeight: 1.02, maxSize: 78, minSize: 34 },
-    accent: {
-      family: f.serif, style: "italic", weight: 400, scale: 1.1, tracking: -0.01,
-      lineHeight: 0.9, padBlock: 0, padStart: 0.12, padEnd: 0.08,
+    headline: {
+      family: f.sans, weight: f.headlineWeight, tracking: f.headlineTracking, lineHeight: f.lineHeight ?? 1.02,
+      maxSize: f.maxSize ?? 78, minSize: f.uppercase ? 38 : 34, transform: f.uppercase ? "uppercase" : "none",
     },
+    accent: colourAccent
+      ? { family: f.sans, style: "normal", weight: f.headlineWeight, scale: f.accentScale ?? 1, tracking: f.headlineTracking, lineHeight: "inherit", padBlock: 0, padStart: 0.04, padEnd: 0.04 }
+      : {
+        family: f.serif, style: "italic", weight: 400, scale: f.accentScale ?? 1.1, tracking: -0.01,
+        lineHeight: 0.9, padBlock: 0, padStart: 0.12, padEnd: 0.08,
+      },
     body: { family: f.sans },
     subline: { size: 18.5, lineHeight: 1.4 },
     label: { size: 13, tracking: 0.2, transform: "uppercase" },
