@@ -142,7 +142,8 @@ const SCENARIOS: Scenario[] = [
 test.describe.configure({ mode: "parallel" });
 
 for (const base of SCENARIOS) {
-  test(`dead button audit · ${base.name}`, async ({ page, request }) => {
+  test(`dead button audit · ${base.name}`, async ({ page }) => {
+    const request = page.request;
     test.setTimeout(20 * 60_000);
     const ids = { studio: await seedStudioProject(request), draft: await seedDraftProject(request) };
     const reset = base.url.includes("{studio}")

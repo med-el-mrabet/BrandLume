@@ -35,8 +35,10 @@ export type Theme = {
   };
 
   fonts: {
-    /** CSS font-family for the heavy sans. */
+    /** CSS font-family for the heavy sans (body; and headline unless `display` is set). */
     sans: string;
+    /** CSS font-family for the headline when it differs from the body (serif-led / condensed voices). */
+    display?: string;
     /** CSS font-family for the italic serif accent word. */
     serif: string;
     headlineWeight: number;
@@ -72,6 +74,16 @@ export type Theme = {
   chip: "glass" | "outline" | "soft";
   /** Background texture drawn by the lighting layer. */
   texture: { grid: "dots" | "lines" | "none" };
+  /**
+   * Signature details that make a style recognisable beyond colour:
+   *   accentMark "pill"      — a glass highlight pill behind the accent word (Periwinkle Glass);
+   *   accentMark "underline" — a hand-drawn accent swoosh under it (Emerald Capital);
+   *   labelTag               — eyebrow/role as a solid accent tag instead of a label (Gold Prestige);
+   *   chipsBar               — chips grouped in ONE glass bar with dividers (Crimson Grid).
+   */
+  accentMark?: "pill" | "underline";
+  labelTag?: boolean;
+  chipsBar?: boolean;
   /** Style-specific decor (resolved from the pack + spec.decor), drawn behind the content. */
   special?: { kind: import("../../styles/types").SpecialDecor; intensity: number };
 };

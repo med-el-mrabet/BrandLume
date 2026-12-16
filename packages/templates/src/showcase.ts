@@ -2,149 +2,185 @@ import type { BannerSpecInput } from "./spec";
 import { placeholderLogoSvg, svgDataUri } from "./placeholders";
 
 /**
- * Fictional sample profiles for the app's marketing surfaces (landing marquee, before/after,
- * style gallery). Generic roles and invented company names only — never real people or brands.
- * Rendered by the real engine (`pnpm samples` → apps/web/public/samples/<id>.png).
- * Colourways use the brand theme generator; omitted palette = the preset's own colours.
+ * Fictional sample profiles for the app's marketing surfaces: ONE per style (landing showcase,
+ * style gallery, before/after, sign-in page). Invented names, roles and companies only — never real
+ * people or brands. Photos are faceless placeholder busts (apps/web/public/samples/people/*.svg,
+ * scripts/people/make-placeholders.mjs); swap in model-released photos with the same file names.
+ * Rendered by the real engine: `pnpm samples` → apps/web/public/samples/<id>.webp.
  */
 export type ShowcaseSample = {
+  /** Sample id (= the style id for the 12 style samples). */
   id: string;
-  /** Industry tag used by the landing gallery filter. */
-  industry: "tech" | "data" | "sales" | "consulting" | "creative" | "finance" | "health";
+  /** Kept for the "For teams" samples (filter label); style samples filter by their pack. */
+  industry: string;
   /** Colourway label shown in galleries. */
   colourway: string;
-  /** Fictional person, for the profile mockup (initials avatar only). */
-  person: { name: string; title: string; location: string };
+  /** Fictional person, for profile mockups. `photo` = placeholder bust (public URL). */
+  person: { name: string; title: string; location: string; photo?: string };
   spec: BannerSpecInput;
 };
 
-const base = { style: "midnight-glow", layout: "text-right-photo-left" } as const;
+/** Bump when the placeholder SVGs change (the renderer caches by spec, not by file contents). */
+const PEOPLE_V = 2;
+const person = (id: string) => `/samples/people/${id}.svg?v=${PEOPLE_V}`;
+
+const H = (...parts: (string | [string])[]) => parts.map((p) => (Array.isArray(p) ? { t: p[0], accent: true } : { t: p }));
 
 export const showcaseSamples: ShowcaseSample[] = [
   {
-    id: "analytics",
-    industry: "data",
-    colourway: "Original",
-    person: { name: "Alex Laurent", title: "Senior Analytics Engineer", location: "Lyon, France" },
+    id: "midnight-glow", industry: "data", colourway: "Electric",
+    person: { name: "Alex Laurent", title: "Senior Analytics Engineer", location: "Lyon, France", photo: person("alex") },
     spec: {
-      ...base, lang: "en", lightSeed: 1252453030,
+      style: "midnight-glow", lang: "en", lightSeed: 1252453030, photo: person("alex"),
       eyebrow: "Senior Analytics Engineer",
-      headline: [{ t: "Reliable data." }, { t: "Clear", accent: true }, { t: "dashboards." }],
+      headline: H("Reliable data.", ["Clear"], "dashboards."),
       subline: "I help logistics teams turn messy pipelines into numbers leadership trusts.",
       chips: ["SQL", "dbt", "Snowflake"],
-      proof: { type: "avatars", count: 50, label: "teams supported", initials: ["AL", "MR", "JS", "KD"] },
+      avatars: { count: 50, label: "teams supported", initials: ["AL", "MR", "JS", "KD"] },
       cta: "Book 30 min",
     },
   },
   {
-    id: "founder",
-    industry: "tech",
-    colourway: "Violet",
-    person: { name: "Sam Okafor", title: "Founder", location: "Berlin, Germany" },
+    id: "ember-noir", industry: "ai", colourway: "Ember",
+    person: { name: "Sam Okafor", title: "AI Automation Engineer", location: "Berlin, Germany", photo: person("sam") },
     spec: {
-      ...base, lang: "en", lightSeed: 401,
-      eyebrow: "Founder · Devtools",
-      headline: [{ t: "Ship" }, { t: "faster", accent: true }, { t: "with fewer meetings." }],
-      subline: "Building the async review tool engineering teams actually enjoy.",
-      chips: ["DevEx", "AI", "SaaS"],
-      proof: { type: "logos", items: ["Northwind", "Contoso", "Fabrikam"] },
-      brand: { name: "Sample", palette: { base: "#3b1f8f", accent: "#c4a1ff" }, fonts: { sans: "geist", serif: "instrument-serif" } },
-    },
-  },
-  {
-    id: "sales",
-    industry: "sales",
-    colourway: "Emerald",
-    person: { name: "Jordan Meyer", title: "Head of Sales", location: "Amsterdam, NL" },
-    spec: {
-      ...base, lang: "en", lightSeed: 9031,
-      eyebrow: "Head of Sales · B2B SaaS",
-      headline: [{ t: "Pipelines that close," }, { t: "quarter", accent: true }, { t: "after quarter." }],
-      subline: "I build outbound teams that hit plan without burning out.",
-      chips: ["Outbound", "MEDDICC", "Enablement"],
-      proof: { type: "stats", items: [{ value: "3×", label: "pipeline" }, { value: "40", label: "reps hired" }] },
-      cta: "Let's talk",
-      brand: { name: "Sample", palette: { base: "#0b6e4f", accent: "#f2c14e" }, fonts: { sans: "inter", serif: "playfair" } },
-    },
-  },
-  {
-    id: "consultant-fr",
-    industry: "consulting",
-    colourway: "Bordeaux",
-    person: { name: "Camille Roche", title: "Consultante en stratégie", location: "Paris, France" },
-    spec: {
-      ...base, lang: "fr", lightSeed: 77120,
-      eyebrow: "Consultante en stratégie",
-      headline: [{ t: "Des décisions" }, { t: "claires,", accent: true }, { t: "plus vite." }],
-      subline: "J'accompagne les comités de direction dans leurs choix de croissance.",
-      chips: ["Stratégie", "M&A", "Pricing"],
-      proof: { type: "avatars", count: 120, label: "dirigeants accompagnés", initials: ["CR", "LM", "PB", "AT"] },
-      cta: "Prendre rendez-vous",
-      brand: { name: "Sample", palette: { base: "#6d1b2f", accent: "#f0b6a0" }, fonts: { sans: "inter", serif: "playfair" } },
-    },
-  },
-  {
-    id: "designer",
-    industry: "creative",
-    colourway: "Ember",
-    person: { name: "Riley Chen", title: "Product Designer", location: "London, UK" },
-    spec: {
-      ...base, lang: "en", lightSeed: 31337,
-      eyebrow: "Product Designer",
-      headline: [{ t: "Interfaces people" }, { t: "remember.", accent: true }],
-      subline: "Design systems and onboarding flows for fintech and health apps.",
-      chips: ["Figma", "Design systems", "UX research"],
-      proof: { type: "stats", items: [{ value: "12", label: "apps shipped" }, { value: "4.8", label: "store rating" }] },
-      brand: { name: "Sample", palette: { base: "#7a2e0e", accent: "#ffb36b" }, fonts: { sans: "geist", serif: "instrument-serif" } },
-    },
-  },
-  {
-    id: "finance",
-    industry: "finance",
-    colourway: "Teal",
-    person: { name: "Morgan Diallo", title: "CFO", location: "Brussels, Belgium" },
-    spec: {
-      ...base, lang: "en", lightSeed: 5150,
-      eyebrow: "CFO · Scale-ups",
-      headline: [{ t: "Finance that funds" }, { t: "growth.", accent: true }],
-      subline: "From Series A to profitability: forecasting, fundraising, controls.",
-      chips: ["FP&A", "Fundraising", "M&A"],
-      proof: { type: "stats", items: [{ value: "€80M", label: "raised" }, { value: "5", label: "exits" }] },
+      style: "ember-noir", lang: "en", lightSeed: 401, photo: person("sam"),
+      eyebrow: "AI automation · Full-stack",
+      headline: H("Your processes,", ["automated"], "end to end."),
+      subline: "Reliable AI systems for growing teams, from first audit to production.",
+      chips: ["n8n", "Python", "OpenAI"],
+      stats: [{ value: "40+", label: "systems shipped" }],
       cta: "Book a call",
-      brand: { name: "Sample", palette: { base: "#0d5c63", accent: "#7ee0d0" }, fonts: { sans: "inter", serif: "instrument-serif" } },
     },
   },
   {
-    id: "health-fr",
-    industry: "health",
-    colourway: "Original",
-    person: { name: "Nora Benali", title: "Directrice des soins", location: "Montréal, Canada" },
+    id: "deeptech-magenta", industry: "deeptech", colourway: "Magenta",
+    person: { name: "Camille Roy", title: "Directrice communication", location: "Toulouse, France", photo: person("camille") },
     spec: {
-      ...base, lang: "fr", lightSeed: 2024,
-      eyebrow: "Directrice des soins infirmiers",
-      headline: [{ t: "Des équipes soignantes" }, { t: "sereines.", accent: true }],
-      subline: "Organisation, qualité des soins et fidélisation des talents à l'hôpital.",
-      chips: ["Qualité", "Management", "Santé"],
-      proof: { type: "avatars", count: 300, label: "soignants formés", initials: ["NB", "EL", "MS", "TR"] },
+      style: "deeptech-magenta", lang: "fr", layout: "photo-right", lightSeed: 7713, photo: person("camille"),
+      eyebrow: "Communication deeptech externalisée",
+      quote: "Je fais entendre les deeptech qui le méritent.",
+      headline: H("La deeptech,", "enfin", ["comprise."]),
+      chips: ["Spatial", "Défense", "Tech souveraine"],
+      logos: ["Orbitale", "Quantix", "Nexum"],
+      cta: "Réserver un appel",
     },
   },
   {
-    id: "ml",
-    industry: "tech",
-    colourway: "Indigo",
-    person: { name: "Taylor Novak", title: "ML Engineer", location: "Zurich, Switzerland" },
+    id: "crimson-grid", industry: "sales", colourway: "Crimson",
+    person: { name: "Theo Martin", title: "Revenue Systems Lead", location: "Brussels, Belgium", photo: person("theo") },
     spec: {
-      ...base, lang: "en", lightSeed: 88001,
-      eyebrow: "Machine Learning Engineer",
-      headline: [{ t: "Models that hold up in" }, { t: "production.", accent: true }],
-      subline: "Evaluation, retrieval and MLOps for teams moving past the demo.",
-      chips: ["PyTorch", "RAG", "MLOps", "Evals"],
-      proof: { type: "logos", items: ["Contoso", "Fabrikam", "Tailspin"] },
-      cta: "Say hello",
-      brand: { name: "Sample", palette: { base: "#26206e", accent: "#8fa8ff" }, fonts: { sans: "geist", serif: "instrument-serif" } },
+      style: "crimson-grid", lang: "en", lightSeed: 3301, photo: person("theo"),
+      eyebrow: "Funnels · RevOps",
+      headline: H("Take back control of your", ["pipeline."]),
+      stats: [{ value: "€1.4M", label: "pipeline a year" }, { value: "5 days", label: "to deploy" }],
+      avatars: { count: 50, label: "systems implemented", initials: ["TM", "LB", "AR", "CJ"] },
+      cta: "Get the audit",
+    },
+  },
+  {
+    id: "gold-prestige", industry: "coaching", colourway: "Champagne",
+    person: { name: "Noor Haddad", title: "Executive Coach", location: "Dubai, UAE", photo: person("noor") },
+    spec: {
+      style: "gold-prestige", lang: "en", lightSeed: 2207, photo: person("noor"),
+      eyebrow: "Executive coach",
+      headline: H("Lead with", ["calm"], "under pressure."),
+      subline: "Coaching for founders and C-level leaders facing their next big decision.",
+      chips: ["Leadership", "Decisions", "Boards"],
+      avatars: { count: 120, label: "leaders coached", initials: ["NH", "PB", "EL", "MK"] },
+      cta: "Book a session",
+    },
+  },
+  {
+    id: "emerald-capital", industry: "finance", colourway: "Emerald",
+    person: { name: "Jordan Meyer", title: "Fundraising Advisor", location: "Amsterdam, NL", photo: person("jordan") },
+    spec: {
+      style: "emerald-capital", lang: "en", lightSeed: 9031, photo: person("jordan"),
+      eyebrow: "Fundraising & M&A advisor",
+      headline: H("Raise your next round with", ["confidence."]),
+      subline: "Get your free fundraising readiness checklist.",
+      stats: [{ value: "20+", label: "countries" }, { value: "1K+", label: "decks reviewed" }],
+      cta: "Get the checklist",
+    },
+  },
+  {
+    id: "violet-pulse", industry: "marketing", colourway: "Violet",
+    person: { name: "Lucas Moreau", title: "Fondateur, agence B2B", location: "Paris, France", photo: person("lucas") },
+    spec: {
+      style: "violet-pulse", lang: "fr", layout: "photo-right", lightSeed: 5150, photo: person("lucas"),
+      eyebrow: "Fondateur · Studio d'acquisition",
+      headline: H("Un système", ["d'acquisition"], "B2B pour PME."),
+      subline: "Prospection, contenu et automatisations qui remplissent votre agenda.",
+      chips: ["LinkedIn", "Outbound", "CRM"],
+      cta: "Échanger en visio",
+    },
+  },
+  {
+    id: "arctic-teal", industry: "operations", colourway: "Arctic",
+    person: { name: "Amara Diallo", title: "Freight Growth Partner", location: "Rotterdam, NL", photo: person("amara") },
+    spec: {
+      style: "arctic-teal", lang: "en", lightSeed: 8128, photo: person("amara"),
+      eyebrow: "Freight growth partner",
+      headline: H("More qualified", ["shippers,"], "every month."),
+      subline: "LinkedIn outbound and content built for freight forwarders.",
+      chips: ["Deal flow", "Outbound", "Freight brand"],
+      avatars: { count: 30, label: "forwarders supported", initials: ["AD", "RV", "KS", "MO"] },
+      cta: "Schedule a call",
+    },
+  },
+  {
+    id: "teal-copper", industry: "finance", colourway: "Teal & copper",
+    person: { name: "Maria Castelo", title: "Tax Advisor", location: "Lisbon, Portugal", photo: person("maria") },
+    spec: {
+      style: "teal-copper", lang: "en", layout: "photo-right", lightSeed: 6402, photo: person("maria"),
+      eyebrow: "Tax advisor for small businesses",
+      headline: H("I make taxes make", ["sense."]),
+      subline: "Clarity first. Strategy second. No jargon.",
+      chips: ["Tax strategy", "Small business", "Education"],
+      logos: ["Keepwell", "Ledgerly", "Taxwise"],
+      cta: "Free clarity call",
+    },
+  },
+  {
+    id: "periwinkle-glass", industry: "creative", colourway: "Periwinkle",
+    person: { name: "Kai Bennett", title: "Creator & Course Builder", location: "London, UK", photo: person("kai") },
+    spec: {
+      style: "periwinkle-glass", lang: "en", lightSeed: 1188, photo: person("kai"),
+      eyebrow: "Creator · Weekly AI playbooks",
+      headline: H("Growth on LinkedIn, made", ["simple."]),
+      subline: "Practical playbooks for founders who want an audience without the grind.",
+      avatars: { count: 80, label: "founders trust me", initials: ["KB", "SN", "TF", "LM"] },
+      logos: ["Northwind", "Contoso", "Fabrikam"],
+      cta: "Get the playbook",
+    },
+  },
+  {
+    id: "clean-light", industry: "ecommerce", colourway: "Sky",
+    person: { name: "Ines Garcia", title: "Ads Strategist for Shopify brands", location: "Madrid, Spain", photo: person("ines") },
+    spec: {
+      style: "clean-light", lang: "en", lightSeed: 4040, photo: person("ines"),
+      eyebrow: "For Shopify e-commerce brands",
+      headline: H("Grow your store with", ["smarter"], "ads."),
+      chips: ["Google Ads", "Meta", "Shopify"],
+      stats: [{ value: "$742K", label: "revenue managed" }],
+      cta: "Visit my website",
+    },
+  },
+  {
+    id: "editorial-blush", industry: "coaching", colourway: "Blush",
+    person: { name: "Elena Rossi", title: "Mindset Coach & Speaker", location: "Milan, Italy", photo: person("elena") },
+    spec: {
+      style: "editorial-blush", lang: "en", lightSeed: 2626, photo: person("elena"),
+      eyebrow: "Mindset coach · Keynote speaker",
+      headline: H("Reclaim your", ["confidence"], "at work."),
+      subline: "Coaching for women leaders stuck between ambition and burnout.",
+      chips: ["Keynotes", "1:1 coaching", "Workshops"],
+      cta: "Book a session",
     },
   },
 ];
+
+const base = { style: "midnight-glow", layout: "text-right-photo-left" } as const;
 
 const teamBrand = {
   name: "Northwind",
@@ -160,7 +196,7 @@ export const teamSamples: ShowcaseSample[] = [
     id: "team-cs", industry: "sales", colourway: "Northwind",
     person: { name: "Lee Moreau", title: "Customer Success Lead", location: "Lisbon, Portugal" },
     spec: {
-      ...base, lang: "en", lightSeed: 610, brand: { ...teamBrand, required: [...teamBrand.required] },
+      ...base, lang: "en", lightSeed: 610, photo: person("ines"), brand: { ...teamBrand, required: [...teamBrand.required] },
       eyebrow: "Customer Success Lead",
       headline: [{ t: "Onboarding that" }, { t: "sticks.", accent: true }],
       subline: "Helping 300+ customers go live in under 30 days.",
@@ -173,7 +209,7 @@ export const teamSamples: ShowcaseSample[] = [
     id: "team-eng", industry: "tech", colourway: "Northwind",
     person: { name: "Kai Andersen", title: "Staff Engineer", location: "Copenhagen, Denmark" },
     spec: {
-      ...base, lang: "en", lightSeed: 1987, brand: { ...teamBrand, required: [...teamBrand.required] },
+      ...base, lang: "en", lightSeed: 1987, photo: person("kai"), brand: { ...teamBrand, required: [...teamBrand.required] },
       eyebrow: "Staff Engineer · Platform",
       headline: [{ t: "Infrastructure you never" }, { t: "notice.", accent: true }],
       subline: "Keeping 40 product teams shipping on a calm, boring platform.",
@@ -185,7 +221,7 @@ export const teamSamples: ShowcaseSample[] = [
     id: "team-mkt", industry: "creative", colourway: "Northwind",
     person: { name: "Inès Garnier", title: "Responsable marketing", location: "Nantes, France" },
     spec: {
-      ...base, lang: "fr", lightSeed: 4242, brand: { ...teamBrand, required: [...teamBrand.required] },
+      ...base, lang: "fr", lightSeed: 4242, photo: person("elena"), brand: { ...teamBrand, required: [...teamBrand.required] },
       eyebrow: "Responsable marketing",
       headline: [{ t: "Des marques qu'on" }, { t: "retient.", accent: true }],
       subline: "Contenu, lancements et communauté pour la logistique durable.",

@@ -9,6 +9,7 @@
 from __future__ import annotations
 
 import hashlib
+import logging
 import subprocess
 import tempfile
 import threading
@@ -17,7 +18,7 @@ from pathlib import Path
 
 import cv2
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 from ..config import (
     ASSETS_DIR, GFPGAN_ONNX, GFPGAN_SHA256, GFPGAN_URL, REALESRGAN_BIN, REALESRGAN_ZIP_SHA256,
@@ -26,6 +27,8 @@ from ..config import (
 from . import face as F
 from .interfaces import Backends
 from .light import CodeRelighter
+
+log = logging.getLogger(__name__)
 
 _lock = threading.Lock()
 
@@ -94,6 +97,16 @@ class NcnnRealESRGAN:
             z.unlink()
 
     def upscale(self, image: Image.Image, scale: int) -> Image.Image:
+        try:
+            return self._upscale(image, scale)
+        except (OSError, subprocess.SubprocessError) as e:
+            # No Vulkan device / binary unavailable on this host: never fail the photo — a sharpened
+            # Lanczos upscale keeps the pipeline going (GFPGAN still restores the face afterwards).
+            log.warning("Real-ESRGAN unavailable (%s); using Lanczos upscale", e)
+            out = image.convert("RGB").resize((image.width * scale, image.height * scale), Image.LANCZOS)
+            return out.filter(ImageFilter.UnsharpMask(radius=2, percent=60, threshold=2))
+
+    def _upscale(self, image: Image.Image, scale: int) -> Image.Image:
         self._ensure()
         with tempfile.TemporaryDirectory() as d:
             src, dst = Path(d) / "in.png", Path(d) / "out.png"

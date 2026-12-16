@@ -28,7 +28,7 @@ export type UserLayout = (typeof USER_LAYOUTS)[number];
 /** Style-specific background decor (toggle "special" in spec.decor). */
 export const SPECIAL_DECORS = [
   "beam-rays", "swirls", "particles", "dashboard", "testimonials", "collage",
-  "planet", "perspective-grid", "line-grid", "curve", "glass-panels", "editorial",
+  "planet", "sheen", "line-grid", "curve", "color-blocks", "editorial",
 ] as const;
 export type SpecialDecor = (typeof SPECIAL_DECORS)[number];
 
@@ -72,6 +72,8 @@ export type Voice = {
   accent?: "serif-italic" | "colour";
   /** Accent size relative to the headline (default 1.1). */
   accentScale?: number;
+  /** Headline face when it differs from the body face (serif-led or condensed display voices). */
+  display?: FontId;
 };
 
 export type StylePack = {
@@ -91,6 +93,10 @@ export type StylePack = {
     glass: Theme["glass"];
     chip: Theme["chip"];
     texture: Theme["texture"];
+    /** Signature details (see Theme). */
+    accentMark?: Theme["accentMark"];
+    labelTag?: Theme["labelTag"];
+    chipsBar?: Theme["chipsBar"];
   };
   /** 5 curated colourways; the first is the style's own. */
   palettes: PackPalette[];

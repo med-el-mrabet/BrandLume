@@ -22,8 +22,12 @@ const ABOUT = {
   achievements: ["Cut reporting time from 3 days to 2 hours"], language: "en",
 };
 
+/** Projects belong to a visitor cookie: the API calls and every browser context share this one. */
+const VISITOR = (await import("node:crypto")).randomBytes(16).toString("hex");
+const visitorCookie = () => [{ name: "bs_vid", value: VISITOR, url: BASE }];
+
 async function api(path: string, init?: RequestInit) {
-  const r = await fetch(BASE + path, { ...init, headers: { "Content-Type": "application/json", ...init?.headers } });
+  const r = await fetch(BASE + path, { ...init, headers: { "Content-Type": "application/json", Cookie: `bs_vid=${VISITOR}`, ...init?.headers } });
   if (!r.ok) throw new Error(`${path} → ${r.status}`);
   return r.json();
 }
@@ -31,6 +35,7 @@ async function api(path: string, init?: RequestInit) {
 /** One fully generated project (photo + variants + chosen design) reused by every Studio shot. */
 async function seedFull(browser: import("@playwright/test").Browser): Promise<string> {
   const ctx = await browser.newContext({ viewport: VIEWPORTS.desktop });
+  await ctx.addCookies(visitorCookie());
   const p = await ctx.newPage();
   const { id } = await api("/api/projects", { method: "POST", body: "{}" });
   await api(`/api/projects/${id}`, { method: "PATCH", body: JSON.stringify({ about: ABOUT, name: "Maya Laurent" }) });
@@ -100,6 +105,10 @@ try {
       await p.getByRole("button", { name: "More variations" }).click();
       await p.waitForTimeout(800);
     } },
+    { name: "13-start-demo-gallery", url: "/", full: true, act: async (p) => {
+      await p.getByRole("button", { name: /Try with a sample profile/ }).first().click();
+      await p.waitForURL(/\/start/, { timeout: 60_000 }); await p.waitForLoadState("networkidle"); await p.waitForTimeout(2500);
+    } },
     { name: "20-studio-banner", url: S },
     { name: "21-studio-inline-headline", url: S, act: async (p) => { await p.getByTestId("banner-stage").locator("[data-qa=headline]").click(); } },
     { name: "22-studio-photo-snap", url: S, skip: desktopOnly, act: async (p) => {
@@ -108,6 +117,10 @@ try {
       await p.mouse.move(b.x + b.width / 2 + 2, b.y + b.height / 3 + 1, { steps: 3 });
     } },
     { name: "23-studio-style", url: S, act: tab("Style") },
+    { name: "23b-studio-style-advanced", url: S, skip: desktopOnly, act: async (p) => {
+      await tab("Style")(p); await p.getByRole("radio", { name: "Advanced", exact: true }).click(); await p.waitForTimeout(400);
+      await p.getByRole("heading", { name: "Fonts & sizes" }).scrollIntoViewIfNeeded();
+    } },
     { name: "24-studio-colours", url: S, act: tab("Colours"), skip: desktopOnly },
     { name: "25-studio-colours-custom-adjusted", url: S, skip: desktopOnly, act: async (p) => {
       await tab("Colours")(p);
@@ -126,7 +139,7 @@ try {
       await p.getByLabel("Snapshot name").fill("Blue original"); await p.getByRole("button", { name: "Save", exact: true }).click(); await p.waitForTimeout(1200);
     } },
     { name: "35-studio-compare", url: S, skip: desktopOnly, act: async (p) => {
-      await tab("Colours")(p); await p.getByRole("radio", { name: "Emerald" }).click(); await p.waitForTimeout(600);
+      await tab("Colours")(p); await p.getByRole("radio", { name: "Cobalt" }).click(); await p.waitForTimeout(600);
       await p.getByRole("button", { name: "Versions" }).click(); await p.getByRole("button", { name: "Compare" }).first().click(); await p.waitForTimeout(800);
     } },
     { name: "36-studio-preview-desktop", url: S, skip: desktopOnly, act: async (p) => { await p.keyboard.press("p"); await p.waitForTimeout(1000); } },
@@ -141,6 +154,8 @@ try {
       await p.getByTestId("deliver").click();
     } },
     { name: "40-studio-checks-drawer", url: S, skip: (vp) => vp === "desktop", act: async (p) => { await p.getByRole("button", { name: "Quality checks" }).click(); await p.waitForTimeout(800); } },
+    { name: "41-studio-tour", url: S, act: async (p) => { await p.getByTestId("tour-start").click(); await p.waitForTimeout(700); } },
+    { name: "42-studio-tour-style", url: S, skip: desktopOnly, act: async (p) => { await p.getByTestId("tour-start").click(); await p.getByTestId("tour-next").click(); await p.waitForTimeout(700); } },
     { name: "50-my-designs", url: "/studio", full: true },
     { name: "51-deliver-entry", url: `/studio/${full}/deliver` },
   ];
@@ -153,6 +168,7 @@ try {
         if (ONLY && !ONLY.some((o) => s.name.includes(o))) continue;
         if (s.skip?.(vpName)) continue;
         const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: vpName === "mobile" ? 2 : 1 });
+        await ctx.addCookies(visitorCookie());
         await ctx.addInitScript((th) => localStorage.setItem("theme", th), theme);
         const p = await ctx.newPage();
         p.on("console", (m) => { if (m.type() === "error") errors.push(`${s.name} ${vpName} ${theme}: ${m.text().slice(0, 200)}`); });

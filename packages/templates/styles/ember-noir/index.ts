@@ -31,10 +31,10 @@ export const emberNoir: StylePack = {
   },
   palettes: [
     ownPalette("ember", { en: "Ember", fr: "Braise" }, own),
-    derivedPalette("crimson", { en: "Crimson", fr: "Cramoisi" }, own, "dark", { base: "#9f1239", accent: "#ff8fa3" }),
+    derivedPalette("rust", { en: "Rust", fr: "Rouille" }, own, "dark", { base: "#9a3412", accent: "#fdba74" }),
     derivedPalette("copper", { en: "Copper", fr: "Cuivre" }, own, "dark", { base: "#7c2d12", accent: "#f6b17a" }),
     derivedPalette("amber", { en: "Amber", fr: "Ambre" }, own, "dark", { base: "#92400e", accent: "#fbbf24" }),
-    derivedPalette("magenta", { en: "Magenta", fr: "Magenta" }, own, "dark", { base: "#86198f", accent: "#f0a6ff" }),
+    derivedPalette("smoke", { en: "Smoke & ember", fr: "Fumée et braise" }, own, "dark", { base: "#44342c", accent: "#ff8a3d" }),
   ],
   voices: [
     { id: "modern", sans: "general-sans", serif: "instrument-serif", weight: 600, tracking: -0.035, accentScale: 1.12 },
@@ -44,7 +44,7 @@ export const emberNoir: StylePack = {
   layouts: ["text-right-photo-left", "photo-right", "text-center"],
   decor: {
     specials: ["swirls"],
-    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: true, cta: true, special: true },
+    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: false, cta: true, special: true },
   },
   lighting: {
     base: { angle: [108, 128], hueShift: [-5, 4], lightness: [0.9, 1.1] },

@@ -94,8 +94,11 @@ export const Brand = z.object({
   required: z.array(RequiredElement).default([]),
 });
 
-/** Either a plain image URL (treated as an already-aligned cutout) or a processed photo. */
-export const Photo = z.union([z.url(), ProcessedPhoto]);
+/** Same-origin path ("/samples/people/alex.svg"): resolves on whatever host serves the app. */
+const RootPath = z.string().regex(/^\/(?!\/)[\w\-./?=&%]+$/, "root-relative path");
+
+/** Either a plain image URL / same-origin path (treated as an already-aligned cutout) or a processed photo. */
+export const Photo = z.union([z.url(), RootPath, ProcessedPhoto]);
 
 export const LangSchema = z.enum(LANGS);
 export const Direction = z.enum(["ltr", "rtl"]);
@@ -162,6 +165,8 @@ export const BannerSpec = z.object({
   headlineScale: z.number().min(0.7).max(1.3).optional(),
   /** Caps how many chips are shown (0–4). */
   maxChips: z.number().int().min(0).max(4).optional(),
+  /** Vertical rhythm of the text column (gaps between label, headline, subline, row): 0.75–1.3. */
+  spacing: z.number().min(0.75).max(1.3).optional(),
   /** Extra darkening behind the text column for contrast (0–1). */
   scrim: z.number().min(0).max(1).optional(),
   /* ── Studio controls (all optional; absent = canonical look, pixels unchanged) ── */

@@ -53,7 +53,7 @@ export async function generateTop3(
  * shown live in the browser and scored in the Studio once the engine is back.
  */
 export function fallbackVariants(input: { about: About; copy: Copy; style: string; brand?: BrandInput; photo?: ProcessedPhotoResult; lightSeed?: number }): VariantDTO[] {
-  const all = generateVariants(toProfile(input.about, input.style), input.copy);
+  const all = generateVariants(toProfile(input.about, input.style), input.copy, { hasPhoto: !!input.photo });
   return ["R1", "C1", "R2"].flatMap((id) => {
     const v = all.find((x) => x.id === id);
     if (!v) return [];

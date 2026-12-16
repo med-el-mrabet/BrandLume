@@ -32,9 +32,9 @@ export const midnightGlow: StylePack = {
   palettes: [
     ownPalette("electric", { en: "Electric", fr: "Électrique" }, own),
     derivedPalette("cobalt", { en: "Cobalt", fr: "Cobalt" }, own, "dark", { base: "#1e3a8a", accent: "#8fb0ff" }),
-    derivedPalette("arctic", { en: "Arctic", fr: "Arctique" }, own, "dark", { base: "#0e5a6b", accent: "#5fd4e8" }),
-    derivedPalette("indigo", { en: "Indigo", fr: "Indigo" }, own, "dark", { base: "#4c1d95", accent: "#b794ff" }),
-    derivedPalette("emerald", { en: "Emerald", fr: "Émeraude" }, own, "dark", { base: "#0b6e4f", accent: "#3ee0a1" }),
+    derivedPalette("sapphire", { en: "Sapphire", fr: "Saphir" }, own, "dark", { base: "#0b4f9c", accent: "#7cc4ff" }),
+    derivedPalette("ultramarine", { en: "Ultramarine", fr: "Outremer" }, own, "dark", { base: "#2a2fb8", accent: "#aab8ff" }),
+    derivedPalette("deep-navy", { en: "Deep navy", fr: "Marine profond" }, own, "dark", { base: "#172554", accent: "#9cc8ff" }),
   ],
   voices: [
     { id: "modern", sans: "geist", serif: "instrument-serif", weight: 650, tracking: -0.042 },
@@ -44,7 +44,7 @@ export const midnightGlow: StylePack = {
   layouts: ["text-right-photo-left", "photo-right", "text-center"],
   decor: {
     specials: ["testimonials"],
-    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: true, cta: true, special: false },
+    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: false, cta: true, special: false },
   },
   lighting: {
     // hueShift > +2 drifts violet (off-style); the references are pure electric blue.

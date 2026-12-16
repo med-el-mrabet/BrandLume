@@ -91,6 +91,22 @@ export function PhotoFlow({ projectId, photo, style, onChange, onPhase, layout =
   };
   const original = local ?? photo?.originalUrl;
 
+  // Demo mode: the sample person — no before/after, just an invitation to use your own photo.
+  if (photo?.sample && phase === "done") {
+    return (
+      <div className={cn("grid gap-6", layout === "split" && "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
+        <div className="relative aspect-square overflow-hidden rounded-2xl border border-line" style={{ background: "radial-gradient(120% 90% at 50% 100%, #1f4fd1 0%, #0b1a4a 55%, #050b24 100%)" }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={photo.originalUrl} alt={t("sampleAlt")} className="absolute inset-x-0 bottom-0 mx-auto h-[112%] w-auto max-w-none object-contain" />
+        </div>
+        <div className="flex flex-col gap-4">
+          <Callout tone="info" title={t("sampleTitle")}>{t("sampleBody")}</Callout>
+          <Dropzone compact accept="image/jpeg,image/png,image/webp,image/heic" onFile={upload} title={t("sampleUpload")} icon={<Upload />} />
+        </div>
+      </div>
+    );
+  }
+
   if (phase === "idle") {
     return (
       <div className="flex flex-col gap-4">

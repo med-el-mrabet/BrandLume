@@ -2,10 +2,11 @@ import { derivedPalette, ownPalette } from "../helpers";
 import type { StylePack, ThemeColors } from "../types";
 
 const own: ThemeColors = {
-  baseFrom: "#070605",
-  baseTo: "#1f170a",
+  // Deep olive-gold, not black: the whole canvas reads gold (reference #13).
+  baseFrom: "#0e0b04",
+  baseTo: "#30250c",
   glow: "#b07d1f",
-  glow2: "#4a3510",
+  glow2: "#5c4614",
   accent: "#e8c27a",
   accentLight: "#f8e7c0",
   onAccent: "#1a1206",
@@ -28,13 +29,14 @@ export const goldPrestige: StylePack = {
     glass: { fill: "rgba(255, 246, 225, 0.055)", border: "rgba(248, 228, 180, 0.16)", blur: 14 },
     chip: "outline",
     texture: { grid: "none" },
+    labelTag: true,
   },
   palettes: [
     ownPalette("champagne", { en: "Champagne", fr: "Champagne" }, own),
     derivedPalette("bronze", { en: "Bronze", fr: "Bronze" }, own, "dark", { base: "#6b3f1d", accent: "#e0a872" }),
     derivedPalette("rose-gold", { en: "Rose gold", fr: "Or rose" }, own, "dark", { base: "#7a3b3f", accent: "#f0b4a4" }),
-    derivedPalette("platinum", { en: "Platinum", fr: "Platine" }, own, "dark", { base: "#3a3f4a", accent: "#dfe3ea" }),
-    derivedPalette("navy-gold", { en: "Navy & gold", fr: "Marine et or" }, own, "dark", { base: "#1e3a8a", accent: "#e8c27a" }, { accent: "#e8c27a", accentLight: "#f8e7c0", onAccent: "#1a1206" }),
+    derivedPalette("antique", { en: "Antique gold", fr: "Or antique" }, own, "dark", { base: "#6b5a1e", accent: "#dcbc6a" }),
+    derivedPalette("noir", { en: "Champagne noir", fr: "Champagne noir" }, own, "dark", { base: "#2e271a", accent: "#f1d9a0" }),
   ],
   voices: [
     { id: "elegant", sans: "manrope", serif: "playfair", weight: 700, tracking: -0.035, accentScale: 1.04 },
@@ -44,7 +46,7 @@ export const goldPrestige: StylePack = {
   layouts: ["text-right-photo-left", "photo-right", "text-center"],
   decor: {
     specials: ["particles"],
-    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: true, cta: true, special: true },
+    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: false, cta: true, special: true },
   },
   lighting: {
     // Light falls from ABOVE (the beam mask and hotspot sit at the top edge).

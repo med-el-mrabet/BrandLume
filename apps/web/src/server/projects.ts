@@ -1,6 +1,6 @@
 import "server-only";
 import { randomUUID } from "node:crypto";
-import { desc, eq } from "drizzle-orm";
+import { desc, eq, inArray, isNull, or } from "drizzle-orm";
 import { db, projects, versions } from "./db";
 import { storage } from "./storage";
 import type { About, PhotoAsset, ProjectDTO, StudioDoc, VariantDTO, VersionDTO } from "@/lib/studio/types";
@@ -8,7 +8,8 @@ import type { About, PhotoAsset, ProjectDTO, StudioDoc, VariantDTO, VersionDTO }
 /** Project repository: the only module that touches the DB (swap for Supabase later). */
 
 const now = () => Date.now();
-const newId = () => randomUUID().replace(/-/g, "").slice(0, 12);
+/** 20 hex chars = 80 random bits: project ids double as capability URLs for files. */
+const newId = () => randomUUID().replace(/-/g, "").slice(0, 20);
 
 function toDTO(r: typeof projects.$inferSelect): ProjectDTO {
   return {
@@ -18,9 +19,9 @@ function toDTO(r: typeof projects.$inferSelect): ProjectDTO {
   };
 }
 
-export async function createProject(name = "Untitled banner"): Promise<ProjectDTO> {
+export async function createProject(name = "Untitled banner", owner: string | null = null): Promise<ProjectDTO> {
   const t = now();
-  const row = { id: newId(), name, stage: "start" as const, createdAt: t, updatedAt: t };
+  const row = { id: newId(), name, stage: "start" as const, owner, createdAt: t, updatedAt: t };
   await db.insert(projects).values(row);
   return (await getProject(row.id))!;
 }
@@ -31,8 +32,19 @@ export async function getProject(id: string): Promise<ProjectDTO | null> {
   return rows[0] ? toDTO(rows[0]) : null;
 }
 
-export async function listProjects(): Promise<ProjectDTO[]> {
-  return (await db.select().from(projects).orderBy(desc(projects.updatedAt))).map(toDTO);
+/** Projects of these owners (+ legacy ownerless rows); `owners = "all"` only for test hooks. */
+/** Owner of a project (never sent to the client: the visitor id is an httpOnly cookie value). */
+export async function projectOwner(id: string): Promise<string | null | undefined> {
+  const rows = await db.select({ owner: projects.owner }).from(projects).where(eq(projects.id, id)).limit(1);
+  return rows[0] ? rows[0].owner : undefined;
+}
+
+export async function listProjects(owners: string[] | "all"): Promise<ProjectDTO[]> {
+  const q = db.select().from(projects);
+  const rows = owners === "all"
+    ? await q.orderBy(desc(projects.updatedAt))
+    : await q.where(owners.length ? or(inArray(projects.owner, owners), isNull(projects.owner)) : isNull(projects.owner)).orderBy(desc(projects.updatedAt));
+  return rows.map(toDTO);
 }
 
 export type ProjectPatch = Partial<Pick<ProjectDTO, "name" | "stage" | "about" | "photo" | "doc" | "variants" | "thumb">>;
@@ -57,7 +69,7 @@ export async function duplicateProject(id: string): Promise<ProjectDTO | null> {
   const copy = { ...p, id: newId(), name: `${p.name} (copy)`, createdAt: t, updatedAt: t };
   await db.insert(projects).values({
     id: copy.id, name: copy.name, stage: copy.stage, about: copy.about, photo: copy.photo, doc: copy.doc,
-    variants: copy.variants, thumb: copy.thumb, createdAt: t, updatedAt: t,
+    variants: copy.variants, thumb: copy.thumb, owner: (await projectOwner(id)) ?? null, createdAt: t, updatedAt: t,
   });
   return getProject(copy.id);
 }

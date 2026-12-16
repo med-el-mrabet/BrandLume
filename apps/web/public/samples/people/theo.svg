@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1280" viewBox="0 0 1024 1280">
+<!-- Fictional placeholder (no real person): sculpted clay bust, follows the cutout canvas rules. -->
+<defs>
+  <radialGradient id="skin" cx="0.62" cy="0.36" r="0.75"><stop offset="0" stop-color="#e6dcd3"/><stop offset="0.55" stop-color="#b9aca1"/><stop offset="1" stop-color="#7d7068"/></radialGradient>
+  <linearGradient id="neckg" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#7d7068"/><stop offset="0.7" stop-color="#b9aca1"/><stop offset="1" stop-color="#7d7068"/></linearGradient>
+  <linearGradient id="hairg" x1="0.1" y1="0" x2="0.9" y2="1"><stop offset="0" stop-color="#9b9895"/><stop offset="1" stop-color="#5f5c59"/></linearGradient>
+  <radialGradient id="cloth" cx="0.65" cy="0.1" r="1"><stop offset="0" stop-color="#3f434b"/><stop offset="1" stop-color="#1b1d22"/></radialGradient>
+  <linearGradient id="lapel" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3f434b"/><stop offset="1" stop-color="#1b1d22"/></linearGradient>
+  <linearGradient id="shirt" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#f1eee9"/><stop offset="1" stop-color="#c9c3ba"/></linearGradient>
+  <filter id="soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="14"/></filter>
+  <filter id="softer" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="26"/></filter>
+  <clipPath id="headclip"><path d="M 512 214 C 642 214, 700 334, 698 474 C 696 604, 640 700, 562 738 C 536 750, 488 750, 462 738 C 384 700, 328 604, 326 474 C 324 334, 382 214, 512 214 Z"/></clipPath>
+</defs>
+
+<path d="M 410 840 C 270 856, 120 900, 70 1000 C 36 1068, 22 1170, 14 1280 L 1010 1280 C 1002 1170, 988 1068, 954 1000 C 904 900, 754 856, 614 840 Z" fill="url(#cloth)"/>
+<path d="M 432 650 C 436 760, 426 830, 404 900 L 620 900 C 598 830, 588 760, 592 650 Z" fill="url(#neckg)"/>
+<ellipse cx="512" cy="716" rx="96" ry="30" fill="#000" opacity="0.28" filter="url(#soft)"/>
+
+    <path d="M 440 846 L 512 960 L 584 846 L 604 846 L 640 900 L 512 1000 L 384 900 L 420 846 Z" fill="url(#shirt)"/>
+    <path d="M 512 960 L 512 1280" stroke="#00000022" stroke-width="3"/>
+<ellipse cx="330" cy="500" rx="26" ry="50" fill="#7d7068"/>
+<ellipse cx="694" cy="500" rx="26" ry="50" fill="#b9aca1"/>
+<path d="M 512 214 C 642 214, 700 334, 698 474 C 696 604, 640 700, 562 738 C 536 750, 488 750, 462 738 C 384 700, 328 604, 326 474 C 324 334, 382 214, 512 214 Z" fill="url(#skin)"/>
+<g clip-path="url(#headclip)">
+  <ellipse cx="640" cy="430" rx="90" ry="170" fill="#fff" opacity="0.16" filter="url(#softer)"/>
+  <ellipse cx="560" cy="660" rx="120" ry="60" fill="#fff" opacity="0.06" filter="url(#softer)"/>
+  <ellipse cx="350" cy="520" rx="80" ry="240" fill="#000" opacity="0.24" filter="url(#softer)"/>
+  <ellipse cx="512" cy="760" rx="200" ry="50" fill="#000" opacity="0.18" filter="url(#softer)"/>
+</g>
+
+<path d="M 318 492 C 300 300, 380 160, 512 156 C 650 156, 728 290, 706 488 C 690 420, 676 352, 640 318 C 590 280, 470 270, 404 300 C 360 324, 336 400, 318 492 Z" fill="url(#hairg)"/>
+</svg>

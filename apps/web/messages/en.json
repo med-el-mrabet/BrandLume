@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Banner Studio",
-    "description": "Premium LinkedIn banners and profile kits, designed from your own story. Free, and it runs on your machine."
+    "description": "Premium LinkedIn banners and profile kits, designed from your own story. 12 designer styles, free to start."
   },
   "nav": {
     "gallery": "Gallery",
@@ -11,13 +11,17 @@
     "how": "How it works",
     "teams": "For teams",
     "faq": "FAQ",
-    "start": "Design my banner",
+    "start": "Start free",
     "menu": "Menu",
     "lightMode": "Switch to light mode",
     "darkMode": "Switch to dark mode",
     "skip": "Skip to content",
     "home": "Banner Studio home",
-    "primary": "Main"
+    "primary": "Main",
+    "signin": "Sign in",
+    "signout": "Sign out",
+    "myDesigns": "My designs",
+    "account": "Account"
   },
   "langs": {
     "en": "English",
@@ -68,15 +72,16 @@
   },
   "landing": {
     "hero": {
-      "badge": "Free · Runs on your machine · No AI-generated art",
+      "badge": "Free to start · 12 designer styles · No AI-generated art",
       "title": "Your LinkedIn, <em>redesigned</em>.",
       "lede": "A studio-grade banner and profile kit built from your own story. Hand-crafted styles, your words and photo, checked against LinkedIn's crop on every screen.",
       "cta": "Design my banner — free",
-      "secondary": "Browse styles",
-      "note": "No account · Banner + full profile kit",
+      "secondary": "Browse the 12 styles",
+      "note": "Free account · Banner + full profile kit · About 10 minutes",
       "marquee": "Banners made with Banner Studio (fictional sample profiles)",
       "pause": "Pause animation",
-      "play": "Play animation"
+      "play": "Play animation",
+      "demo": "Try with a sample profile"
     },
     "proof": {
       "safe": {
@@ -88,8 +93,8 @@
         "body": "Every line is checked against the real pixels behind it (WCAG)."
       },
       "private": {
-        "title": "Private by default",
-        "body": "Open-source models on your computer. No paid AI, no third-party uploads."
+        "title": "Your data stays yours",
+        "body": "Photos are processed by our own models — never sold, never used for training, deleted on request."
       }
     },
     "compare": {
@@ -107,21 +112,42 @@
     "styles": {
       "eyebrow": "Styles",
       "title": "Designed like a studio, <em>lit</em> like a photo.",
-      "lede": "Two-font headlines, one accent colour, real light and glass details — the same rules our designers use. Every banner below came out of the engine as is.",
-      "filter": "Filter by industry",
+      "lede": "Twelve hand-built styles, each with five palettes, three font voices and three layouts. Every banner below came out of the engine as is.",
       "industries": {
-        "all": "All",
-        "tech": "Tech",
-        "data": "Data",
+        "tech": "Tech & software",
+        "data": "Data & analytics",
         "sales": "Sales",
         "consulting": "Consulting",
         "creative": "Creative",
         "finance": "Finance",
-        "health": "Health"
+        "health": "Health",
+        "ai": "AI & automation",
+        "coaching": "Coaching",
+        "marketing": "Marketing",
+        "operations": "Operations & logistics",
+        "legal": "Legal",
+        "education": "Education",
+        "hr": "HR & recruiting",
+        "deeptech": "Deeptech",
+        "ecommerce": "E-commerce"
       },
-      "colourway": "{style} · {colourway}",
       "cta": "Try them with your words",
-      "empty": "No sample for this industry yet."
+      "empty": "No style matches both filters.",
+      "moodFilter": "Filter by mood",
+      "industryFilter": "Filter by industry",
+      "allIndustries": "All industries",
+      "count": "{n, plural, =0 {No style} one {# style} other {# styles}}",
+      "palettes": "{n} palettes",
+      "use": "Use this style",
+      "useAria": "Start a banner in the {style} style",
+      "reset": "Clear filters",
+      "moods": {
+        "all": "All moods",
+        "bold": "Bold",
+        "elegant": "Elegant",
+        "calm": "Calm",
+        "luxury": "Luxury"
+      }
     },
     "how": {
       "eyebrow": "How it works",
@@ -129,7 +155,7 @@
       "steps": {
         "one": {
           "title": "Tell your story",
-          "body": "A short form, a pasted bio or the PDF LinkedIn lets you download of your own profile. We draft three headlines in your voice — you choose."
+          "body": "A short form or a pasted bio. We draft three headlines in your voice — you choose, you edit."
         },
         "two": {
           "title": "Pick your look",
@@ -137,7 +163,7 @@
         },
         "three": {
           "title": "Export your kit",
-          "body": "Banner, profile photo, Featured cards, post templates, signature and call background. Sized for LinkedIn, ready to upload."
+          "body": "Banner, matching profile photo and Featured cards, sized for LinkedIn and zipped with a step-by-step upload guide."
         }
       },
       "minutes": "About 10 minutes"
@@ -154,15 +180,42 @@
       "approved": "Approved",
       "pending": "In review",
       "reviewTitle": "Review · Northwind",
-      "reviewMeta": "3 of 48 employees"
+      "reviewMeta": "3 of 48 employees",
+      "cta": "Book a team demo",
+      "ctaNote": "We reply within one business day.",
+      "contact": {
+        "title": "Book a team demo",
+        "lede": "Tell us about your team. We'll show you brand lock, bulk generation and approvals on your own brand.",
+        "name": "Your name",
+        "email": "Work email",
+        "company": "Company",
+        "size": "Team size",
+        "sizePlaceholder": "Choose…",
+        "sizeValue": "{n} people",
+        "message": "What would you like to achieve?",
+        "messagePlaceholder": "E.g. a consistent look for our 60 sales reps before the Q2 launch.",
+        "optional": "Optional",
+        "submit": "Send request",
+        "privacy": "We only use these details to reply to you.",
+        "close": "Close",
+        "doneTitle": "Request received",
+        "doneBody": "Thanks! Someone from our team will email you within one business day to set up your demo.",
+        "errors": {
+          "name": "Please enter your name.",
+          "email": "Please enter a valid work email.",
+          "company": "Please enter your company.",
+          "size": "Please choose your team size.",
+          "server": "We couldn't send your request. Please try again in a moment."
+        }
+      }
     },
     "faq": {
       "eyebrow": "FAQ",
       "title": "Questions, <em>answered</em>.",
       "items": {
         "free": {
-          "q": "Is it really free?",
-          "a": "Yes. Banner Studio runs on open-source models on your own computer — no paid APIs, no subscription, no watermark."
+          "q": "Is it free?",
+          "a": "Yes, free to start: create an account, design with every style and export your banner and profile kit without a watermark. Team features (brand lock, bulk generation, approvals) are available on request."
         },
         "ai": {
           "q": "Is the banner generated by AI?",
@@ -174,7 +227,7 @@
         },
         "need": {
           "q": "What do I need to start?",
-          "a": "Your job title and a few lines about what you do. A photo and a logo are optional. You can also import the PDF LinkedIn lets you download of your own profile."
+          "a": "Your job title and a few lines about what you do. A photo and a logo are optional — or press “Try with a sample profile” to explore first."
         },
         "linkedin": {
           "q": "Do you connect to my LinkedIn account?",
@@ -182,22 +235,30 @@
         },
         "kit": {
           "q": "What's in the kit?",
-          "a": "A 1584×396 banner, a matching profile photo, Featured section cards, post templates, an email signature and a video-call background."
+          "a": "A 1584×396 banner (plus an HD version), a matching 800×800 profile photo, Featured section cards and an upload guide — all in one ZIP with clear file names."
+        },
+        "data": {
+          "q": "What happens to my photo?",
+          "a": "It is cut out and relit by our own open-source models, stored with your project and used only to make your designs. It is never sold or used for training, and deleting the project deletes it."
         }
       }
     },
     "final": {
       "title": "Ready for a profile people <em>remember</em>?",
-      "lede": "About ten minutes. No account. Free."
+      "lede": "About ten minutes. Free to start."
     },
     "footer": {
-      "tagline": "Premium LinkedIn banners and profile kits, designed on your machine.",
+      "tagline": "Premium LinkedIn banners and profile kits, designed by hand and fitted to your story.",
       "product": "Product",
       "resources": "Resources",
       "designSystem": "Design system",
       "preview": "Profile preview",
       "disclaimer": "Not affiliated with or endorsed by LinkedIn. Sample profiles are fictional.",
-      "rights": "© {year} Banner Studio"
+      "rights": "© {year} Banner Studio",
+      "legal": "Legal",
+      "privacy": "Privacy",
+      "terms": "Terms",
+      "account": "Account"
     }
   },
   "industries": {
@@ -252,7 +313,7 @@
       "pdfTitle": "Drop your LinkedIn profile PDF",
       "pdfReading": "Reading your PDF…",
       "pdfHint": "On LinkedIn: your profile → More → Save to PDF.",
-      "pdfPrivacy": "We read only the file you upload, on this computer. We never connect to LinkedIn or read your profile online.",
+      "pdfPrivacy": "We read only the file you upload to fill this form, and don't keep it. We never connect to LinkedIn or read your profile online.",
       "prefilled": "Filled in from your profile",
       "prefilledModel": "Check the fields below and adjust anything.",
       "prefilledRules": "AI is off (Ollama isn't running), so we read the sections directly. Check the fields below.",
@@ -288,7 +349,7 @@
     },
     "photo": {
       "title": "Add your <em>photo</em>",
-      "lede": "Any photo works, even a selfie. We cut you out, straighten and relight you to match your banner, all on this computer.",
+      "lede": "Any photo works, even a selfie. We cut you out, straighten your face and relight you to match your banner, automatically.",
       "skip": "Skip, no photo",
       "continueWhile": "Continue while it finishes"
     },
@@ -296,19 +357,17 @@
       "title": "Pick your <em>style</em>",
       "lede": "Every card is your real banner, with your words and photo. Pick one: the art director makes 3 polished versions of it.",
       "ledeWriting": "Every card is your real banner. Your AI headlines are still being written and will appear here.",
-      "filter": "Filter styles",
-      "groups": {
-        "all": "All styles",
-        "tech": "Tech & data",
-        "creative": "Sales & creative",
-        "advisory": "Finance & advisory"
-      },
+      "filter": "Filter styles by mood",
       "gallery": "Styles",
       "recommended": "Recommended",
       "yourBrand": "Your brand",
       "back": "Back",
       "generate": "Generate my 3 best designs",
-      "generateHint": "About 20 seconds: 6 designs are rendered, scored and fixed."
+      "generateHint": "About 20 seconds: 6 designs are rendered, scored and fixed.",
+      "surprise": "Surprise me",
+      "empty": "No style matches this mood.",
+      "colourway": "{style} colourways",
+      "colourwayLabel": "Colourway"
     },
     "results": {
       "title": "Your 3 <em>best</em> designs",
@@ -325,13 +384,19 @@
       "retry": "Try again",
       "variantAlt": "Banner design {n}",
       "best": "Best",
-      "layoutCentered": "Centred layout",
-      "layoutRight": "Text right",
+      "layoutCentered": "Centred",
+      "layoutRight": "Classic",
       "use": "Use this",
       "useFailed": "We couldn't open the Studio. Please try again.",
       "back": "Change style",
       "engineDown": "The design engine isn't running, so these are rule-based layouts without scores. They follow the same layout rules; scores appear in the Studio once the engine is back (pnpm dev).",
-      "noScore": "Not scored"
+      "noScore": "Not scored",
+      "layoutSpotlight": "Spotlight"
+    },
+    "demo": {
+      "bar": "You're trying a sample profile: {name}. Every style shows their banner.",
+      "details": "Use my details",
+      "photo": "Use my photo"
     }
   },
   "photo": {
@@ -342,7 +407,7 @@
     "tip3": "Head and shoulders in frame",
     "yourPhoto": "Your photo",
     "working": "Processing your photo",
-    "workingHint": "About a minute for a phone selfie. Everything runs on this computer.",
+    "workingHint": "About a minute for a phone selfie. You can keep going: your banner updates when it's ready.",
     "stopped": "Processing stopped",
     "steps": {
       "upload": "Upload",
@@ -368,7 +433,11 @@
     "errorType": "That file isn't an image. Upload a JPG, PNG or WebP.",
     "errorSize": "That photo is larger than 15 MB. Try a smaller one.",
     "retry": "Try again",
-    "another": "Use another photo"
+    "another": "Use another photo",
+    "sampleAlt": "Sample person (illustration)",
+    "sampleTitle": "This is a sample person",
+    "sampleBody": "Upload your own photo to see yourself in every style. We cut you out, align your face and match the light automatically.",
+    "sampleUpload": "Upload my photo"
   },
   "brand": {
     "title": "Use your brand colours",
@@ -518,12 +587,69 @@
       "ctaOff": "No button. A clear call to action usually helps."
     },
     "style": {
-      "preset": "Preset",
+      "preset": "Style",
       "layout": "Layout",
-      "right": "Text right",
-      "centered": "Centred",
-      "fonts": "Font pairing",
-      "fontsHint": "Curated pairs only: heavy sans + one italic serif word."
+      "fonts": "Fonts & sizes",
+      "fontsHint": "Free commercial fonts only. The accent stays one italic word.",
+      "mode": "Editing mode",
+      "simple": "Simple",
+      "advanced": "Advanced",
+      "surprise": "Surprise me",
+      "moodFilter": "Filter styles by mood",
+      "recommended": "Recommended for you",
+      "recommendedNote": "Recommended for your industry.",
+      "layouts": {
+        "text-right-photo-left": "Classic",
+        "photo-right": "Spotlight",
+        "text-center": "Centred"
+      },
+      "centredNoPhoto": "Centred has no photo in the banner: your face stays in the profile circle.",
+      "voice": "Font voice",
+      "voices": {
+        "modern": "Modern",
+        "elegant": "Elegant",
+        "bold": "Bold"
+      },
+      "voicesHint": {
+        "modern": "Clean and confident",
+        "elegant": "Refined, a touch classic",
+        "bold": "Big, loud, impossible to miss"
+      },
+      "resetFonts": "Back to voice",
+      "headlineFont": "Headline font",
+      "accentFont": "Accent word font (italic)",
+      "headlineSize": "Headline size",
+      "chipsShown": "Chips shown (at most)",
+      "details": "Details",
+      "decor": {
+        "logos": "Client logos",
+        "avatars": "Social proof (avatars)",
+        "stats": "Key numbers",
+        "chips": "Skill chips",
+        "quote": "Quote line",
+        "cta": "Call to action"
+      },
+      "decorEmpty": "Add it in Content to show it",
+      "intensity": "Decor intensity",
+      "special": {
+        "beam-rays": "Light rays",
+        "swirls": "Flame ribbons",
+        "particles": "Gold bokeh",
+        "testimonials": "Review cards",
+        "dashboard": "Results card",
+        "planet": "Planet horizon",
+        "sheen": "Ice sheen",
+        "line-grid": "Perspective grid",
+        "curve": "Arc of light",
+        "color-blocks": "Copper blocks",
+        "collage": "Glass collage",
+        "editorial": "Editorial lines",
+        "none": "Style decor"
+      },
+      "spacing": "Spacing",
+      "spacingTight": "Tight",
+      "spacingDefault": "Balanced",
+      "spacingAiry": "Airy"
     },
     "colours": {
       "curated": "{preset} palettes",
@@ -733,12 +859,40 @@
       "hint": "Most issues have a one-click “Fix it”.",
       "anyway": "Deliver anyway",
       "fix": "Show me the fixes"
+    },
+    "tour": {
+      "start": "Take the tour",
+      "count": "Tour · {n} of {total}",
+      "skip": "Skip tour",
+      "back": "Previous step",
+      "next": "Next",
+      "done": "Start designing",
+      "canvas": {
+        "title": "Click any text to edit it",
+        "body": "Your banner is live. Click the headline, a chip or the button and type. The layout refits itself so nothing ever hides behind your profile photo."
+      },
+      "style": {
+        "title": "Change the look in one click",
+        "body": "12 styles, each with curated colours, font voices and layouts. Switching style keeps your words and photo. Try Surprise me."
+      },
+      "tips": {
+        "title": "Live tips with one-click fixes",
+        "body": "We check contrast, size and LinkedIn's hidden zones as you edit. If something needs attention, the fix is one click away."
+      },
+      "preview": {
+        "title": "See it on LinkedIn",
+        "body": "Preview your profile on desktop and mobile, with your photo over the banner exactly where LinkedIn puts it."
+      },
+      "deliver": {
+        "title": "Download your kit",
+        "body": "When you're happy, get the banner, your profile photo and Featured images in one ZIP, with a step-by-step upload guide."
+      }
     }
   },
   "designs": {
     "title": "My designs",
     "heading": "My <em>designs</em>",
-    "lede": "Every kit you've started, saved on this computer.",
+    "lede": "Every kit you've started, saved to your account.",
     "new": "New design",
     "emptyTitle": "No designs yet",
     "emptyBody": "Your banners and kits will appear here. It takes about two minutes to make your first one.",
@@ -755,19 +909,176 @@
     "deleted": "“{name}” deleted",
     "failed": "Something went wrong. Please try again.",
     "confirmTitle": "Delete “{name}”?",
-    "confirmBody": "The design, its photo and every version are removed from this computer. This can't be undone.",
+    "confirmBody": "The design, its photo and every version are deleted for good. This can't be undone.",
     "cancel": "Cancel",
     "confirm": "Delete"
   },
   "deliver": {
     "back": "Back to Studio",
-    "soonTitle": "Delivery is the next step",
-    "soonBody": "Full-resolution checks and the kit export (PNG files, ZIP, brand sheet and the upload guide) arrive in Step 4. Your design is saved, so you can keep editing in the Studio."
+    "metaTitle": "Your LinkedIn kit",
+    "noDesignTitle": "No design yet",
+    "noDesignBody": "Pick one of your 3 best designs first: the kit is built from it.",
+    "noDesignCta": "Finish the quick start",
+    "buildingTitle": "Preparing your <em>kit</em>",
+    "buildingLede": "Every file is rendered at three times its size, then scaled down, so text and light stay crisp on any screen.",
+    "buildingHint": "Usually under a minute. You can leave this page: your kit keeps building.",
+    "progress": "Kit progress",
+    "stages": {
+      "review": "Full-resolution quality check",
+      "render": "Rendering your files",
+      "renderN": "Rendering your files ({done} of {total})",
+      "guide": "Writing your upload guide",
+      "zip": "Packing the ZIP"
+    },
+    "errorTitle": "Your kit couldn't be built",
+    "errorBody": "Something went wrong while building your files. Your design is safe: try again.",
+    "retry": "Try again",
+    "readyBadge": "Ready to upload",
+    "readyTitle": "Your LinkedIn kit is <em>ready</em>",
+    "readyLede": "{count} files sized for LinkedIn, plus a step-by-step upload guide. Download everything at once or file by file.",
+    "downloadAll": "Download everything (ZIP)",
+    "guidePdf": "Upload guide (PDF)",
+    "guideOpen": "Open the guide",
+    "qaPass": "Passed the full-resolution check",
+    "qaWarn": "Ready, with a note from the quality check",
+    "qaBody": "{passed} of {total} checks pass on the final render: LinkedIn's hidden zones, contrast, light and typography.",
+    "groups": {
+      "banner": "Banner",
+      "profile": "Profile photo",
+      "featured": "Featured cards",
+      "post": "Posts"
+    },
+    "groupHint": {
+      "banner": "Upload the HD file for the sharpest result",
+      "profile": "Framed for LinkedIn's circle",
+      "featured": "Add them under Featured on your profile",
+      "post": "Portrait format fills the mobile feed"
+    },
+    "kinds": {
+      "banner": "LinkedIn banner",
+      "profile": "Profile photo",
+      "featured": "Featured card",
+      "post": "Post image"
+    },
+    "alt": {
+      "banner": "Your LinkedIn banner",
+      "profile": "Your profile photo",
+      "featured": "Featured card",
+      "post": "Post image"
+    },
+    "download": "Download",
+    "downloadFile": "Download {name}",
+    "howTitle": "Upload in 5 minutes",
+    "how": {
+      "s1": "On your profile, click the pencil on your banner and upload the banner file.",
+      "s2": "Click your photo → Edit → upload the profile photo. No extra zoom.",
+      "s3": "Add profile section → Featured → Add media, one card at a time.",
+      "s4": "Check your profile on your phone: nothing hides behind your photo."
+    },
+    "openLinkedIn": "Open my LinkedIn profile",
+    "saveTitle": "Keep this kit",
+    "saveBody": "Create a free account to find your designs on any device and update them later.",
+    "saveCta": "Create a free account",
+    "rebuildHint": "Changed something in the Studio? The kit updates automatically.",
+    "rebuild": "Rebuild now"
   },
   "gone": {
     "title": "This design no longer <em>exists</em>",
     "body": "It was deleted, maybe from My designs in another tab, or the link is incomplete. Your other designs are safe.",
     "new": "Start a new design",
     "designs": "My designs"
+  },
+  "auth": {
+    "home": "Banner Studio home",
+    "signinMetaTitle": "Sign in",
+    "signupMetaTitle": "Create your free account",
+    "signinTitle": "Welcome <em>back</em>.",
+    "signupTitle": "Start <em>free</em>.",
+    "signinLede": "Pick up your designs where you left them.",
+    "signupLede": "Save your banners, come back from any device, export your full kit.",
+    "name": "Full name",
+    "namePlaceholder": "Alex Laurent",
+    "email": "Work email",
+    "password": "Password",
+    "passwordHint": "At least 8 characters.",
+    "createCta": "Create free account",
+    "signinCta": "Sign in",
+    "haveAccount": "Already have an account?",
+    "noAccount": "New here?",
+    "signinLink": "Sign in",
+    "signupLink": "Create a free account",
+    "legal": "By continuing you agree to our Terms and Privacy policy. Not affiliated with LinkedIn.",
+    "perks": {
+      "one": "12 designer styles, previewed with your own words and photo",
+      "two": "Banner, profile photo and Featured cards that match",
+      "three": "Checked against LinkedIn's crop on desktop and mobile"
+    },
+    "errors": {
+      "invalid_name": "Please enter your name.",
+      "invalid_email": "Please enter a valid email address.",
+      "weak_password": "Use at least 8 characters.",
+      "missing_password": "Please enter your password.",
+      "email_taken": "An account already exists with this email. Sign in instead.",
+      "bad_credentials": "Email or password is incorrect.",
+      "rate_limited": "Too many attempts. Please wait a few minutes.",
+      "network": "We couldn't reach the server. Check your connection and try again.",
+      "unknown": "Something went wrong on our side. Please try again."
+    }
+  },
+  "legal": {
+    "updated": "Last updated · December 2026",
+    "draft": "Draft in plain language, pending legal review before public launch.",
+    "privacy": {
+      "title": "Privacy policy",
+      "lede": "What we collect, why, and how to have it deleted.",
+      "sections": {
+        "s1": {
+          "h": "What we collect",
+          "p": "Your account: name, email and a securely hashed password.\nYour projects: the words you type, the photo and logo you upload, and the designs you create.\nTeam enquiries: the details you send through the “Book a team demo” form."
+        },
+        "s2": {
+          "h": "How we use it",
+          "p": "Only to run the service: draft your copy, process your photo, render and export your designs, and keep you signed in.\nWe never sell your data and never use your photos or words to train AI models."
+        },
+        "s3": {
+          "h": "Where it is processed",
+          "p": "Photos are cut out and relit by open-source models on our own servers. Copy suggestions come from a model we host ourselves. No third-party AI service receives your content."
+        },
+        "s4": {
+          "h": "Cookies",
+          "p": "One session cookie keeps you signed in, and one anonymous cookie lets you keep a design before you create an account. No advertising or tracking cookies."
+        },
+        "s5": {
+          "h": "Your rights",
+          "p": "Delete a project at any time from “My designs”; its photo and files are deleted with it. To delete your account or export your data, contact us and we will do it within 30 days."
+        }
+      }
+    },
+    "terms": {
+      "title": "Terms of use",
+      "lede": "The short version: your content stays yours, and please use the service fairly.",
+      "sections": {
+        "s1": {
+          "h": "Your content",
+          "p": "You own the words, photos and logos you upload and the banners you export. You confirm you have the right to use them (for example, a photo of yourself)."
+        },
+        "s2": {
+          "h": "Our styles",
+          "p": "The styles, layouts and templates are ours. You may use exported files for your own profiles and marketing, but not resell the templates themselves."
+        },
+        "s3": {
+          "h": "Fair use",
+          "p": "Don't upload content that is illegal, impersonates someone else or infringes others' rights. We may suspend accounts that do."
+        },
+        "s4": {
+          "h": "LinkedIn",
+          "p": "Banner Studio is not affiliated with or endorsed by LinkedIn. We never log in to or scrape LinkedIn; you upload your files yourself."
+        },
+        "s5": {
+          "h": "The service",
+          "p": "We work hard to keep the service available and your designs safe, but it is provided as is. We may update these terms and will tell you about important changes."
+        }
+      }
+    }
   }
 }

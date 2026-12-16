@@ -11,8 +11,20 @@ import { midnightGlow } from "./midnight-glow";
 import { emberNoir } from "./ember-noir";
 import { goldPrestige } from "./gold-prestige";
 import { cleanLight } from "./clean-light";
+import { deeptechMagenta } from "./deeptech-magenta";
+import { crimsonGrid } from "./crimson-grid";
+import { emeraldCapital } from "./emerald-capital";
+import { violetPulse } from "./violet-pulse";
+import { arcticTeal } from "./arctic-teal";
+import { tealCopper } from "./teal-copper";
+import { periwinkleGlass } from "./periwinkle-glass";
+import { editorialBlush } from "./editorial-blush";
 
-export const STYLE_PACKS: StylePack[] = [midnightGlow, emberNoir, goldPrestige, cleanLight];
+/** Gallery order. */
+export const STYLE_PACKS: StylePack[] = [
+  midnightGlow, emberNoir, deeptechMagenta, crimsonGrid, goldPrestige, emeraldCapital,
+  violetPulse, arcticTeal, tealCopper, periwinkleGlass, cleanLight, editorialBlush,
+];
 export const PACKS: Record<string, StylePack> = Object.fromEntries(STYLE_PACKS.map((p) => [p.id, p]));
 export const DEFAULT_STYLE = midnightGlow.id;
 
@@ -64,8 +76,10 @@ export function packTheme(pack: StylePack, choice: ThemeChoice = {}): Theme {
     colors,
     fonts: {
       sans: fontStack(sansId),
+      // An advanced font override replaces the whole voice: headline = the chosen face.
+      display: !sansOverridden && voice.display ? fontStack(voice.display) : undefined,
       serif: fontStack(serifId),
-      headlineWeight: fontWeight(sansId, sansOverridden ? (display ? 800 : 650) : voice.weight),
+      headlineWeight: fontWeight(!sansOverridden && voice.display ? voice.display : sansId, sansOverridden ? (display ? 800 : 650) : voice.weight),
       headlineTracking: sansOverridden ? (display ? 0.005 : -0.035) : voice.tracking,
       lineHeight: sansOverridden ? (display ? 0.98 : undefined) : voice.lineHeight,
       uppercase: sansOverridden ? display : voice.uppercase,
@@ -78,6 +92,9 @@ export function packTheme(pack: StylePack, choice: ThemeChoice = {}): Theme {
     glass: pack.tokens.glass,
     chip: pack.tokens.chip,
     texture: pack.tokens.texture,
+    accentMark: pack.tokens.accentMark,
+    labelTag: pack.tokens.labelTag,
+    chipsBar: pack.tokens.chipsBar,
     special: specialOn && pack.decor.specials[0]
       ? { kind: pack.decor.specials[0], intensity: Math.min(1, Math.max(0, choice.specialIntensity ?? 0.7)) }
       : undefined,

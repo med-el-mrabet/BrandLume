@@ -130,10 +130,13 @@ function generateDark(palette: BrandPalette, ref?: Theme["colors"]): GeneratedCo
   // HSL lightness lies about brightness (green/yellow at L 50 % is far brighter than blue), so
   // the lit colours are capped by LUMINANCE at the style's levels: whatever the hue, the light
   // behind the headline stays dark enough for the text (art director "light-contrast").
-  const baseFrom = capLuminance(base.h, baseSat, 5, lv.baseFrom);
-  const baseTo = capLuminance(base.h, baseSat, 20, lv.baseTo);
-  const glow = capLuminance(base.h, clamp(baseSat + 10, 0, 100), 52, lv.glow);
-  const glow2 = capLuminance(base.h, baseSat, 36, lv.glow2);
+  // Yellows, olives and limes can't be dark without turning khaki/brown ("swamp"). For them the
+  // background is the style's own (or a deep warm neutral) and the brand lives in the accent.
+  const muddy = baseSat >= 8 && base.h >= 38 && base.h <= 105;
+  const baseFrom = muddy ? (ref?.baseFrom ?? capLuminance(30, 10, 5, lv.baseFrom)) : capLuminance(base.h, baseSat, 5, lv.baseFrom);
+  const baseTo = muddy ? (ref?.baseTo ?? capLuminance(30, 10, 20, lv.baseTo)) : capLuminance(base.h, baseSat, 20, lv.baseTo);
+  const glow = muddy ? (ref?.glow ?? capLuminance(30, 14, 52, lv.glow)) : capLuminance(base.h, clamp(baseSat + 10, 0, 100), 52, lv.glow);
+  const glow2 = muddy ? (ref?.glow2 ?? capLuminance(30, 10, 36, lv.glow2)) : capLuminance(base.h, baseSat, 36, lv.glow2);
 
   // Lift the accent until it reads on the deep base (≥ 4.5:1 against the lighter end).
   let accL = clamp(acc.l, 55, 80);
@@ -142,7 +145,9 @@ function generateDark(palette: BrandPalette, ref?: Theme["colors"]): GeneratedCo
   const accentLight = hslToHex({ h: acc.h, s: accSat, l: Math.max(88, accL + 10) });
   const onAccent = contrastRatio(accent, "#ffffff") >= 4.5 ? "#ffffff" : hslToHex({ h: acc.h, s: 60, l: 7 });
 
-  const textBase = hslToHex({ h: base.h, s: Math.min(baseSat, 80), l: 90 });
+  const textHue = muddy ? hexToHsl(baseTo).h : base.h;
+  const textSat = muddy ? Math.min(hexToHsl(baseTo).s, 60) : baseSat;
+  const textBase = hslToHex({ h: textHue, s: Math.min(textSat, 80), l: 90 });
   return {
     baseFrom,
     baseTo,
@@ -151,7 +156,7 @@ function generateDark(palette: BrandPalette, ref?: Theme["colors"]): GeneratedCo
     accent,
     accentLight,
     onAccent,
-    text: hslToHex({ h: base.h, s: Math.min(baseSat, 100), l: 97.5 }),
+    text: hslToHex({ h: textHue, s: Math.min(textSat, 100), l: 97.5 }),
     textMuted: rgba(textBase, 0.72),
     textSubtle: rgba(textBase, 0.52),
     contrast: Math.round(contrastRatio(accent, baseTo) * 10) / 10,

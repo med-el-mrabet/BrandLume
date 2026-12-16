@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 from dotenv import load_dotenv
@@ -35,10 +36,15 @@ FACE_LANDMARKER_SHA256 = "64184e229b263107bc2b804c6625db1341ff2bb731874b0bcc2fe6
 #: Local model assets (downloaded once, pinned by sha256).
 REMBG_MODEL = "birefnet-portrait"  # MIT; rembg downloads it to U2NET_HOME
 REALESRGAN_BIN = ASSETS_DIR / "realesrgan" / "realesrgan-ncnn-vulkan"  # BSD-3, release v0.2.5.0
+# Same release for each OS (the Docker image runs the Linux build on Mesa's CPU Vulkan driver).
+_REALESRGAN_BUILDS = {
+    "darwin": ("macos", "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a"),
+    "linux": ("ubuntu", "e5aa6eb131234b87c0c51f82b89390f5e3e642b7b70f2b9bbe95b6a285a40c96"),
+}
+_esr_os, REALESRGAN_ZIP_SHA256 = _REALESRGAN_BUILDS["darwin" if sys.platform == "darwin" else "linux"]
 REALESRGAN_ZIP_URL = (
-    "https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-macos.zip"
+    f"https://github.com/xinntao/Real-ESRGAN/releases/download/v0.2.5.0/realesrgan-ncnn-vulkan-20220424-{_esr_os}.zip"
 )
-REALESRGAN_ZIP_SHA256 = "e0ad05580abfeb25f8d8fb55aaf7bedf552c375b5b4d9bd3c8d59764d2cc333a"
 GFPGAN_ONNX = ASSETS_DIR / "gfpgan" / "gfpgan_1.4.onnx"  # GFPGAN v1.4 (Apache-2.0), ONNX export by facefusion
 GFPGAN_URL = "https://github.com/facefusion/facefusion-assets/releases/download/models-3.0.0/gfpgan_1.4.onnx"
 GFPGAN_SHA256 = "accc4757b26bdb89b32b4d3500d4f79c9dff97c1dd7c7104bf9dcb95e3311385"

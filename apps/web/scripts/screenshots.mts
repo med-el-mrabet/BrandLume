@@ -12,7 +12,9 @@ const BASE = process.env.BASE_URL ?? "http://localhost:3000";
 const [outArg, ...routeArgs] = process.argv.slice(2);
 const outDir = resolve(outArg ?? "out/ui/latest");
 const routes = routeArgs.length ? routeArgs : ["/", "/fr", "/design"];
-const viewports = { desktop: { width: 1440, height: 900 }, mobile: { width: 390, height: 844 } } as const;
+const viewports = { desktop: { width: 1440, height: 900 }, laptop: { width: 1280, height: 800 }, tablet: { width: 834, height: 1112 }, mobile: { width: 390, height: 844 } } as const;
+/** 1440 + 390 in both themes (the review set); 1280 and tablet in dark only (responsive check). */
+const themesFor = (vp: string) => (vp === "laptop" || vp === "tablet" ? (["dark"] as const) : themes);
 const themes = ["dark", "light"] as const;
 
 mkdirSync(outDir, { recursive: true });
@@ -21,7 +23,7 @@ const errors: string[] = [];
 try {
   for (const route of routes) {
     for (const [vpName, vp] of Object.entries(viewports)) {
-      for (const theme of themes) {
+      for (const theme of themesFor(vpName)) {
         const ctx = await browser.newContext({ viewport: vp, deviceScaleFactor: vpName === "mobile" ? 2 : 1 });
         await ctx.addInitScript((th) => localStorage.setItem("theme", th), theme);
         const page = await ctx.newPage();

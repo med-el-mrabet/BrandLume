@@ -1,0 +1,141 @@
+# Demo-ready build — progress log
+
+Read this first after a restart / compaction. Work happens in the worktree
+`.claude/worktrees/style-packs` (branch `style-packs`). Main checkout has another session's
+uncommitted Company-mode files: never touch it until the final merge.
+
+## Owner decisions (2026-12-16)
+1. Backup first ✅ — `wip/backup-dec16` (Company mode + main checkout, 62fd284) and
+   `wip/backup-dec16-style-packs` (265ab43). Two branches because the snapshots have different
+   bases (main vs app-v1); both made from a temporary index, no working tree touched.
+2. Merge style packs, keep the 4 finished styles, build the other 8 with the same structure.
+3. Merge the `kit` branch for export (don't rebuild).
+4. Landing rewritten for a hosted SaaS (accounts, "free to start"); showcase = real styles,
+   one style per banner, sample profiles + placeholder photos.
+5. Company mode stays on its own branch (`wip/backup-dec16`), out of this version.
+- Work autonomously; reviewer subagent per phase (≥ 8/10 per screen, ≤ 3 rounds);
+  e2e + dead-button audit + style matrix must pass before moving on; commit per phase.
+
+## Isolated test stack (never the owner's :3000)
+- web :3100 (`STORAGE_DIR=storage-test NEXT_DIST_DIR=.next-test STUDIO_TEST_HOOKS=1`, from apps/web)
+- engine :4200 `WEB_URL=http://localhost:3100 pnpm --filter @banner/art-director serve`
+- vision :8100 from this worktree's services/vision with the MAIN checkout's venv + .env;
+  `services/vision/.assets` is a symlink to the main checkout's models (else it re-downloads 1.3 GB).
+- test photos copied into services/vision/test_photos (gitignored).
+
+## Audit (Step 0) — baseline = app-v1 + style-packs WIP
+Works: monorepo, renderer + art director + safe zones + light checks, seeded lighting, theme
+generator, photo pipeline (local), i18n EN/FR/AR, landing, /design, quick start (form/paste/PDF,
+photo SSE, live gallery, top 3), Studio editor (4 artboards, inline edits, guardrails, checks,
+versions), dead-button audit + e2e specs, style-pack structure with 4 styles.
+Missing / broken: 8 styles; delivery page is a "next step" stub; kit branch (export, ZIP, PDF)
+unmerged; landing copy says "runs on your machine / no account", showcase = Midnight Glow
+recolours without photos; no accounts; no demo mode; no simple/advanced mode, undo, tour,
+filters by mood, "Surprise me"; no Dockerfile / deploy docs.
+
+## Phases
+1. Landing (SaaS rewrite, real-style showcase with photos) + design system + accounts.
+2. The 12 style packs (8 new + polish), review grid per style vs reference.
+3. Gallery + Studio customisation UX (simple/advanced, undo, tips, tour, filters, preview).
+4. Delivery (kit merge, 3× export, ZIP, guide) + demo mode + polish + Docker/README.
+
+Reference → style map (references/Banners in the MAIN checkout, gitignored):
+Midnight Glow #1/#5 · Ember Noir #4 · Deeptech Magenta #6 · Crimson Grid #7 · Gold Prestige #11/#13 ·
+Emerald Capital #12 · Violet Pulse #9 · Arctic Teal #16 · Teal & Copper #8 · Periwinkle Glass #10 ·
+Clean Light #18 · Editorial Blush #2 (file order = `ls references/Banners`).
+
+## Status
+- [ ] Phase 1  - [ ] Phase 2  - [ ] Phase 3  - [ ] Phase 4
+
+## Decisions log
+- Phase order: the 12 styles are built FIRST (landing showcase, gallery and Studio all need them);
+  then landing + design system + accounts, then Studio UX, then delivery. Same 4 phases otherwise.
+- Placeholder photos (landing showcase): faceless sculpted "clay" busts drawn in SVG (several hair /
+  clothing variants), NOT stock photos — a real person's face next to an invented name and job title
+  would be misleading (and test photos are third-party, never committed). Real, model-released photos
+  can replace them later: same file names in apps/web/public/samples/people/, then `pnpm samples`.
+- Review grids use a real local cutout (gitignored test asset), only for internal review.
+- Baseline tests (before any change): 12 failures, mostly dev-server compile timeouts while templates
+  were being edited mid-run + "My designs" click with no visible effect. Re-run on a quiet server per phase.
+- Accounts: email + password (scrypt, SQLite, httpOnly session cookie), no third-party keys needed.
+  Anyone can start without an account ("free to start"); projects belong to an anonymous visitor
+  cookie until sign-up/sign-in claims them. Export is NOT gated behind an account (a soft "save your
+  work" prompt only): a demo must never stall on a sign-up wall. Someone else's project answers 404.
+- Phase 1 review round 1 (independent reviewer, out/demo/phase-1/review-round-1.md): avg 6.3, no style ≥ 8.
+  Fixes applied (round 2 pending):
+  · Readable at LinkedIn scale: chips/CTA 21 px, labels 17 px caps, stats 24/17, subline 21, avatars 38 px
+    light discs; fewer chips rather than smaller ones (max 3, 2 when proof + CTA share the row).
+  · Quote line off by default (decor toggle stays), headline grows; bottom row = chips | proof · stats · CTA.
+  · Classic + photo: the head fills the top-left zone → no role pill there; role leads the column and the
+    avatar proof joins the bottom row; at most 2 logos (≤ 270 px) beside the head.
+  · Signatures (Theme tokens): Crimson = chips in ONE glass bar; Gold = solid gold label tag + olive-gold
+    base; Emerald = drawn underline under the accent; Periwinkle = glass highlight pill on the accent;
+    Editorial = serif-led headline (Playfair roman + italic) — a deliberate exception to hard rule 1 for
+    this one style, as in its reference; Deeptech = condensed caps headline with a readable Sora body;
+    Violet = violet light rising from the bottom-right + stronger grid.
+  · Decors rebuilt: Ember flame ribbons (no hairlines), Gold large soft bokeh, Crimson faint perspective
+    grid (no laser lines), Arctic diagonal sheen (was a synthwave floor: decor id "sheen"), Teal & Copper
+    filled copper/teal colour blocks (was empty frames: "color-blocks"), Periwinkle = the user's own
+    screenshots as glass tiles, else glass orbs (never skeleton UI), Clean Light card shows only the
+    user's own words/stat, Editorial without orphan dots; Deeptech planet + Emerald curve + Ember floor
+    ribbon moved out of the mobile photo circle.
+  · ~20 off-identity palettes replaced by in-family ones; Periwinkle variants derived by HSL shift of its
+    own colours (shiftedPalette) so they stay bright mid-tones.
+  · Brand generator: yellow/olive/lime brand bases keep the style's own background (no "swamp"), brand
+    hue goes to the accent.
+  · Headline parts: no space inserted before closing punctuation ("data ." bug); italic accent paint box
+    widened (Newsreader "f" was clipped); last-resort headline floor 30 px for very long copy.
+  · Review grids now process the test photo through services/vision PER STYLE (`styles:grid -- --vision
+    <photo>`), exactly like the product: style grade + rim light; Editorial photo grade high-key.
+- Round-1 follow-ups (Dec 16 evening):
+  · Bottom row fitting keeps ≥ 1 chip: drop trailing chips, then the row's avatar proof, then its stats,
+    and only then the last chip (fixed Classic + photo "CTA in the mobile crop" on every Midnight/Ember tile).
+  · Bottom row reads left → right (chips · stats · CTA), no flex spacer: a dropped chip never leaves a hole.
+  · Periwinkle: no-photo orbs float above the profile-photo circles (light-photo-zone in Centred);
+    floor glow softened; Ocean glass deepened (h −26, l −20) to pass headline contrast.
+  · Grid/matrix runs use a PRODUCTION snapshot (`NEXT_DIST_DIR=.next-grid next build && next start -p 3200`)
+    so editing code during a run can't recompile the server mid-render (the cause of every timeout so far).
+  · `next build` was broken (useSearchParams without Suspense in the locale toggle → prerender error):
+    fixed; a production build is now part of every phase check (it is what gets deployed).
+- Phase 3 (UX) decisions:
+  · Style discovery logic lives in one module (apps/web/src/lib/studio/styles.ts): intake industry →
+    pack industries ranking, "Recommended" = top-ranked pack, mood filter, "Surprise me" = random other
+    style + palette + voice + light seed. Used by both the quick start and the Studio Style panel.
+  · Quick start style step: all 12 packs with the user's words + photo, mood chips, Surprise me,
+    colourway row for the selected style, Recommended badge. `?style=` (landing "Use this style") wins
+    over the recommendation.
+  · Demo mode ("Try with a sample profile"): the server action fills the new project with a fictional
+    profile (EN: Alex Laurent, analytics; FR: Camille Roy, communication) + the matching clay-bust cutout
+    as a ready "processed" photo (sample: true) → opens directly on the 12-style gallery with a demo bar
+    ("Use my details" / "Use my photo"). Touch-up is disabled for the sample; uploading replaces it.
+  · Studio Style panel = Simple / Advanced (remembered per browser). Simple: 12 style thumbnails with mood
+    filter + Recommended, 3 layouts (Classic / Spotlight / Centred), 3 named font voices, detail toggles
+    (logos, avatars, stats, chips, quote, CTA, the style's signature decor) — toggles for content the user
+    hasn't entered are disabled with "Add it in Content". Advanced adds: headline + accent font pickers
+    (every free font in FONTS), headline size, spacing (new spec knob `spacing` 0.75–1.3 scaling the column
+    gaps), max chips, decor intensity. Colours (curated swatches, brand, auto-corrected picker) and Light
+    (Shuffle light, glow/angle) panels were already there.
+  · Art director variants: with a photo = Classic + Spotlight × 3 headlines (Centred hides the person);
+    without = Classic + Centred.
+  · Studio tour: 5 steps (canvas, style panel, tips, preview, deliver), spotlight + card, skippable (×,
+    Skip, Esc), keyboard arrows, replay from the "?" button; auto-starts once per browser, never under
+    automation (navigator.webdriver) so tests aren't blocked.
+  · Copy for a hosted SaaS: removed every "on this computer / on your machine" string.
+  · Sign-in `next` hardened: same-site paths only, no `/\` or control characters.
+
+## Phase 4 — export (in progress, 2026-12-16)
+Done:
+- Renderer `capture()` (3× element screenshot, cached) + `pdf()`.
+- Engine `POST /export` (`packages/art-director/src/export.ts`, `guide.ts`). It runs the art-director review, captures banner/profile/featured/posts at 3× and downscales them with sharp (lanczos3). It then builds an EN/FR upload-guide PDF and a ZIP (fflate) in a named folder, with clear file names (01-linkedin-banner-1584x396.png …).
+- Web `GET/POST /api/projects/[id]/export` (SSE). It reuses the kit when the design is unchanged (hash of the input, `exports/latest.json`). Files support `?download=1`.
+- Real Delivery page (`components/studio/delivery.tsx`): a building state with steps and progress, a QA card, per-file downloads, ZIP, guide, upload steps, "save your kit" for visitors, and error + retry. EN/FR messages.
+- docker-compose: the engine shares the `studio-data:/data` volume.
+- Verified on :3100: the demo project exports in 52 s with 8 files at exact sizes, a 6.6 MB ZIP, the guide PDF and a QA score of 96.
+- Samples 15/15 and the full grid of 12 styles pass on the :3200 snapshot.
+
+Next:
+- Re-render the guide after the layout tightening (the profile section was pushed to page 2) and check every page.
+- Read the style-matrix result.
+- Screenshot the Delivery page (out/demo/phase-4).
+- Run the reviewer rounds for phases 1–4; test:audit + test:e2e:app; delete packages/renderer/*-tmp.mts.
+- Merge to main; stop servers :3100/:3200/:4200; write the final report.

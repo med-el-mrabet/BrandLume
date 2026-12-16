@@ -92,10 +92,27 @@ language, must pass, `brokenTestSpecs` = must be flagged) and this section.
   ≥ **3**. `light-photo-zone`: p90 luminance inside each profile-photo circle < **75 %** of the canvas peak (p99.5).
 - Fonts are loaded once in `apps/web/src/app/fonts.ts` via `next/font` (shared by both root layouts) and exposed as CSS variables (`--font-geist`, `--font-instrument-serif`, `--font-inter`, `--font-playfair`, `--font-ar-*`). New fonts go there AND into `DESIGN_FONTS` (art-director.ts).
 
-## Adding a style
-1. `packages/templates/src/themes/<id>.ts` implementing `Theme` (incl. `lighting` ranges + `defaults`); register in `themes/index.ts`.
-2. If it needs a new layout, add a template component and route it in `Banner.tsx`.
-3. `pnpm render:test`, look at `out/`, compare with `references/Banners/`, fix, repeat.
+## Style packs — 12 styles (`packages/templates/styles/<id>/index.ts`, types in `styles/types.ts`)
+Every style is a `StylePack`; `themes` / `PRESET_OPTIONS` are DERIVED from the packs (`packTheme(pack, choices)`):
+name + tagline + moods + industries (gallery filters / recommendation), `tokens` (glass, chip, texture + optional
+signature: `accentMark` "pill" | "underline", `labelTag` solid tag label, `chipsBar` chips in one glass bar),
+5 curated `palettes` (+ "My brand colours" via the generator; `shiftedPalette` = HSL shift of the pack's own
+colours), 3 font `voices` (modern / elegant / bold: sans, serif, optional condensed `display`, weight, tracking,
+`accent` "serif-italic" | "colour"), 3 `layouts` (Classic `text-right-photo-left`, Spotlight `photo-right`,
+Centred `text-center`), `decor` (one signature `special` + default toggles; quote off by default) and `lighting`
+ranges. Styles: Midnight Glow, Ember Noir, Deeptech Magenta, Crimson Grid, Gold Prestige, Emerald Capital, Violet
+Pulse, Arctic Teal, Teal & Copper, Periwinkle Glass, Clean Light, Editorial Blush (reference map in PROGRESS.md).
+Exception to hard rule 1: Editorial Blush is serif-led (Playfair roman + italic), as in its reference.
+
+Adding / changing a style:
+1. New folder `styles/<id>/index.ts` (copy a pack), register in `styles/index.ts`; photo light in `themes/photo-light.json`.
+2. Build a PRODUCTION snapshot so edits can't recompile the server mid-run:
+   `cd apps/web && STORAGE_DIR=$PWD/../../storage-test APP_ORIGIN=http://localhost:3200 NEXT_DIST_DIR=.next-grid pnpm exec next build && … next start -p 3200`.
+3. `BASE_URL=http://localhost:3200 pnpm styles:grid -- --only <id> --vision $PWD/services/vision/test_photos/<photo>`
+   (every palette × layout, the photo processed by services/vision PER STYLE like the product) → `out/styles/<id>.png`
+   + `tiles/`; failing tiles print the failing criteria. `pnpm test:styles` = the full matrix (all specs × styles
+   × palettes × voices × layouts), must be all green. `pnpm samples` re-renders the landing showcase.
+4. Compare with the reference (`scripts/review/style-sheets.py`), fix, repeat.
 
 ## Hard design rules (every template, every style)
 1. **Two-font headline**: heavy, tightly tracked sans + exactly ONE word in an italic serif.
@@ -296,7 +313,16 @@ Fix vocabulary (zod `Fix`, all spec fields): `headlineScale` 0.7–1.3, `accentI
 Landing CTA ──(server action POST)──▶ /studio/[id]/start ──▶ /studio/[id] ──▶ /studio/[id]/deliver
  quick start: About (form | paste | own LinkedIn PDF) → Photo (upload + SSE steps) → Style (live gallery) → top 3
 ```
-- **Storage** (no login in v1): SQLite via Node's built-in `node:sqlite` behind Drizzle's proxy driver
+- **Accounts** (`src/server/auth.ts`, `api/auth/*`): email + password (scrypt), session cookie `bs_sid` (stored
+  hashed), anonymous visitor cookie `bs_vid`. A project's owner is `u:<id>` or `v:<vid>`; signing in claims the
+  visitor's projects; someone else's project answers 404 (`ownedProject`). Nobody needs an account to design or
+  export. Test-only header `x-test-all-owners: 1` works only with `STUDIO_TEST_HOOKS=1`.
+- **Demo mode** ("Try with a sample profile", `demo=1` on the start action): `src/server/demo.ts` fills the project
+  with a fictional profile + a ready clay-bust cutout (`photo.sample`) → straight to the 12-style gallery.
+- **Style discovery** (`src/lib/studio/styles.ts`): industry → recommended style, mood filter, Surprise me; shared
+  by the quick start gallery and the Studio Style panel (Simple / Advanced). First Studio visit = skippable tour
+  (`editor/tour.tsx`, never under automation).
+- **Storage**: SQLite via Node's built-in `node:sqlite` behind Drizzle's proxy driver
   (`src/server/db.ts`, `schema.ts`: `projects`, `versions`), files under `storage/projects/<id>/…` behind the
   `FileStore` interface (`src/server/storage.ts`), served by `GET /api/files/<key>` (immutable keys).
   Only `src/server/projects.ts` touches the DB → Supabase can replace it.
@@ -322,14 +348,16 @@ Landing CTA ──(server action POST)──▶ /studio/[id]/start ──▶ /st
 "Adjusted to keep your design clean", never an error):
 - Text limits per field (eyebrow 60, headline ≤ 10 words / 90 chars, subline 140, chip 28 × 4, CTA 24, card/post
   fields); headline = one word per part with EXACTLY one accent (missing → most meaningful word picked).
-- Only user layouts (`text-right-photo-left`, `text-center`), knobs clamped (`headlineScale` 0.7–1.3, `scrim`,
+- Only user layouts (`text-right-photo-left`, `photo-right`, `text-center`), knobs clamped (`headlineScale` 0.7–1.3, `spacing` 0.75–1.3, `scrim`,
   `photoAdjust` dx −90…90 / dy −40…60 / zoom 0.85–1.2, profile zoom 0.8–1.5, x/y ±20 %).
 - Light knobs are POSITIONS inside the preset's ranges (`spec.light`, `adjustLighting`): a streak angle that would
   cross the text column walks back until valid ("angle limited…").
 - Colours only through the theme generator: any custom colour is deepened / lifted to ≥ 4.5:1 and the UI says
-  "Adjusted for readability" with the new ratio. Fonts: 3 curated pairs per preset (`PRESET_OPTIONS`).
-- The template enforces the rest: auto-fit headline, locked hierarchy, chips hidden (never squeezed) when the row
-  is full, text column fixed outside every hidden zone. Photo drag/zoom snaps to the ideal head position.
+  "Adjusted for readability" with the new ratio. Fonts: 3 named voices per style in Simple mode; Advanced mode
+  picks any free font in `FONTS` (headline sans + accent serif), headline size, spacing, max chips, decor intensity.
+- The template enforces the rest: auto-fit headline (line-count test with 0.3 × size slack for the taller italic
+  accent line), locked hierarchy, bottom row chips → proof → CTA left to right: trailing chips hide first, then the
+  row's avatars, then its stats, then the last chip (never squeezed), text column fixed outside every hidden zone. Photo drag/zoom snaps to the ideal head position.
 - Quality panel = live DOM checks (`src/lib/studio/checks.ts`: safe zones measured like the renderer, palette
   contrast, headline size, text length, accent, photo resolution) + the engine's scorecard; each issue has a
   one-click "Fix it" (art-director fixes, else a local heuristic). Delivery stays possible but warns below 80.

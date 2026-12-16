@@ -10,7 +10,8 @@ const esc = (s: string) => s.replace(/[<>&"']/g, (c) => `&#${c.charCodeAt(0)};`)
 
 export function placeholderLogoSvg(name: string): string {
   const label = esc(name.toUpperCase().slice(0, 18));
-  const w = 64 + label.length * 19;
+  // Bold 28 px caps + 2 px tracking ≈ 22–23 px per glyph (19 clipped "NORTHWIND" to "NORTHWINI").
+  const w = 72 + label.length * 24;
   return `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="60" viewBox="0 0 ${w} 60">` +
     `<g fill="#ffffff"><path d="M8 46 L26 10 L44 46 Z" opacity="0.95"/><circle cx="26" cy="34" r="6" fill-opacity="0.45"/></g>` +
     `<text x="58" y="41" font-family="Helvetica, Arial, sans-serif" font-size="28" font-weight="700" letter-spacing="2" fill="#ffffff">${label}</text></svg>`;

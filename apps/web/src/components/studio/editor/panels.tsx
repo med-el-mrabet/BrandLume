@@ -24,9 +24,9 @@ import { useWidth } from "../shared";
 import { AccentPicker, SuggestionButton } from "./canvas";
 import type { StudioStore } from "./store";
 
-const brandOf = (d: StudioDoc, about: About) => d.banner.brand ?? { name: about.name || "Me" };
+export const brandOf = (d: StudioDoc, about: About) => d.banner.brand ?? { name: about.name || "Me" };
 
-function Section({ title, children, action, id }: { title: string; children: React.ReactNode; action?: React.ReactNode; id?: string }) {
+export function Section({ title, children, action, id }: { title: string; children: React.ReactNode; action?: React.ReactNode; id?: string }) {
   return (
     <section id={id} className="flex scroll-mt-4 flex-col gap-3 border-b border-line px-4 py-5 last:border-b-0">
       <div className="flex items-center justify-between gap-2">
@@ -39,7 +39,7 @@ function Section({ title, children, action, id }: { title: string; children: Rea
 }
 
 /** Tiny live banner (thumbnails in pickers). */
-function Mini({ spec }: { spec: BannerSpec }) {
+export function Mini({ spec }: { spec: BannerSpec }) {
   const [ref, w] = useWidth<HTMLDivElement>();
   return (
     <div ref={ref} className="pointer-events-none aspect-[4/1] w-full overflow-hidden rounded-md">
@@ -236,69 +236,7 @@ function LogosEditor({ store, projectId }: { store: StudioStore; projectId: stri
 
 /* ── Style ───────────────────────────────────────────────────── */
 
-export function StylePanel({ store, spec, about }: { store: StudioStore; spec: BannerSpec; about: About }) {
-  const t = useTranslations("studio.style");
-  const fonts = PRESET_OPTIONS[spec.style]?.fontPairs ?? PRESET_OPTIONS["midnight-glow"].fontPairs;
-  const curFonts = spec.brand?.fonts ?? (spec.style === "gold-prestige" ? { sans: "inter", serif: "playfair" } : { sans: "geist", serif: "instrument-serif" });
-  return (
-    <div>
-      <Section title={t("preset")}>
-        <div role="radiogroup" aria-label={t("preset")} className="flex flex-col gap-2">
-          {Object.values(themes).map((th) => {
-            const active = spec.style === th.id;
-            return (
-              <button key={th.id} type="button" role="radio" aria-checked={active}
-                onClick={() => store.update((d) => {
-                  // Curated palettes belong to a preset; brand/custom colours travel with the user.
-                  const keep = d.paletteId === "brand" || d.paletteId === "custom";
-                  const brand = d.banner.brand ? { ...d.banner.brand, palette: keep ? d.banner.brand.palette : undefined, fonts: undefined } : undefined;
-                  return { ...d, paletteId: keep ? d.paletteId : PRESET_OPTIONS[th.id].palettes[0].id, banner: { ...d.banner, style: th.id, palette: keep ? "brand" : undefined, voice: undefined, brand } };
-                })}
-                className={cn("rounded-xl border p-1.5 text-start transition-colors", active ? "border-accent shadow-[0_0_0_2px_var(--ring)]" : "border-line hover:border-line-strong")}>
-                <Mini spec={{ ...spec, style: th.id, brand: spec.brand && (store.doc.paletteId === "brand" || store.doc.paletteId === "custom") ? { ...spec.brand, fonts: undefined } : undefined }} />
-                <span className="flex items-center gap-2 px-1 pt-1.5 pb-0.5 text-[13px] font-medium">{th.name}
-                  <span className="truncate text-xs font-normal text-subtle">{th.goodFor.slice(0, 3).join(" · ")}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </Section>
-      <Section title={t("layout")}>
-        <div role="radiogroup" aria-label={t("layout")} className="grid grid-cols-2 gap-2">
-          {(["text-right-photo-left", "text-center"] as const).map((l) => {
-            const active = (spec.layout ?? "text-right-photo-left") === l;
-            return (
-              <button key={l} type="button" role="radio" aria-checked={active} onClick={() => store.update((d) => ({ ...d, banner: { ...d.banner, layout: l } }))}
-                className={cn("rounded-xl border p-1.5 text-start transition-colors", active ? "border-accent shadow-[0_0_0_2px_var(--ring)]" : "border-line hover:border-line-strong")}>
-                <Mini spec={{ ...spec, layout: l }} />
-                <span className="block px-1 pt-1.5 text-xs font-medium">{t(l === "text-center" ? "centered" : "right")}</span>
-              </button>
-            );
-          })}
-        </div>
-      </Section>
-      <Section title={t("fonts")}>
-        <div role="radiogroup" aria-label={t("fonts")} className="flex flex-col gap-1.5">
-          {fonts.map((f) => {
-            const active = curFonts.sans === f.sans && curFonts.serif === f.serif;
-            return (
-              <button key={f.name} type="button" role="radio" aria-checked={active}
-                onClick={() => store.update((d) => ({ ...d, banner: { ...d.banner, brand: { ...brandOf(d, about), fonts: { sans: f.sans, serif: f.serif } } } }))}
-                className={cn("flex items-center gap-3 rounded-xl border px-3 py-2.5 text-start transition-colors", active ? "border-accent bg-accent-soft" : "border-line hover:border-line-strong")}>
-                <span className="text-[22px] leading-none tracking-tight" style={{ fontFamily: `var(--font-${f.sans})`, fontWeight: 650 }}>
-                  Aa<span style={{ fontFamily: `var(--font-${f.serif === "playfair" ? "playfair" : "instrument-serif"})`, fontStyle: "italic", fontWeight: 400 }}> Aa</span>
-                </span>
-                <span className="text-xs text-muted">{f.name}</span>
-              </button>
-            );
-          })}
-        </div>
-        <p className="text-xs text-subtle">{t("fontsHint")}</p>
-      </Section>
-    </div>
-  );
-}
+export { StylePanel } from "./style-panel";
 
 /* ── Colours ─────────────────────────────────────────────────── */
 
@@ -498,7 +436,7 @@ export function PhotoPanel({ store, spec, projectId, photo, onPhoto }: {
           </Section>
           <Section title={t("touchup")}>
             <p className="text-xs text-subtle">{t("touchupHint")}</p>
-            <Button variant="secondary" size="sm" className="self-start" disabled={!p.files.aligned} onClick={() => setTouch(true)}><Brush />{t("touchupOpen")}</Button>
+            <Button variant="secondary" size="sm" className="self-start" disabled={!p.files.aligned || photo?.sample} onClick={() => setTouch(true)}><Brush />{t("touchupOpen")}</Button>
             {photo?.touchedUp && <Badge size="sm" tone="success" className="self-start">{t("touched")}</Badge>}
           </Section>
           <Section title={t("remove")}>

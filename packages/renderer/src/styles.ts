@@ -10,7 +10,7 @@
  *     public/test-assets/local/); default = the committed silhouette.
  * Uses BASE_URL (default http://localhost:3000) like every renderer command.
  */
-import { copyFileSync, mkdirSync, writeFileSync } from "node:fs";
+import { copyFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { chromium } from "playwright";
@@ -58,7 +58,7 @@ async function matrix(): Promise<number> {
 }
 
 /** Realistic review profile (photo, role pill + avatars, chips, stats, CTA). */
-function reviewProfile(photo: string): BannerSpecInput {
+function reviewProfile(photo: BannerSpecInput["photo"]): BannerSpecInput {
   return {
     style: "midnight-glow",
     eyebrow: "Growth & Revenue Advisor",
@@ -83,16 +83,30 @@ async function grids(): Promise<number> {
     photo = `${base}/test-assets/local/${basename(src)}`;
   }
   const seed = opt("seed") ? Number(opt("seed")) : undefined;
+  // --vision <photo>: process the photo through services/vision PER STYLE (cutout + that style's
+  // grade + rim light), exactly like the product does, instead of one plain cutout for all.
+  const visionSrc = opt("vision");
+  const visionUrl = (process.env.VISION_URL ?? "http://localhost:8100").replace(/\/$/, "");
   let failures = 0;
   for (const pack of STYLE_PACKS) {
     if (only?.length && !only.includes(pack.id)) continue;
+    let packPhoto: BannerSpecInput["photo"] = photo;
+    if (visionSrc) {
+      const form = new FormData();
+      form.set("photo", new Blob([readFileSync(visionSrc)]), basename(visionSrc));
+      form.set("style", pack.id);
+      const res = await fetch(`${visionUrl}/process-photo`, { method: "POST", body: form });
+      if (!res.ok) throw new Error(`vision ${res.status}: ${await res.text()}`);
+      packPhoto = (await res.json()) as BannerSpecInput["photo"];
+      console.log(`photo processed for ${pack.id}`);
+    }
     const palettes = [...pack.palettes.map((p) => ({ id: p.id, name: p.name.en })), { id: "brand", name: `Brand colours (${MATRIX_BRAND.palette.base} / ${MATRIX_BRAND.palette.accent})` }];
     const tiles: { file: string; label: string; pass: boolean }[][] = [];
     for (const pal of palettes) {
       const row: { file: string; label: string; pass: boolean }[] = [];
       for (const layout of USER_LAYOUTS) {
         const spec = BannerSpec.parse({
-          ...reviewProfile(photo), style: pack.id, layout, palette: pal.id, lightSeed: seed,
+          ...reviewProfile(packPhoto), style: pack.id, layout, palette: pal.id, lightSeed: seed,
           ...(pal.id === "brand" ? { brand: MATRIX_BRAND } : {}),
         });
         const file = join(outDir, "tiles", `${pack.id}--${pal.id}--${layout}.png`);
@@ -102,7 +116,7 @@ async function grids(): Promise<number> {
         if (failed.length) failures++;
         const contrast = r.review.criteria.find((c) => c.id === "light-contrast")?.summary ?? "";
         row.push({ file, pass: !failed.length, label: `${pal.name} · ${layout}${failed.length ? ` · ✗ ${failed.map((c) => c.id).join(", ")}` : ""} · ${contrast}` });
-        console.log(`${failed.length ? "FAIL" : "ok  "} ${pack.id} ${pal.id} ${layout}`);
+        console.log(`${failed.length ? "FAIL" : "ok  "} ${pack.id} ${pal.id} ${layout}${failed.length ? `  ${failed.map((c) => `${c.id}: ${c.summary}`).join(" · ")}` : ""}`);
       }
       tiles.push(row);
     }

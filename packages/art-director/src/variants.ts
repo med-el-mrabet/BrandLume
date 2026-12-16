@@ -4,9 +4,14 @@ import { words } from "./copy/rules";
 import type { Tunable } from "./fixes";
 import type { Profile } from "./profile";
 
-export const LAYOUTS = ["text-right-photo-left", "text-center"] as const;
+export const LAYOUTS = ["text-right-photo-left", "photo-right", "text-center"] as const;
+type Layout = (typeof LAYOUTS)[number];
 
-export type Variant = { id: string; layout: (typeof LAYOUTS)[number]; option: number; spec: Tunable };
+export type Variant = { id: string; layout: Layout; option: number; spec: Tunable };
+
+/** With a photo: Classic + Spotlight (both show the person). Without: Classic + Centred. */
+export const layoutsFor = (hasPhoto: boolean): Layout[] => (hasPhoto ? ["text-right-photo-left", "photo-right"] : ["text-right-photo-left", "text-center"]);
+const LAYOUT_ID: Record<Layout, string> = { "text-right-photo-left": "R", "photo-right": "S", "text-center": "C" };
 
 /** Style from the industry when the person didn't pick one (only Midnight Glow is built so far). */
 export function pickStyle(p: Profile): string {
@@ -22,13 +27,13 @@ function proofFor(p: Profile): BannerSpecInput["proof"] {
 
 /** 2 layouts × 3 headline options = 6 specs. Each headline word is its own part, so the accent
  *  is exactly one word and the "accentIndex" fix can move it. */
-export function generateVariants(p: Profile, copy: Copy): Variant[] {
+export function generateVariants(p: Profile, copy: Copy, opts: { hasPhoto?: boolean } = {}): Variant[] {
   const out: Variant[] = [];
-  for (const layout of LAYOUTS) {
+  for (const layout of layoutsFor(!!opts.hasPhoto)) {
     copy.options.forEach((o, option) => {
       const ws = words(o.headline);
       out.push({
-        id: `${layout === "text-center" ? "C" : "R"}${option + 1}`,
+        id: `${LAYOUT_ID[layout]}${option + 1}`,
         layout, option,
         spec: {
           style: pickStyle(p),

@@ -5,7 +5,7 @@ import { useTranslations } from "next-intl";
 import { toast } from "sonner";
 import {
   CircleCheck, CloudOff, Columns2, Eye, GalleryHorizontalEnd, History, Image as ImageIcon, Keyboard, Layers, Palette,
-  Redo2, Save, Send, SlidersHorizontal, Sparkles, Sun, Type, Undo2, UserRound, X,
+  CircleHelp, Redo2, Save, Send, SlidersHorizontal, Sparkles, Sun, Type, Undo2, UserRound, X,
 } from "lucide-react";
 import { Banner, BANNER_W, BannerSpec, newLightSeed, type BannerSpecInput } from "@banner/templates";
 import { useRouter } from "@/i18n/navigation";
@@ -21,6 +21,7 @@ import { cn } from "@/lib/utils";
 import { StudioTopBar } from "../topbar";
 import { ProjectGone } from "../project-gone";
 import { Canvas, type Artboard, type Zoom } from "./canvas";
+import { StudioTour, useTour } from "./tour";
 import { ColoursPanel, ContentPanel, KitPanel, LightPanel, PhotoPanel, ProfilePanel, StylePanel } from "./panels";
 import { LinkedInPreview, PreviewControls, QualityPanel, ScoreRing } from "./quality";
 import { useStudioDoc } from "./store";
@@ -181,6 +182,9 @@ export function Studio({ project }: { project: ProjectDTO }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [store, snapshot, artboard]);
 
+  const tour = useTour();
+  const onTourStep = React.useCallback((s: string) => { if (s === "style") setTab("style"); }, []);
+
   const deliver = () => {
     if ((score.card?.overall ?? 0) < 80 || live.some((c) => c.status === "fail")) setDeliverOpen(true);
     else router.push(`/studio/${project.id}/deliver`);
@@ -234,7 +238,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
         <PreviewControls mode={mode} setMode={setMode} zones={zones} setZones={setZones} />
         <LinkedInPreview spec={spec} profile={doc.profile} name={about.name} role={spec.eyebrow} mode={mode} zones={zones} />
       </section>
-      <section className="flex flex-col gap-3" aria-label={t("quality.title")}>
+      <section className="flex flex-col gap-3" aria-label={t("quality.title")} data-tour={wide ? "tips" : undefined}>
         <h2 className="text-xs font-semibold uppercase tracking-[0.1em] text-subtle">{t("quality.title")}</h2>
         <QualityPanel live={live} score={score} onFix={fixLive} onFixCriterion={fixCriterion} />
       </section>
@@ -267,24 +271,25 @@ export function Studio({ project }: { project: ProjectDTO }) {
         right={
           <>
             {!wide && (
-              <Button size="sm" variant="ghost" onClick={() => setChecksOpen(true)} aria-label={t("quality.title")} className="gap-2 px-2">
+              <Button size="sm" variant="ghost" onClick={() => setChecksOpen(true)} aria-label={t("quality.title")} className="gap-2 px-2" data-tour="tips">
                 <ScoreRing score={overall} checking={score.checking} size={26} />
                 <span className="hidden sm:inline">{t("quality.short")}</span>
               </Button>
             )}
             <Tooltip content={t("bar.history")}><Button size="icon-sm" variant="ghost" aria-label={t("bar.history")} onClick={() => setHistoryOpen(true)}><History /></Button></Tooltip>
+            <Tooltip content={t("tour.start")}><Button size="icon-sm" variant="ghost" aria-label={t("tour.start")} onClick={tour.start} data-testid="tour-start"><CircleHelp /></Button></Tooltip>
             <Tooltip content={t("bar.shortcuts")}><Button size="icon-sm" variant="ghost" aria-label={t("bar.shortcuts")} className="hidden md:inline-flex" onClick={() => setKeysOpen(true)}><Keyboard /></Button></Tooltip>
-            <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setPreviewOpen(true)}><Eye />{t("bar.preview")}</Button>
-            <Button size="sm" variant="primary" onClick={deliver} data-testid="deliver"><Send className="rtl:-scale-x-100" /><span className="hidden sm:inline">{t("bar.deliver")}</span></Button>
+            <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setPreviewOpen(true)} data-tour="preview"><Eye />{t("bar.preview")}</Button>
+            <Button size="sm" variant="primary" onClick={deliver} data-testid="deliver" data-tour="deliver"><Send className="rtl:-scale-x-100" /><span className="hidden sm:inline">{t("bar.deliver")}</span></Button>
           </>
         }
       />
 
       <div className="flex min-h-0 flex-1 flex-col md:flex-row">
         {/* Left panel (desktop/tablet); on mobile it sits under the canvas */}
-        {!mobile && <aside aria-label={t("panels.label")} className="flex w-[300px] shrink-0 flex-col border-e border-line bg-panel lg:w-[320px]">{panel}</aside>}
+        {!mobile && <aside aria-label={t("panels.label")} data-tour="style" className="flex w-[300px] shrink-0 flex-col border-e border-line bg-panel lg:w-[320px]">{panel}</aside>}
 
-        <div className={cn("flex min-w-0 flex-col", mobile ? "h-[44dvh] shrink-0 border-b border-line" : "flex-1")}>
+        <div className={cn("flex min-w-0 flex-col", mobile ? "h-[44dvh] shrink-0 border-b border-line" : "flex-1")} data-tour="canvas">
           <div className="flex h-12 shrink-0 items-center gap-2 border-b border-line px-3">
             <Segmented label={t("artboards.label")} size="sm" value={artboard} onValueChange={(v) => { setArtboard(v); setCompare(null); if (v !== "banner" && tab !== "content" && tab !== "colours" && tab !== "light" && tab !== "style") setTab("content"); }}
               options={ARTBOARDS.map((a) => ({ value: a.id, label: <span className={cn(mobile && "sr-only")}>{t(`artboards.${a.id}`)}</span>, icon: a.icon }))} />
@@ -304,7 +309,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
             onBannerRoot={() => undefined} onPhotoTab={() => setTab("photo")} showFrame={showFrame} />
         </div>
 
-        {mobile && <div className="flex min-h-0 flex-1 flex-col bg-panel">{panel}</div>}
+        {mobile && <div data-tour="style" className="flex min-h-0 flex-1 flex-col bg-panel">{panel}</div>}
 
         {wide && <aside aria-label={t("quality.title")} className="w-[360px] shrink-0 overflow-y-auto border-s border-line bg-panel">{right}</aside>}
       </div>
@@ -313,6 +318,8 @@ export function Studio({ project }: { project: ProjectDTO }) {
       <div ref={measureRef} aria-hidden inert className="pointer-events-none fixed top-0 opacity-0" style={{ left: -BANNER_W - 100 }}>
         <Banner spec={spec} />
       </div>
+
+      <StudioTour open={tour.open} onClose={tour.close} onStep={onTourStep} />
 
       {/* Checks drawer (narrow screens) */}
       <Dialog open={checksOpen && !wide} onOpenChange={setChecksOpen}>

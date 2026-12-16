@@ -37,6 +37,8 @@ export type ScriptTypography = {
     /** Start side: italic descenders (p, f, j) hang left of the first letter. */
     padStart: number;
     padEnd: number;
+    /** Net space after the accent word (em) = padEnd + the negative end margin. Default 0. */
+    gapEnd?: number;
   };
   /** Subline, chips, stats, CTA, labels. */
   body: { family: string };
@@ -70,26 +72,28 @@ export function scriptTypography(theme: Theme, lang: Lang): ScriptTypography {
         lineHeight: "inherit", padBlock: 0.3, padStart: 0.06, padEnd: 0.06,
       },
       body: { family: ar.body },
-      subline: { size: 19, lineHeight: 1.65 },
-      label: { size: 14, tracking: 0, transform: "none" },
+      subline: { size: 21, lineHeight: 1.6 },
+      label: { size: 18, tracking: 0, transform: "none" },
     };
   }
   const colourAccent = f.accentMode === "colour";
   return {
     script: "latin",
     headline: {
-      family: f.sans, weight: f.headlineWeight, tracking: f.headlineTracking, lineHeight: f.lineHeight ?? 1.02,
+      family: f.display ?? f.sans, weight: f.headlineWeight, tracking: f.headlineTracking, lineHeight: f.lineHeight ?? 1.02,
       maxSize: f.maxSize ?? 78, minSize: f.uppercase ? 38 : 34, transform: f.uppercase ? "uppercase" : "none",
     },
     accent: colourAccent
-      ? { family: f.sans, style: "normal", weight: f.headlineWeight, scale: f.accentScale ?? 1, tracking: f.headlineTracking, lineHeight: "inherit", padBlock: 0, padStart: 0.04, padEnd: 0.04 }
+      ? { family: f.display ?? f.sans, style: "normal", weight: f.headlineWeight, scale: f.accentScale ?? 1, tracking: f.headlineTracking, lineHeight: "inherit", padBlock: 0, padStart: 0.04, padEnd: 0.04 }
       : {
         family: f.serif, style: "italic", weight: 400, scale: f.accentScale ?? 1.1, tracking: -0.01,
-        lineHeight: 0.9, padBlock: 0, padStart: 0.12, padEnd: 0.08,
+        // Wide end padding: some italics (Newsreader, Fraunces) overhang far past their advance.
+        lineHeight: 0.9, padBlock: 0, padStart: 0.24, padEnd: 0.22, gapEnd: 0.04,
       },
     body: { family: f.sans },
-    subline: { size: 18.5, lineHeight: 1.4 },
-    label: { size: 13, tracking: 0.2, transform: "uppercase" },
+    // Supporting text is read at LinkedIn's 0.51 (desktop) scale: 21 px canvas ≈ 11 CSS px.
+    subline: { size: 21, lineHeight: 1.36 },
+    label: { size: 17, tracking: 0.14, transform: "uppercase" },
   };
 }
 

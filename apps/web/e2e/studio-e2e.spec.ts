@@ -16,7 +16,8 @@ const PHOTO = [
   resolve(__dirname, "../../../../../../services/vision/test_photos/selfie.jpg"),
 ].find((p) => p && existsSync(p)) ?? "";
 
-test("landing → quick start → Studio edits are applied and saved", async ({ page, request }) => {
+test("landing → quick start → Studio edits are applied and saved", async ({ page }) => {
+    const request = page.request;
   test.skip(!PHOTO, "test photo missing: run services/vision/tests/fetch_test_photos.py");
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));

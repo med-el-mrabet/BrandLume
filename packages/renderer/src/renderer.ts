@@ -3,7 +3,8 @@ import { dirname, join } from "node:path";
 import type { ChildProcess } from "node:child_process";
 import { chromium, type Browser, type Page } from "playwright";
 import { BANNER_H, BANNER_W, BannerSpec, RENDER_SCALE, type BannerSpecInput } from "@banner/templates";
-import { specHash } from "./hash";
+import { createHash } from "node:crypto";
+import { getTemplatesFingerprint, RENDERER_VERSION, specHash } from "./hash";
 import { measureLayout, type LayoutReport } from "./layout";
 import { LIGHT_STATS_VERSION, measureLight } from "./light";
 import { reviewLayout, type ArtDirectorReview } from "./art-director";
@@ -104,6 +105,56 @@ export class Renderer {
       copyFileSync(cachePath, opts.outPath);
     }
     return { hash, path: opts.outPath ?? cachePath, cached, layout, review: reviewLayout(layout, spec) };
+  }
+
+  /**
+   * Any canvas page (banner or kit artboard) → PNG at `scale`× its CSS size, content-addressed like
+   * `render` (path + templates fingerprint + scale). Used by the kit export: capture at 3×, then
+   * downscale for the final files (sharper text and light than a 1× screenshot).
+   */
+  capture(input: { path: string; width: number; height: number; scale: number }): Promise<{ path: string; cached: boolean }> {
+    const run = this.queue.then(() => this.captureNow(input));
+    this.queue = run.catch(() => undefined);
+    return run;
+  }
+
+  private async captureNow({ path, width, height, scale }: { path: string; width: number; height: number; scale: number }) {
+    const hash = createHash("sha256").update(`capture|${path}|${width}x${height}@${scale}|tpl:${getTemplatesFingerprint()}|r:${RENDERER_VERSION}`).digest("hex");
+    const out = join(this.cacheDir, `cap-${hash}.png`);
+    if (existsSync(out)) return { path: out, cached: true };
+    await this.getPage(); // launches the browser (and the web server if allowed)
+    const ctx = await this.browser!.newContext({ viewport: { width, height }, deviceScaleFactor: scale });
+    try {
+      const page = await ctx.newPage();
+      await page.goto(`${this.baseUrl}${path}`, { waitUntil: "load" });
+      const el = page.locator('[data-ready="true"]').first();
+      await el.waitFor({ timeout: 45_000 });
+      const tmp = `${out}.${process.pid}.tmp.png`;
+      await el.screenshot({ path: tmp });
+      renameSync(tmp, out);
+    } finally {
+      await ctx.close();
+    }
+    return { path: out, cached: false };
+  }
+
+  /** Print an HTML document to PDF (A4) — e.g. the kit's upload guide. */
+  pdf(html: string, outPath: string): Promise<void> {
+    const run = this.queue.then(async () => {
+      await this.getPage();
+      const ctx = await this.browser!.newContext();
+      try {
+        const page = await ctx.newPage();
+        await page.setContent(html, { waitUntil: "load" });
+        await page.evaluate(() => document.fonts.ready);
+        mkdirSync(dirname(outPath), { recursive: true });
+        await page.pdf({ path: outPath, format: "A4", printBackground: true, margin: { top: "0", right: "0", bottom: "0", left: "0" } });
+      } finally {
+        await ctx.close();
+      }
+    });
+    this.queue = run.catch(() => undefined);
+    return run;
   }
 
   async close() {

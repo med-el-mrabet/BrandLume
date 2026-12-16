@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Banner Studio",
-    "description": "Des bannières LinkedIn et kits de profil haut de gamme, conçus à partir de votre histoire. Gratuit, et tout tourne sur votre machine."
+    "description": "Des bannières LinkedIn et kits de profil haut de gamme, conçus à partir de votre histoire. 12 styles de designer, gratuit pour commencer."
   },
   "nav": {
     "gallery": "Galerie",
@@ -11,13 +11,17 @@
     "how": "Comment ça marche",
     "teams": "Entreprises",
     "faq": "FAQ",
-    "start": "Créer ma bannière",
+    "start": "Commencer gratuitement",
     "menu": "Menu",
     "lightMode": "Passer en mode clair",
     "darkMode": "Passer en mode sombre",
     "skip": "Aller au contenu",
     "home": "Accueil Banner Studio",
-    "primary": "Principale"
+    "primary": "Principale",
+    "signin": "Connexion",
+    "signout": "Se déconnecter",
+    "myDesigns": "Mes créations",
+    "account": "Compte"
   },
   "langs": {
     "en": "Anglais",
@@ -68,15 +72,16 @@
   },
   "landing": {
     "hero": {
-      "badge": "Gratuit · Tourne sur votre machine · Aucun visuel généré par IA",
+      "badge": "Gratuit pour commencer · 12 styles de designer · Aucune image générée par IA",
       "title": "Votre LinkedIn, <em>redessiné</em>.",
       "lede": "Une bannière et un kit de profil dignes d'un studio, construits à partir de votre histoire. Des styles faits main, vos mots et votre photo, vérifiés contre le recadrage LinkedIn sur chaque écran.",
       "cta": "Créer ma bannière — gratuit",
-      "secondary": "Voir les styles",
-      "note": "Sans compte · Bannière + kit de profil complet",
+      "secondary": "Parcourir les 12 styles",
+      "note": "Compte gratuit · Bannière + kit de profil complet · Environ 10 minutes",
       "marquee": "Bannières créées avec Banner Studio (profils d'exemple fictifs)",
       "pause": "Mettre l'animation en pause",
-      "play": "Relancer l'animation"
+      "play": "Relancer l'animation",
+      "demo": "Essayer avec un profil exemple"
     },
     "proof": {
       "safe": {
@@ -88,8 +93,8 @@
         "body": "Chaque ligne est vérifiée sur les vrais pixels derrière elle (WCAG)."
       },
       "private": {
-        "title": "Privé par défaut",
-        "body": "Des modèles open source sur votre ordinateur. Pas d'IA payante, aucun envoi à des tiers."
+        "title": "Vos données restent à vous",
+        "body": "Vos photos sont traitées par nos propres modèles — jamais revendues, jamais utilisées pour l'entraînement, supprimées sur demande."
       }
     },
     "compare": {
@@ -107,21 +112,42 @@
     "styles": {
       "eyebrow": "Styles",
       "title": "Conçu comme en studio, <em>éclairé</em> comme une photo.",
-      "lede": "Titres à deux polices, une seule couleur d'accent, une vraie lumière et des détails en verre — les règles de nos designers. Chaque bannière ci-dessous sort du moteur telle quelle.",
-      "filter": "Filtrer par secteur",
+      "lede": "Douze styles faits main, chacun avec cinq palettes, trois voix typographiques et trois mises en page. Chaque bannière ci-dessous sort du moteur telle quelle.",
       "industries": {
-        "all": "Tous",
-        "tech": "Tech",
-        "data": "Data",
-        "sales": "Ventes",
+        "tech": "Tech & logiciel",
+        "data": "Data & analytique",
+        "sales": "Vente",
         "consulting": "Conseil",
-        "creative": "Créatif",
+        "creative": "Création",
         "finance": "Finance",
-        "health": "Santé"
+        "health": "Santé",
+        "ai": "IA & automatisation",
+        "coaching": "Coaching",
+        "marketing": "Marketing",
+        "operations": "Opérations & logistique",
+        "legal": "Juridique",
+        "education": "Éducation",
+        "hr": "RH & recrutement",
+        "deeptech": "Deeptech",
+        "ecommerce": "E-commerce"
       },
-      "colourway": "{style} · {colourway}",
       "cta": "Les essayer avec vos mots",
-      "empty": "Pas encore d'exemple pour ce secteur."
+      "empty": "Aucun style ne correspond aux deux filtres.",
+      "moodFilter": "Filtrer par ambiance",
+      "industryFilter": "Filtrer par secteur",
+      "allIndustries": "Tous les secteurs",
+      "count": "{n, plural, =0 {Aucun style} one {# style} other {# styles}}",
+      "palettes": "{n} palettes",
+      "use": "Choisir ce style",
+      "useAria": "Commencer une bannière dans le style {style}",
+      "reset": "Effacer les filtres",
+      "moods": {
+        "all": "Toutes les ambiances",
+        "bold": "Audacieux",
+        "elegant": "Élégant",
+        "calm": "Sobre",
+        "luxury": "Luxe"
+      }
     },
     "how": {
       "eyebrow": "Comment ça marche",
@@ -129,7 +155,7 @@
       "steps": {
         "one": {
           "title": "Racontez votre histoire",
-          "body": "Un court formulaire, une bio collée ou le PDF que LinkedIn vous permet de télécharger de votre propre profil. Nous rédigeons trois titres à votre image — vous choisissez."
+          "body": "Un court formulaire ou une bio collée. Nous rédigeons trois accroches dans votre ton — vous choisissez, vous modifiez."
         },
         "two": {
           "title": "Choisissez votre style",
@@ -137,7 +163,7 @@
         },
         "three": {
           "title": "Exportez votre kit",
-          "body": "Bannière, photo de profil, cartes « Sélection », modèles de posts, signature et fond d'appel vidéo. Aux bonnes dimensions, prêts à publier."
+          "body": "Bannière, photo de profil assortie et cartes « Sélection », aux formats LinkedIn, dans un ZIP avec un guide de mise en ligne pas à pas."
         }
       },
       "minutes": "Environ 10 minutes"
@@ -154,15 +180,42 @@
       "approved": "Validée",
       "pending": "En revue",
       "reviewTitle": "Revue · Northwind",
-      "reviewMeta": "3 salariés sur 48"
+      "reviewMeta": "3 salariés sur 48",
+      "cta": "Demander une démo équipe",
+      "ctaNote": "Réponse sous un jour ouvré.",
+      "contact": {
+        "title": "Demander une démo équipe",
+        "lede": "Parlez-nous de votre équipe. Nous vous montrerons le verrouillage de marque, la génération en masse et la validation sur votre propre marque.",
+        "name": "Votre nom",
+        "email": "E-mail professionnel",
+        "company": "Entreprise",
+        "size": "Taille de l'équipe",
+        "sizePlaceholder": "Choisir…",
+        "sizeValue": "{n} personnes",
+        "message": "Quel est votre objectif ?",
+        "messagePlaceholder": "Ex. : une image cohérente pour nos 60 commerciaux avant le lancement du T2.",
+        "optional": "Facultatif",
+        "submit": "Envoyer la demande",
+        "privacy": "Nous utilisons ces informations uniquement pour vous répondre.",
+        "close": "Fermer",
+        "doneTitle": "Demande reçue",
+        "doneBody": "Merci ! Un membre de notre équipe vous écrira sous un jour ouvré pour organiser votre démo.",
+        "errors": {
+          "name": "Veuillez indiquer votre nom.",
+          "email": "Veuillez saisir un e-mail professionnel valide.",
+          "company": "Veuillez indiquer votre entreprise.",
+          "size": "Veuillez choisir la taille de l'équipe.",
+          "server": "Votre demande n'a pas pu être envoyée. Réessayez dans un instant."
+        }
+      }
     },
     "faq": {
       "eyebrow": "FAQ",
       "title": "Vos questions, nos <em>réponses</em>.",
       "items": {
         "free": {
-          "q": "C'est vraiment gratuit ?",
-          "a": "Oui. Banner Studio utilise des modèles open source sur votre propre ordinateur — pas d'API payante, pas d'abonnement, pas de filigrane."
+          "q": "Est-ce gratuit ?",
+          "a": "Oui, gratuit pour commencer : créez un compte, essayez tous les styles et exportez votre bannière et votre kit sans filigrane. Les fonctions équipe (verrouillage de marque, génération en masse, validation) sont disponibles sur demande."
         },
         "ai": {
           "q": "La bannière est-elle générée par IA ?",
@@ -174,7 +227,7 @@
         },
         "need": {
           "q": "De quoi ai-je besoin pour commencer ?",
-          "a": "Votre intitulé de poste et quelques lignes sur ce que vous faites. Photo et logo sont facultatifs. Vous pouvez aussi importer le PDF que LinkedIn vous permet de télécharger de votre propre profil."
+          "a": "Votre poste et quelques lignes sur ce que vous faites. Photo et logo sont facultatifs — ou cliquez sur « Essayer avec un profil exemple » pour explorer d'abord."
         },
         "linkedin": {
           "q": "Vous connectez-vous à mon compte LinkedIn ?",
@@ -182,22 +235,30 @@
         },
         "kit": {
           "q": "Que contient le kit ?",
-          "a": "Une bannière 1584×396, une photo de profil assortie, des cartes pour la section « Sélection », des modèles de posts, une signature e-mail et un fond d'appel vidéo."
+          "a": "Une bannière 1584×396 (et une version HD), une photo de profil 800×800 assortie, des cartes pour la section « Sélection » et un guide de mise en ligne — dans un seul ZIP aux noms de fichiers clairs."
+        },
+        "data": {
+          "q": "Que devient ma photo ?",
+          "a": "Elle est détourée et ré-éclairée par nos propres modèles open source, stockée avec votre projet et utilisée uniquement pour vos créations. Elle n'est jamais revendue ni utilisée pour l'entraînement, et supprimer le projet la supprime."
         }
       }
     },
     "final": {
       "title": "Prêt pour un profil qu'on <em>retient</em> ?",
-      "lede": "Une dizaine de minutes. Sans compte. Gratuit."
+      "lede": "Environ dix minutes. Gratuit pour commencer."
     },
     "footer": {
-      "tagline": "Des bannières LinkedIn et kits de profil haut de gamme, conçus sur votre machine.",
+      "tagline": "Des bannières et kits de profil LinkedIn haut de gamme, dessinés à la main et adaptés à votre histoire.",
       "product": "Produit",
       "resources": "Ressources",
       "designSystem": "Design system",
       "preview": "Aperçu de profil",
       "disclaimer": "Non affilié à LinkedIn ni approuvé par LinkedIn. Les profils d'exemple sont fictifs.",
-      "rights": "© {year} Banner Studio"
+      "rights": "© {year} Banner Studio",
+      "legal": "Mentions",
+      "privacy": "Confidentialité",
+      "terms": "Conditions",
+      "account": "Compte"
     }
   },
   "industries": {
@@ -252,7 +313,7 @@
       "pdfTitle": "Déposez le PDF de votre profil LinkedIn",
       "pdfReading": "Lecture de votre PDF…",
       "pdfHint": "Sur LinkedIn : votre profil → Plus → Enregistrer au format PDF.",
-      "pdfPrivacy": "Nous lisons uniquement le fichier que vous déposez, sur cet ordinateur. Nous ne nous connectons jamais à LinkedIn.",
+      "pdfPrivacy": "Nous lisons uniquement le fichier déposé pour remplir ce formulaire, sans le conserver. Nous ne nous connectons jamais à LinkedIn.",
       "prefilled": "Rempli depuis votre profil",
       "prefilledModel": "Vérifiez les champs ci-dessous et ajustez si besoin.",
       "prefilledRules": "L'IA est désactivée (Ollama n'est pas lancé) : nous avons lu les sections directement. Vérifiez les champs.",
@@ -288,7 +349,7 @@
     },
     "photo": {
       "title": "Ajoutez votre <em>photo</em>",
-      "lede": "N'importe quelle photo convient, même un selfie. Nous vous détourons, redressons et rééclairons pour votre bannière, sur cet ordinateur.",
+      "lede": "N'importe quelle photo convient, même un selfie. Nous vous détourons, redressons et rééclairons pour votre bannière, automatiquement.",
       "skip": "Passer, sans photo",
       "continueWhile": "Continuer pendant le traitement"
     },
@@ -296,19 +357,17 @@
       "title": "Choisissez votre <em>style</em>",
       "lede": "Chaque carte est votre vraie bannière, avec vos mots et votre photo. Choisissez-en une : le directeur artistique en tire 3 versions abouties.",
       "ledeWriting": "Chaque carte est votre vraie bannière. Vos titres IA sont en cours d'écriture et apparaîtront ici.",
-      "filter": "Filtrer les styles",
-      "groups": {
-        "all": "Tous les styles",
-        "tech": "Tech & data",
-        "creative": "Vente & création",
-        "advisory": "Finance & conseil"
-      },
+      "filter": "Filtrer les styles par ambiance",
       "gallery": "Styles",
       "recommended": "Recommandé",
       "yourBrand": "Votre marque",
       "back": "Retour",
       "generate": "Générer mes 3 meilleurs designs",
-      "generateHint": "Environ 20 secondes : 6 designs sont rendus, notés et corrigés."
+      "generateHint": "Environ 20 secondes : 6 designs sont rendus, notés et corrigés.",
+      "surprise": "Surprenez-moi",
+      "empty": "Aucun style ne correspond à cette ambiance.",
+      "colourway": "Coloris {style}",
+      "colourwayLabel": "Coloris"
     },
     "results": {
       "title": "Vos 3 <em>meilleurs</em> designs",
@@ -325,13 +384,19 @@
       "retry": "Réessayer",
       "variantAlt": "Design de bannière {n}",
       "best": "Meilleur",
-      "layoutCentered": "Mise en page centrée",
-      "layoutRight": "Texte à droite",
+      "layoutCentered": "Centrée",
+      "layoutRight": "Classique",
       "use": "Choisir",
       "useFailed": "Impossible d'ouvrir le Studio. Veuillez réessayer.",
       "back": "Changer de style",
       "engineDown": "Le moteur de design n'est pas lancé : voici des mises en page issues des règles, sans score. Elles respectent les mêmes règles ; les scores apparaîtront dans le Studio dès que le moteur sera relancé (pnpm dev).",
-      "noScore": "Non noté"
+      "noScore": "Non noté",
+      "layoutSpotlight": "Projecteur"
+    },
+    "demo": {
+      "bar": "Vous essayez un profil exemple : {name}. Chaque style montre sa bannière.",
+      "details": "Utiliser mes infos",
+      "photo": "Utiliser ma photo"
     }
   },
   "photo": {
@@ -342,7 +407,7 @@
     "tip3": "Tête et épaules dans le cadre",
     "yourPhoto": "Votre photo",
     "working": "Traitement de votre photo",
-    "workingHint": "Environ une minute pour un selfie. Tout tourne sur cet ordinateur.",
+    "workingHint": "Environ une minute pour un selfie. Vous pouvez continuer : votre bannière se met à jour dès que c'est prêt.",
     "stopped": "Traitement interrompu",
     "steps": {
       "upload": "Envoi",
@@ -368,7 +433,11 @@
     "errorType": "Ce fichier n'est pas une image. Utilisez un JPG, PNG ou WebP.",
     "errorSize": "Cette photo dépasse 15 Mo. Essayez-en une plus légère.",
     "retry": "Réessayer",
-    "another": "Utiliser une autre photo"
+    "another": "Utiliser une autre photo",
+    "sampleAlt": "Personne exemple (illustration)",
+    "sampleTitle": "Ceci est une personne exemple",
+    "sampleBody": "Importez votre photo pour vous voir dans chaque style. Nous vous détourons, alignons votre visage et ajustons la lumière automatiquement.",
+    "sampleUpload": "Importer ma photo"
   },
   "brand": {
     "title": "Utiliser les couleurs de votre marque",
@@ -520,10 +589,67 @@
     "style": {
       "preset": "Style",
       "layout": "Mise en page",
-      "right": "Texte à droite",
-      "centered": "Centrée",
-      "fonts": "Duo de polices",
-      "fontsHint": "Duos choisis uniquement : un sans-serif affirmé + un mot en serif italique."
+      "fonts": "Polices et tailles",
+      "fontsHint": "Polices libres pour usage commercial uniquement. L'accent reste un seul mot en italique.",
+      "mode": "Mode d'édition",
+      "simple": "Simple",
+      "advanced": "Avancé",
+      "surprise": "Surprenez-moi",
+      "moodFilter": "Filtrer les styles par ambiance",
+      "recommended": "Recommandé pour vous",
+      "recommendedNote": "Recommandé pour votre secteur.",
+      "layouts": {
+        "text-right-photo-left": "Classique",
+        "photo-right": "Projecteur",
+        "text-center": "Centrée"
+      },
+      "centredNoPhoto": "La mise en page centrée n'affiche pas de photo dans la bannière : votre visage reste dans le cercle du profil.",
+      "voice": "Voix typographique",
+      "voices": {
+        "modern": "Moderne",
+        "elegant": "Élégante",
+        "bold": "Affirmée"
+      },
+      "voicesHint": {
+        "modern": "Nette et assurée",
+        "elegant": "Raffinée, une touche classique",
+        "bold": "Grande, forte, impossible à manquer"
+      },
+      "resetFonts": "Revenir à la voix",
+      "headlineFont": "Police du titre",
+      "accentFont": "Police du mot accent (italique)",
+      "headlineSize": "Taille du titre",
+      "chipsShown": "Étiquettes affichées (au plus)",
+      "details": "Détails",
+      "decor": {
+        "logos": "Logos clients",
+        "avatars": "Preuve sociale (avatars)",
+        "stats": "Chiffres clés",
+        "chips": "Étiquettes de compétences",
+        "quote": "Citation",
+        "cta": "Appel à l'action"
+      },
+      "decorEmpty": "Ajoutez-le dans Contenu pour l'afficher",
+      "intensity": "Intensité du décor",
+      "special": {
+        "beam-rays": "Rayons de lumière",
+        "swirls": "Rubans de flamme",
+        "particles": "Bokeh doré",
+        "testimonials": "Cartes d'avis",
+        "dashboard": "Carte de résultats",
+        "planet": "Horizon planétaire",
+        "sheen": "Reflet glacé",
+        "line-grid": "Grille en perspective",
+        "curve": "Arc de lumière",
+        "color-blocks": "Blocs cuivrés",
+        "collage": "Collage de verre",
+        "editorial": "Lignes éditoriales",
+        "none": "Décor du style"
+      },
+      "spacing": "Espacement",
+      "spacingTight": "Serré",
+      "spacingDefault": "Équilibré",
+      "spacingAiry": "Aéré"
     },
     "colours": {
       "curated": "Palettes {preset}",
@@ -733,12 +859,40 @@
       "hint": "La plupart des points ont un « Corriger » en un clic.",
       "anyway": "Livrer quand même",
       "fix": "Voir les corrections"
+    },
+    "tour": {
+      "start": "Faire la visite",
+      "count": "Visite · {n} sur {total}",
+      "skip": "Passer la visite",
+      "back": "Étape précédente",
+      "next": "Suivant",
+      "done": "Commencer",
+      "canvas": {
+        "title": "Cliquez sur un texte pour le modifier",
+        "body": "Votre bannière est en direct. Cliquez sur le titre, une étiquette ou le bouton et tapez. La mise en page se réajuste pour que rien ne se cache derrière votre photo de profil."
+      },
+      "style": {
+        "title": "Changez de style en un clic",
+        "body": "12 styles, chacun avec ses coloris, voix typographiques et mises en page. Changer de style garde vos textes et votre photo. Essayez Surprenez-moi."
+      },
+      "tips": {
+        "title": "Des conseils en direct, corrigés en un clic",
+        "body": "Nous vérifions le contraste, la taille et les zones masquées de LinkedIn pendant que vous éditez. Si quelque chose cloche, la correction est à un clic."
+      },
+      "preview": {
+        "title": "Voyez-la sur LinkedIn",
+        "body": "Prévisualisez votre profil sur ordinateur et mobile, avec votre photo sur la bannière exactement là où LinkedIn la place."
+      },
+      "deliver": {
+        "title": "Téléchargez votre kit",
+        "body": "Quand tout vous plaît, récupérez la bannière, votre photo de profil et les images Featured dans un ZIP, avec un guide d'import pas à pas."
+      }
     }
   },
   "designs": {
     "title": "Mes designs",
     "heading": "Mes <em>designs</em>",
-    "lede": "Tous les kits commencés, enregistrés sur cet ordinateur.",
+    "lede": "Tous les kits commencés, enregistrés dans votre compte.",
     "new": "Nouveau design",
     "emptyTitle": "Aucun design pour l'instant",
     "emptyBody": "Vos bannières et kits apparaîtront ici. Le premier prend environ deux minutes.",
@@ -755,19 +909,176 @@
     "deleted": "« {name} » supprimé",
     "failed": "Une erreur est survenue. Veuillez réessayer.",
     "confirmTitle": "Supprimer « {name} » ?",
-    "confirmBody": "Le design, sa photo et toutes ses versions sont supprimés de cet ordinateur. Action irréversible.",
+    "confirmBody": "Le design, sa photo et toutes ses versions sont supprimés définitivement. Action irréversible.",
     "cancel": "Annuler",
     "confirm": "Supprimer"
   },
   "deliver": {
     "back": "Retour au Studio",
-    "soonTitle": "La livraison est la prochaine étape",
-    "soonBody": "Les contrôles en pleine résolution et l'export du kit (PNG, ZIP, charte et guide d'import) arrivent à l'étape 4. Votre design est enregistré : vous pouvez continuer à le modifier dans le Studio."
+    "metaTitle": "Votre kit LinkedIn",
+    "noDesignTitle": "Pas encore de design",
+    "noDesignBody": "Choisissez d'abord l'un de vos 3 meilleurs designs : le kit est construit à partir de lui.",
+    "noDesignCta": "Terminer le démarrage",
+    "buildingTitle": "Préparation de votre <em>kit</em>",
+    "buildingLede": "Chaque fichier est rendu à trois fois sa taille puis réduit, pour un texte et une lumière nets sur tous les écrans.",
+    "buildingHint": "Généralement moins d'une minute. Vous pouvez quitter la page : votre kit continue de se construire.",
+    "progress": "Progression du kit",
+    "stages": {
+      "review": "Contrôle qualité en pleine résolution",
+      "render": "Rendu de vos fichiers",
+      "renderN": "Rendu de vos fichiers ({done} sur {total})",
+      "guide": "Rédaction de votre guide d'import",
+      "zip": "Création du ZIP"
+    },
+    "errorTitle": "Votre kit n'a pas pu être créé",
+    "errorBody": "Un problème est survenu pendant la création de vos fichiers. Votre design est en sécurité : réessayez.",
+    "retry": "Réessayer",
+    "readyBadge": "Prêt à importer",
+    "readyTitle": "Votre kit LinkedIn est <em>prêt</em>",
+    "readyLede": "{count} fichiers aux dimensions LinkedIn, plus un guide d'import pas à pas. Téléchargez tout d'un coup ou fichier par fichier.",
+    "downloadAll": "Tout télécharger (ZIP)",
+    "guidePdf": "Guide d'import (PDF)",
+    "guideOpen": "Ouvrir le guide",
+    "qaPass": "Contrôle en pleine résolution réussi",
+    "qaWarn": "Prêt, avec une remarque du contrôle qualité",
+    "qaBody": "{passed} contrôles sur {total} réussis sur le rendu final : zones masquées de LinkedIn, contraste, lumière et typographie.",
+    "groups": {
+      "banner": "Bannière",
+      "profile": "Photo de profil",
+      "featured": "Cartes Sélection",
+      "post": "Posts"
+    },
+    "groupHint": {
+      "banner": "Importez le fichier HD pour un rendu plus net",
+      "profile": "Cadrée pour le cercle de LinkedIn",
+      "featured": "À ajouter dans Sélection sur votre profil",
+      "post": "Le format portrait remplit le fil mobile"
+    },
+    "kinds": {
+      "banner": "Bannière LinkedIn",
+      "profile": "Photo de profil",
+      "featured": "Carte Sélection",
+      "post": "Image de post"
+    },
+    "alt": {
+      "banner": "Votre bannière LinkedIn",
+      "profile": "Votre photo de profil",
+      "featured": "Carte Sélection",
+      "post": "Image de post"
+    },
+    "download": "Télécharger",
+    "downloadFile": "Télécharger {name}",
+    "howTitle": "Importez en 5 minutes",
+    "how": {
+      "s1": "Sur votre profil, cliquez sur le crayon de la bannière et importez le fichier bannière.",
+      "s2": "Cliquez sur votre photo → Modifier → importez la photo de profil. Sans zoom.",
+      "s3": "Ajouter une section → Sélection → Ajouter un média, une carte à la fois.",
+      "s4": "Vérifiez votre profil sur téléphone : rien ne se cache derrière votre photo."
+    },
+    "openLinkedIn": "Ouvrir mon profil LinkedIn",
+    "saveTitle": "Gardez ce kit",
+    "saveBody": "Créez un compte gratuit pour retrouver vos designs sur tous vos appareils et les modifier plus tard.",
+    "saveCta": "Créer un compte gratuit",
+    "rebuildHint": "Vous avez modifié quelque chose dans le Studio ? Le kit se met à jour automatiquement.",
+    "rebuild": "Reconstruire"
   },
   "gone": {
     "title": "Ce design n'existe <em>plus</em>",
     "body": "Il a été supprimé, peut-être depuis Mes designs dans un autre onglet, ou le lien est incomplet. Vos autres designs ne sont pas touchés.",
     "new": "Commencer un nouveau design",
     "designs": "Mes designs"
+  },
+  "auth": {
+    "home": "Accueil Banner Studio",
+    "signinMetaTitle": "Connexion",
+    "signupMetaTitle": "Créer votre compte gratuit",
+    "signinTitle": "Bon <em>retour</em>.",
+    "signupTitle": "Commencez <em>gratuitement</em>.",
+    "signinLede": "Retrouvez vos créations là où vous les avez laissées.",
+    "signupLede": "Enregistrez vos bannières, revenez depuis n'importe quel appareil, exportez votre kit complet.",
+    "name": "Nom complet",
+    "namePlaceholder": "Alex Laurent",
+    "email": "E-mail professionnel",
+    "password": "Mot de passe",
+    "passwordHint": "Au moins 8 caractères.",
+    "createCta": "Créer mon compte gratuit",
+    "signinCta": "Se connecter",
+    "haveAccount": "Déjà un compte ?",
+    "noAccount": "Nouveau ici ?",
+    "signinLink": "Se connecter",
+    "signupLink": "Créer un compte gratuit",
+    "legal": "En continuant, vous acceptez nos Conditions et notre Politique de confidentialité. Non affilié à LinkedIn.",
+    "perks": {
+      "one": "12 styles de designer, prévisualisés avec vos mots et votre photo",
+      "two": "Bannière, photo de profil et cartes « Sélection » assorties",
+      "three": "Vérifiée selon le recadrage LinkedIn sur ordinateur et mobile"
+    },
+    "errors": {
+      "invalid_name": "Veuillez indiquer votre nom.",
+      "invalid_email": "Veuillez saisir une adresse e-mail valide.",
+      "weak_password": "Utilisez au moins 8 caractères.",
+      "missing_password": "Veuillez saisir votre mot de passe.",
+      "email_taken": "Un compte existe déjà avec cet e-mail. Connectez-vous plutôt.",
+      "bad_credentials": "E-mail ou mot de passe incorrect.",
+      "rate_limited": "Trop de tentatives. Patientez quelques minutes.",
+      "network": "Impossible de joindre le serveur. Vérifiez votre connexion et réessayez.",
+      "unknown": "Un problème est survenu de notre côté. Veuillez réessayer."
+    }
+  },
+  "legal": {
+    "updated": "Dernière mise à jour · décembre 2026",
+    "draft": "Version en langage clair, en attente de relecture juridique avant le lancement public.",
+    "privacy": {
+      "title": "Politique de confidentialité",
+      "lede": "Ce que nous collectons, pourquoi, et comment le faire supprimer.",
+      "sections": {
+        "s1": {
+          "h": "Ce que nous collectons",
+          "p": "Votre compte : nom, e-mail et mot de passe chiffré de façon sécurisée.\nVos projets : les textes saisis, la photo et le logo envoyés, et les créations réalisées.\nLes demandes équipe : les informations envoyées via le formulaire « Demander une démo équipe »."
+        },
+        "s2": {
+          "h": "Comment nous les utilisons",
+          "p": "Uniquement pour faire fonctionner le service : rédiger vos textes, traiter votre photo, générer et exporter vos créations, et vous garder connecté.\nNous ne revendons jamais vos données et n'utilisons jamais vos photos ni vos textes pour entraîner des modèles d'IA."
+        },
+        "s3": {
+          "h": "Où elles sont traitées",
+          "p": "Les photos sont détourées et ré-éclairées par des modèles open source sur nos propres serveurs. Les suggestions de texte viennent d'un modèle que nous hébergeons nous-mêmes. Aucun service d'IA tiers ne reçoit votre contenu."
+        },
+        "s4": {
+          "h": "Cookies",
+          "p": "Un cookie de session vous garde connecté, et un cookie anonyme permet de conserver une création avant de créer un compte. Aucun cookie publicitaire ni de suivi."
+        },
+        "s5": {
+          "h": "Vos droits",
+          "p": "Supprimez un projet à tout moment depuis « Mes créations » ; sa photo et ses fichiers sont supprimés avec lui. Pour supprimer votre compte ou exporter vos données, contactez-nous : nous le faisons sous 30 jours."
+        }
+      }
+    },
+    "terms": {
+      "title": "Conditions d'utilisation",
+      "lede": "En bref : votre contenu reste à vous, et merci d'utiliser le service de façon loyale.",
+      "sections": {
+        "s1": {
+          "h": "Votre contenu",
+          "p": "Vous restez propriétaire des textes, photos et logos envoyés et des bannières exportées. Vous confirmez avoir le droit de les utiliser (par exemple, une photo de vous)."
+        },
+        "s2": {
+          "h": "Nos styles",
+          "p": "Les styles, mises en page et modèles nous appartiennent. Vous pouvez utiliser les fichiers exportés pour vos propres profils et votre communication, mais pas revendre les modèles eux-mêmes."
+        },
+        "s3": {
+          "h": "Usage loyal",
+          "p": "N'envoyez pas de contenu illégal, usurpant l'identité d'autrui ou portant atteinte aux droits de tiers. Nous pouvons suspendre les comptes concernés."
+        },
+        "s4": {
+          "h": "LinkedIn",
+          "p": "Banner Studio n'est ni affilié à LinkedIn ni approuvé par LinkedIn. Nous ne nous connectons jamais à LinkedIn et ne le moissonnons pas ; vous mettez vos fichiers en ligne vous-même."
+        },
+        "s5": {
+          "h": "Le service",
+          "p": "Nous faisons tout pour garder le service disponible et vos créations en sécurité, mais il est fourni en l'état. Nous pouvons modifier ces conditions et vous informerons des changements importants."
+        }
+      }
+    }
   }
 }

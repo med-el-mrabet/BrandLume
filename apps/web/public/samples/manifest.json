@@ -1,46 +1,62 @@
 {
-  "analytics": {
-    "hash": "b5cc93eaf43c",
+  "midnight-glow": {
+    "hash": "3ffb47ff7247",
     "pass": true
   },
-  "founder": {
-    "hash": "33fcb2840d61",
+  "ember-noir": {
+    "hash": "70f6f314bac0",
     "pass": true
   },
-  "sales": {
-    "hash": "16ea5d49d3fb",
+  "deeptech-magenta": {
+    "hash": "c9c78e43b1b9",
     "pass": true
   },
-  "consultant-fr": {
-    "hash": "7ddb3887ff35",
+  "crimson-grid": {
+    "hash": "a0f6c445acb6",
     "pass": true
   },
-  "designer": {
-    "hash": "cc44cfee0d04",
+  "gold-prestige": {
+    "hash": "f27bd4fe788b",
     "pass": true
   },
-  "finance": {
-    "hash": "a6b24efa31a1",
+  "emerald-capital": {
+    "hash": "53a18fcaf8d0",
     "pass": true
   },
-  "health-fr": {
-    "hash": "8743de95a15b",
+  "violet-pulse": {
+    "hash": "1dfcfed5460e",
     "pass": true
   },
-  "ml": {
-    "hash": "a78b6c78cf22",
+  "arctic-teal": {
+    "hash": "e1d95f6e9c84",
+    "pass": true
+  },
+  "teal-copper": {
+    "hash": "5d76cbbe3475",
+    "pass": true
+  },
+  "periwinkle-glass": {
+    "hash": "5e9ba7e94194",
+    "pass": true
+  },
+  "clean-light": {
+    "hash": "26faa6de5b04",
+    "pass": true
+  },
+  "editorial-blush": {
+    "hash": "e2818d6b4d8d",
     "pass": true
   },
   "team-cs": {
-    "hash": "2cdccc1bc004",
+    "hash": "db58bfd13e77",
     "pass": true
   },
   "team-eng": {
-    "hash": "2257fd7e9581",
+    "hash": "dd814aa3c82d",
     "pass": true
   },
   "team-mkt": {
-    "hash": "192439d6c102",
+    "hash": "cc069d737085",
     "pass": true
   }
 }

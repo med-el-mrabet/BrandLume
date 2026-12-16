@@ -6,6 +6,7 @@
  * LINKEDIN / HIDDEN_ZONES in @banner/templates, the same numbers the renderer's safe-zone
  * check uses, so what the overlay shows is exactly what the check enforces.
  */
+import * as React from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { useTranslations } from "next-intl";
 import {
@@ -191,6 +192,7 @@ function MobileProfile(p: Resolved) {
   const scale = 1 / MOBILE_SCALE; // banner px → phone px
   return (
     <div dir={p.viewerDir} style={{ display: "flex", gap: 40, alignItems: "flex-start", flexWrap: "wrap" }}>
+      <FitWidth width={m.screenWidth + 24} height={780 + 24}>
       <div style={{
         width: m.screenWidth + 24, padding: 12, borderRadius: 52, background: "#14171b",
         boxShadow: "0 30px 60px -20px rgba(0,0,0,.5)",
@@ -234,15 +236,18 @@ function MobileProfile(p: Resolved) {
           </div>
         </div>
       </div>
+      </FitWidth>
       {p.showSafeZones && (
-        <figure style={{ margin: 0, width: 520 }}>
+        <figure style={{ margin: 0, width: 520, maxWidth: "100%" }}>
           <figcaption style={{ fontSize: 13, color: "#c4cad3", marginBottom: 8 }}>
             {t("fullBanner")}
           </figcaption>
-          <ScaledBanner scale={520 / BANNER_W} style={{ borderRadius: 6, overflow: "hidden" }}>
-            {p.banner}
-            <ZonesOverlay zones={p.zones} />
-          </ScaledBanner>
+          <FitWidth width={520} height={520 / 4}>
+            <ScaledBanner scale={520 / BANNER_W} style={{ borderRadius: 6, overflow: "hidden" }}>
+              {p.banner}
+              <ZonesOverlay zones={p.zones} />
+            </ScaledBanner>
+          </FitWidth>
         </figure>
       )}
     </div>
@@ -261,4 +266,24 @@ export function ProfilePreview(props: ProfilePreviewProps) {
     location: props.location ?? t("location"),
   };
   return p.mode === "desktop" ? <DesktopProfile {...p} /> : <MobileProfile {...p} />;
+}
+
+/** Scales a fixed-size mock down (never up) to fit narrow screens, keeping its box size right. */
+function FitWidth({ width, height, children }: { width: number; height: number; children: React.ReactNode }) {
+  const ref = React.useRef<HTMLDivElement>(null);
+  const [k, setK] = React.useState(1);
+  React.useLayoutEffect(() => {
+    const el = ref.current?.parentElement;
+    if (!el) return;
+    const fit = () => setK(Math.min(1, el.clientWidth / width));
+    fit();
+    const ro = new ResizeObserver(fit);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [width]);
+  return (
+    <div ref={ref} style={{ width: width * k, height: height * k, flex: "none" }}>
+      <div style={{ width, transform: k < 1 ? `scale(${k})` : undefined, transformOrigin: "0 0" }}>{children}</div>
+    </div>
+  );
 }

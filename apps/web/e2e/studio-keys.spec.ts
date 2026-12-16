@@ -2,7 +2,8 @@
 import { expect, test } from "@playwright/test";
 import { seedStudioProject } from "./fixtures";
 
-test("empty stat labels and logo names never produce duplicate React keys", async ({ page, request }) => {
+test("empty stat labels and logo names never produce duplicate React keys", async ({ page }) => {
+    const request = page.request;
   const id = await seedStudioProject(request, "Keys regression");
   const errors: string[] = [];
   page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

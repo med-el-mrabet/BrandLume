@@ -1,7 +1,7 @@
 export { Profile, type ProfileInput } from "./profile";
 export { type Copywriter, OllamaCopywriter, RuleCopywriter, pickCopywriter, checkCopy, CopyDraft, type Copy } from "./copy/copywriter";
 export { Fix, applyFixes, dedupeFixes, type Tunable } from "./fixes";
-export { generateVariants, LAYOUTS, type Variant } from "./variants";
+export { generateVariants, LAYOUTS, layoutsFor, type Variant } from "./variants";
 export { ollamaAvailable, ollamaChat, OllamaError } from "./ollama";
 export { config as artDirectorConfig } from "./config";
 export { MY_CRITERIA, fixesForRendererCriteria } from "./criteria";

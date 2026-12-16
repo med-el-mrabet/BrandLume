@@ -1,0 +1,43 @@
+# Banner Studio — the whole product on one machine: docker compose up --build → http://localhost:3000
+# web     Next.js app (UI, API, SQLite + files in the `studio-data` volume)
+# engine  Playwright renders + scoring + art director. Shares web's network namespace, so the URLs the
+#         app writes into specs (APP_ORIGIN = http://localhost:3000) resolve inside the engine too.
+# vision  Photo pipeline (local open-source models, downloaded once into `vision-models`).
+# Optional: AI copy via Ollama (OLLAMA_URL); without it, copy is built from the user's own words.
+services:
+  web:
+    build: { context: ., target: web }
+    ports: ["3000:3000"]
+    env_file: [{ path: .env, required: false }]
+    environment:
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      STORAGE_DIR: /data
+      ENGINE_URL: http://localhost:4200
+      VISION_URL: http://vision:8100
+    volumes: ["studio-data:/data"]
+    depends_on: [vision]
+    restart: unless-stopped
+
+  engine:
+    build: { context: ., target: engine }
+    network_mode: "service:web"
+    environment:
+      WEB_URL: http://localhost:3000
+      ENGINE_PORT: "4200"
+    # Variants and kit exports are written straight into project storage: same volume, same path.
+    volumes: ["studio-data:/data"]
+    depends_on: [web]
+    restart: unless-stopped
+
+  vision:
+    build: { context: services/vision }
+    environment:
+      VISION_BACKEND: local
+      VISION_PUBLIC_URL: http://vision:8100
+    volumes: ["vision-data:/data", "vision-models:/models"]
+    restart: unless-stopped
+
+volumes:
+  studio-data:
+  vision-data:
+  vision-models:

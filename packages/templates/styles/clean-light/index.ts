@@ -45,7 +45,7 @@ export const cleanLight: StylePack = {
   layouts: ["text-right-photo-left", "photo-right", "text-center"],
   decor: {
     specials: ["dashboard"],
-    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: true, cta: true, special: true },
+    defaults: { logos: true, avatars: true, stats: true, chips: true, quote: false, cta: true, special: true },
   },
   lighting: {
     base: { angle: [100, 125], hueShift: [-5, 5], lightness: [0.98, 1.02] },

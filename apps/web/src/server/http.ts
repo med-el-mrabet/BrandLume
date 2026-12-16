@@ -1,6 +1,8 @@
 import "server-only";
 import { NextResponse } from "next/server";
-import { getProject } from "./projects";
+import { headers } from "next/headers";
+import { getProject, projectOwner } from "./projects";
+import { canAccess, getViewer } from "./auth";
 import type { ProjectDTO } from "@/lib/studio/types";
 
 /** Every API error has the same shape; `message` is user-facing (shown with "Try again"). */
@@ -9,8 +11,17 @@ export type ApiError = { error: { code: string; message: string } };
 export const fail = (status: number, code: string, message: string) =>
   NextResponse.json<ApiError>({ error: { code, message } }, { status });
 
-export async function withProject(id: string): Promise<ProjectDTO | NextResponse> {
+/** The project if the viewer owns it; someone else's project answers exactly like a missing one. */
+export async function ownedProject(id: string): Promise<ProjectDTO | null> {
   const p = await getProject(id);
+  if (!p) return null;
+  // Test hook (isolated Playwright server only): global setup wipes every owner's projects.
+  if (process.env.STUDIO_TEST_HOOKS === "1" && (await headers()).get("x-test-all-owners") === "1") return p;
+  return canAccess((await projectOwner(id)) ?? null, await getViewer()) ? p : null;
+}
+
+export async function withProject(id: string): Promise<ProjectDTO | NextResponse> {
+  const p = await ownedProject(id);
   return p ?? fail(404, "not_found", "This project doesn't exist any more.");
 }
 

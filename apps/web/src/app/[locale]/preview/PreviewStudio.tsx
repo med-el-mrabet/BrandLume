@@ -34,10 +34,10 @@ export function PreviewStudio({ spec, samples, sample, styles, initialMode, init
   const inSentence = (d: Dir) => (d === "rtl" ? t("inSentenceRtl") : t("inSentenceLtr"));
 
   const seg = (active: boolean) =>
-    `px-3 h-8 rounded-full text-sm transition ${active ? "bg-white text-black" : "text-white/70 hover:text-white"}`;
+    `px-3 h-8 whitespace-nowrap rounded-full text-sm transition ${active ? "bg-white text-black" : "text-white/70 hover:text-white"}`;
 
   return (
-    <main className="mx-auto max-w-[1240px] px-6 py-10">
+    <main className="mx-auto max-w-[1240px] overflow-x-clip px-4 py-10 sm:px-6">
       <div className="flex flex-wrap items-center gap-4">
         <h1 className="me-auto text-2xl font-semibold tracking-tight">
           <Link href={{ pathname: "/", query: { lang: spec.lang } }} className="text-white/50 hover:text-white">{tn("gallery")}</Link>

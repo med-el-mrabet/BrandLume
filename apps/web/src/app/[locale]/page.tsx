@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
-import { Check, Contrast, Eye, Lock, PenLine, Palette, Download } from "lucide-react";
-import { showcaseSamples, teamSamples, themes } from "@banner/templates";
+import { ArrowRight, Check, Contrast, Eye, ShieldCheck, PenLine, Palette, Download, Sparkles } from "lucide-react";
+import { INDUSTRIES, STYLE_PACKS, showcaseSamples, teamSamples } from "@banner/templates";
 import { StartButton } from "@/components/site/start-button";
 import { Button } from "@/components/ui/button";
 import { Badge, SectionHeading } from "@/components/ui/surfaces";
@@ -12,26 +12,31 @@ import { SiteFooter } from "@/components/site/footer";
 import { BannerMarquee } from "@/components/landing/marquee";
 import { BeforeAfter } from "@/components/landing/before-after";
 import { StyleGallery } from "@/components/landing/style-gallery";
+import { TeamContact } from "@/components/landing/team-contact";
 
 const em = (chunks: ReactNode) => <em className="accent-serif">{chunks}</em>;
 const initials = (name: string) => name.split(" ").map((p) => p[0]).join("").slice(0, 2);
-const FAQ = ["free", "ai", "hidden", "need", "linkedin", "kit"] as const;
+const FAQ = ["free", "ai", "hidden", "need", "data", "linkedin", "kit"] as const;
 
 export default async function Landing({ params }: { params: Promise<{ locale: string }> }) {
   const { locale } = await params;
   setRequestLocale(locale);
   const t = await getTranslations("landing");
 
+  const lang = locale === "fr" ? "fr" : "en";
   const alt = (s: (typeof showcaseSamples)[number]) =>
     `${s.person.title} — ${s.spec.headline.map((h) => h.t).join(" ")}`;
-  const cards = showcaseSamples.map((s) => ({ id: s.id, alt: alt(s) }));
-  const rows = [cards.slice(0, 4).concat(cards.slice(0, 4)), cards.slice(4).concat(cards.slice(4))];
-  const hero = showcaseSamples[0];
-  const styleName = themes[hero.spec.style as keyof typeof themes]?.name ?? "Midnight Glow";
-  const gallery = showcaseSamples.map((s) => ({
-    id: s.id, industry: s.industry, alt: alt(s),
-    caption: t("styles.colourway", { style: styleName, colourway: s.colourway }),
+  // One sample per style: the marquee and the gallery never show the same style twice in a row.
+  const byStyle = new Map(showcaseSamples.map((s) => [s.id, s]));
+  const cards = STYLE_PACKS.map((p) => ({ id: p.id, alt: alt(byStyle.get(p.id)!) }));
+  const rows = [cards.filter((_, i) => i % 2 === 0), cards.filter((_, i) => i % 2 === 1)].map((r) => r.concat(r));
+  const hero = byStyle.get("midnight-glow")!;
+  const gallery = STYLE_PACKS.map((p) => ({
+    id: p.id, name: p.name, tagline: p.tagline[lang], idealFor: p.idealFor[lang], alt: alt(byStyle.get(p.id)!),
+    moods: [...p.moods], industries: [...p.industries], light: p.polarity === "light",
+    swatches: p.palettes.map((pl) => pl.colors.accent),
   }));
+  const industries = INDUSTRIES.filter((i) => STYLE_PACKS.some((p) => (p.industries as readonly string[]).includes(i)));
 
   return (
     <>
@@ -51,11 +56,12 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
             </p>
             <div className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-3 [animation-delay:180ms] sm:flex-row">
               <StartButton size="lg" className="w-full sm:w-auto">{t("hero.cta")}</StartButton>
-              <Button asChild variant="ghost" size="lg" className="w-full sm:w-auto">
-                <a href="#styles">{t("hero.secondary")}</a>
-              </Button>
+              <StartButton demo variant="secondary" size="lg" arrow={false} className="w-full sm:w-auto">
+                <Sparkles />{t("hero.demo")}
+              </StartButton>
             </div>
             <p className="mt-5 animate-fade-up text-xs text-subtle [animation-delay:240ms]">{t("hero.note")}</p>
+            <a href="#styles" className="mt-2 inline-flex animate-fade-up items-center gap-1 text-[13px] font-medium text-muted underline-offset-4 transition-colors [animation-delay:240ms] hover:text-fg hover:underline">{t("hero.secondary")}<ArrowRight className="size-3.5 rtl:-scale-x-100" /></a>
           </div>
           <div className="mt-16 animate-[fade-in_600ms_var(--ease-out)_200ms_both] sm:mt-20">
             <BannerMarquee rows={rows} />
@@ -65,7 +71,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
         {/* ── Quality promises ───────────────────────────── */}
         <section className="border-y border-line bg-panel/40">
           <ul className="mx-auto grid max-w-6xl divide-y divide-line px-4 sm:px-6 md:grid-cols-3 md:divide-y-0">
-            {([["safe", Eye], ["contrast", Contrast], ["private", Lock]] as const).map(([k, Icon]) => (
+            {([["safe", Eye], ["contrast", Contrast], ["private", ShieldCheck]] as const).map(([k, Icon]) => (
               <li key={k} className="flex gap-4 py-6 md:px-6 md:py-8 md:first:ps-0 md:last:pe-0">
                 <Icon aria-hidden className="mt-0.5 size-5 shrink-0 text-muted" strokeWidth={1.6} />
                 <div>
@@ -81,14 +87,14 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
         <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <SectionHeading eyebrow={t("compare.eyebrow")} title={t.rich("compare.title", { em })} lede={t("compare.lede")} />
           <div className="mt-14">
-            <BeforeAfter sampleId={hero.id} person={{ name: hero.person.name, location: hero.person.location, initials: initials(hero.person.name), company: "Northwind", school: t("compare.school") }} />
+            <BeforeAfter sampleId={hero.id} person={{ name: hero.person.name, location: hero.person.location, initials: initials(hero.person.name), company: "Northwind", school: t("compare.school"), photo: hero.person.photo }} />
           </div>
         </section>
 
         {/* ── Styles ─────────────────────────────────────── */}
         <section id="styles" className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <SectionHeading eyebrow={t("styles.eyebrow")} title={t.rich("styles.title", { em })} lede={t("styles.lede")} />
-          <div className="mt-12"><StyleGallery items={gallery} /></div>
+          <div className="mt-12"><StyleGallery items={gallery} industries={industries} /></div>
           <div className="mt-12 flex justify-center">
             <StartButton variant="secondary" size="lg">{t("styles.cta")}</StartButton>
           </div>
@@ -128,6 +134,12 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
                 </li>
               ))}
             </ul>
+            <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
+              <TeamContact>
+                <Button variant="primary" size="lg" data-testid="team-contact">{t("teams.cta")}<ArrowRight className="rtl:-scale-x-100" /></Button>
+              </TeamContact>
+              <p className="text-sm text-subtle">{t("teams.ctaNote")}</p>
+            </div>
           </div>
           <div className="rounded-2xl border border-line bg-panel p-3 shadow-pop sm:p-4" aria-hidden>
             <div className="flex items-center justify-between px-1 pb-3 pt-1 text-[13px]">

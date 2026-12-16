@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { StartButton } from "./start-button";
 import { Wordmark } from "./brand";
 import { LocaleToggle, ThemeToggle } from "./toggles";
+import { AccountControl } from "./account";
 
 const SECTIONS = ["styles", "how", "teams", "faq"] as const;
 
@@ -46,6 +47,7 @@ export function SiteHeader() {
           <div className="ms-auto flex items-center gap-2">
             <LocaleToggle className="hidden sm:inline-flex" />
             <ThemeToggle />
+            <AccountControl className="hidden sm:inline-flex" />
             <StartButton size="sm" className="hidden sm:block">{t("start")}</StartButton>
             <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
               <DialogTrigger asChild>
@@ -61,6 +63,7 @@ export function SiteHeader() {
                 </nav>
                 <div className="mt-6 flex items-center justify-between">
                   <LocaleToggle />
+                  <AccountControl />
                 </div>
                 <StartButton size="lg" className="mt-6">{t("start")}</StartButton>
               </DialogContent>

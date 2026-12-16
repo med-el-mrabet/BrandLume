@@ -10,6 +10,7 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
   if (!p.photo?.processed) return fail(400, "no_photo", "Process a photo first.");
+  if (p.photo.sample) return fail(400, "sample_photo", "Upload your own photo to touch it up.");
   const mask = (await req.formData().catch(() => null))?.get("mask");
   if (!(mask instanceof File)) return fail(400, "no_mask", "Nothing to apply.");
   try {

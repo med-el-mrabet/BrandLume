@@ -5,9 +5,11 @@
  *   POST /score     { spec }  → deterministic scorecard from a real render (cached by spec hash)
  *   POST /variants  { profile, copy, style, brand?, photo?, lightSeed?, outDir } → text/event-stream
  *                    planned {total} · rendered {id, done, total, score} · result {variants} · error
+ *   POST /export    { outDir, lang, slug, person, spec, profile?, featured, posts } → text/event-stream
+ *                    stage {stage} · item {kind, done, total} · result {files, zip, guide, review} · error
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { join } from "node:path";
+import { isAbsolute, join } from "node:path";
 import { ZodError } from "zod";
 import { BannerSpec, type BannerSpecInput, type BrandInput } from "@banner/templates";
 import { Renderer } from "@banner/renderer";
@@ -18,6 +20,7 @@ import { directVariant, overall } from "./director";
 import { generateVariants } from "./variants";
 import type { Tunable } from "./fixes";
 import { REPO_ROOT } from "./config";
+import { exportKit, type ExportReq } from "./export";
 
 const PORT = Number(process.env.ENGINE_PORT ?? 4200);
 const WEB_URL = process.env.WEB_URL ?? "http://localhost:3000";
@@ -64,7 +67,7 @@ type VariantsReq = { profile: unknown; copy: Copy; style: string; brand?: BrandI
 
 async function variants(req: VariantsReq, send: (event: string, data: unknown) => void) {
   const profile = Profile.parse(req.profile);
-  const list = generateVariants({ ...profile, style: req.style }, req.copy).map((v) => ({
+  const list = generateVariants({ ...profile, style: req.style }, req.copy, { hasPhoto: !!req.photo }).map((v) => ({
     ...v,
     spec: {
       ...v.spec,
@@ -109,6 +112,20 @@ const server = createServer(async (req, res) => {
       } catch (e) {
         console.error("[variants]", e);
         send("error", { code: "render_failed", message: "We couldn't render your designs. Please try again." });
+      }
+      return void res.end();
+    }
+    if (req.method === "POST" && path === "/export") {
+      const input = (await body(req)) as ExportReq;
+      if (!input.outDir || !isAbsolute(input.outDir)) return json(res, 400, { error: "outDir must be absolute" });
+      res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
+      const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
+      try {
+        // One export at a time on the shared Chromium (captures queue behind scoring renders).
+        send("result", await serial(() => exportKit(input, renderer, send)));
+      } catch (e) {
+        console.error("[export]", e);
+        send("error", { code: "export_failed", message: "We couldn't build your kit. Please try again." });
       }
       return void res.end();
     }

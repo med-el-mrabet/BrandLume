@@ -52,6 +52,8 @@ export type PhotoAsset = {
   processed?: ProcessedPhotoResult;
   /** Set after a background touch-up (new cutout/relit files in storage). */
   touchedUp?: boolean;
+  /** Demo mode: the sample person's ready-made cutout (no original upload, no touch-up). */
+  sample?: boolean;
 };
 
 export type FeaturedCard = FeaturedContent & { id: string };

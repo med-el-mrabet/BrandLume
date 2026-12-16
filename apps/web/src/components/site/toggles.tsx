@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useTheme } from "next-themes";
 import { useLocale, useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
@@ -28,12 +28,27 @@ export function ThemeToggle({ className }: { className?: string }) {
   );
 }
 
-/** Interface language (EN / FR). Arabic routes exist but are not offered in the UI yet. */
+/**
+ * Interface language (EN / FR). Arabic routes exist but are not offered in the UI yet.
+ * The query string is kept when switching; reading it needs a Suspense boundary so static pages
+ * still prerender (the fallback links simply drop the query).
+ */
 export function LocaleToggle({ className }: { className?: string }) {
+  return (
+    <Suspense fallback={<LocaleLinks className={className} query={{}} />}>
+      <LocaleToggleWithQuery className={className} />
+    </Suspense>
+  );
+}
+
+function LocaleToggleWithQuery({ className }: { className?: string }) {
+  return <LocaleLinks className={className} query={Object.fromEntries(useSearchParams())} />;
+}
+
+function LocaleLinks({ className, query }: { className?: string; query: Record<string, string> }) {
   const t = useTranslations("nav");
   const locale = useLocale();
   const pathname = usePathname();
-  const query = Object.fromEntries(useSearchParams());
   return (
     <nav aria-label={t("uiLanguage")} className={cn("inline-flex items-center rounded-lg border border-line p-0.5", className)}>
       {UI_LOCALES.map((l) => (

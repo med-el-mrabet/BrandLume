@@ -11,7 +11,7 @@ const D = LINKEDIN.desktop;
 /** Photo geometry as % of the card width (LinkedIn desktop card is 804 wide). */
 const PHOTO = { left: (D.photo.left / D.cardWidth) * 100, top: (D.photo.top / D.cardWidth) * 100, size: (D.photo.size / D.cardWidth) * 100 };
 
-type Person = { name: string; location: string; initials: string; company: string; school: string };
+type Person = { name: string; location: string; initials: string; company: string; school: string; photo?: string };
 
 /** Generic profile card (no network branding), same photo geometry as the safe-zone check. */
 function ProfileCard({ banner, headline, person, designed }: { banner: React.ReactNode; headline: string; person: Person; designed: boolean }) {
@@ -24,14 +24,22 @@ function ProfileCard({ banner, headline, person, designed }: { banner: React.Rea
           className="absolute grid place-items-center rounded-full border-[length:0.5cqw] border-panel"
           style={{ left: `${PHOTO.left}%`, top: `${PHOTO.top * 4}%`, width: `${PHOTO.size}%`, aspectRatio: "1" }}
         >
-          <div className={cn(
-            "grid size-full place-items-center rounded-full font-semibold tracking-tight",
-            designed
-              ? "bg-[radial-gradient(120%_120%_at_70%_20%,#3a63ff_0%,#0a1a6e_45%,#02041a_100%)] text-white shadow-[inset_-6px_0_14px_-6px_#8fb0ff]"
-              : "bg-[#c9cfd6] text-[#5e6670]",
-          )} style={{ fontSize: "clamp(14px, 4.2cqw, 34px)" }}>
-            {person.initials}
-          </div>
+          {designed && person.photo ? (
+            // Matching profile photo: the cutout on the style's gradient, eyes at ~44 % (kit photo rules).
+            <div className="relative size-full overflow-hidden rounded-full bg-[radial-gradient(120%_120%_at_70%_20%,#3a63ff_0%,#0a1a6e_45%,#02041a_100%)] shadow-[inset_-6px_0_14px_-6px_#8fb0ff]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={person.photo} alt="" className="absolute inset-x-0 top-[-4%] w-full" />
+            </div>
+          ) : (
+            <div className={cn(
+              "grid size-full place-items-center rounded-full font-semibold tracking-tight",
+              designed
+                ? "bg-[radial-gradient(120%_120%_at_70%_20%,#3a63ff_0%,#0a1a6e_45%,#02041a_100%)] text-white shadow-[inset_-6px_0_14px_-6px_#8fb0ff]"
+                : "bg-[#c9cfd6] text-[#5e6670]",
+            )} style={{ fontSize: "clamp(14px, 4.2cqw, 34px)" }}>
+              {person.initials}
+            </div>
+          )}
         </div>
       </div>
       <div className="flex gap-6 px-[5%] pb-6" style={{ paddingTop: `${PHOTO.size * 0.62}%` }}>

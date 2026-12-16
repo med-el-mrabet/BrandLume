@@ -1,0 +1,17 @@
+**/node_modules
+**/.next
+**/.next-*
+**/.env
+**/.env.*
+!**/.env.example
+.git
+out
+storage
+storage-*
+references
+.cache
+**/*.tsbuildinfo
+services/vision/.venv
+services/vision/.data
+services/vision/.assets
+services/vision/test_photos

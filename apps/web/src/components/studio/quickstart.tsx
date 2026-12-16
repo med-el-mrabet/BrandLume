@@ -5,9 +5,11 @@ import { useLocale, useTranslations } from "next-intl";
 import { AnimatePresence, motion } from "motion/react";
 import { toast } from "sonner";
 import {
-  ArrowLeft, ArrowRight, Check, ClipboardPaste, FileText, Globe, ImagePlus, PencilLine, RefreshCw, Shuffle, Sparkles, Upload, Wand2,
+  ArrowLeft, ArrowRight, Check, ClipboardPaste, Dices, FileText, Globe, ImagePlus, PencilLine, RefreshCw, Shuffle, Sparkles, Upload, Wand2,
 } from "lucide-react";
-import { BannerSpec as BannerSpecSchema, newLightSeed, PRESET_OPTIONS, themes, type BannerSpec, type BrandPalette, type HeadlinePart } from "@banner/templates";
+import { BannerSpec as BannerSpecSchema, getPack, newLightSeed, PRESET_OPTIONS, STYLE_PACKS, type BannerSpec, type BrandPalette, type HeadlinePart } from "@banner/templates";
+import { useSearchParams } from "next/navigation";
+import { matchesMood, MOOD_FILTERS, rankStyles, recommendedStyle, surprise, type MoodFilter } from "@/lib/studio/styles";
 import { useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
 import { Field, Input, Label, Textarea } from "@/components/ui/field";
@@ -15,7 +17,7 @@ import { Badge, Callout, Card, Skeleton } from "@/components/ui/surfaces";
 import { Progress, Segmented, Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/primitives";
 import { api, ApiError, streamSSE } from "@/lib/studio/client";
 import { buildDoc, placeholderAbout, quickSpec } from "@/lib/studio/doc";
-import { INDUSTRIES, type About, type Industry, type PhotoAsset, type ProjectDTO, type VariantDTO } from "@/lib/studio/types";
+import { INDUSTRIES, type About, type PhotoAsset, type ProjectDTO, type VariantDTO } from "@/lib/studio/types";
 import type { Copy } from "@banner/art-director";
 import { cn, EASE_OUT } from "@/lib/utils";
 import { PhotoFlow } from "./photo-flow";
@@ -26,12 +28,6 @@ import { ProjectGone } from "./project-gone";
 type Step = "about" | "photo" | "style" | "results";
 const STEPS: Step[] = ["about", "photo", "style"];
 
-/** Industry → the preset recommended for it (the gallery's "Recommended" badge). */
-export const RECOMMENDED: Record<Industry, string> = {
-  tech: "midnight-glow", data: "midnight-glow", saas: "midnight-glow", health: "midnight-glow", education: "midnight-glow",
-  sales: "ember-noir", marketing: "ember-noir", design: "ember-noir",
-  finance: "gold-prestige", consulting: "gold-prestige", legal: "gold-prestige", other: "midnight-glow",
-};
 
 export type Look = { key: string; style: string; paletteId: string; name: string; palette?: BrandPalette; logo?: string };
 
@@ -63,8 +59,12 @@ export function QuickStart({ project: initial }: { project: ProjectDTO }) {
   const [gone, setGone] = React.useState(false);
   const isGone = (e: unknown) => e instanceof ApiError && e.status === 404;
 
-  const recommendedStyle = RECOMMENDED[about.industry] ?? "midnight-glow";
-  const previewLook: Look = look ?? looksFor(null).find((l) => l.style === recommendedStyle)!;
+  // A style chosen on the landing ("Use this style" → ?style=) wins over the recommendation.
+  const params = useSearchParams();
+  const wanted = params.get("style");
+  const recommended = recommendedStyle(about.industry);
+  const startStyle = wanted && STYLE_PACKS.some((p) => p.id === wanted) ? wanted : recommended;
+  const previewLook: Look = look ?? looksFor(null).find((l) => l.style === startStyle)!;
   const headline = copy?.headlines[0];
 
   const saveAbout = async (a: About) => {
@@ -74,7 +74,7 @@ export function QuickStart({ project: initial }: { project: ProjectDTO }) {
     }).catch((e) => { if (isGone(e)) setGone(true); throw e; });
     setProject(p);
     // Prefetch AI copy in the background: ready by the time the gallery opens.
-    copyReq.current = api<{ copy: Copy; headlines: HeadlinePart[][]; usedModel: boolean }>(`/api/projects/${project.id}/copy`, { method: "POST", json: { about: a, style: RECOMMENDED[a.industry] } })
+    copyReq.current = api<{ copy: Copy; headlines: HeadlinePart[][]; usedModel: boolean }>(`/api/projects/${project.id}/copy`, { method: "POST", json: { about: a, style: startStyle } })
       .then(setCopy).catch(() => undefined);
   };
 
@@ -116,18 +116,30 @@ export function QuickStart({ project: initial }: { project: ProjectDTO }) {
         <p className="mt-1.5 text-xs text-subtle">{t("stepOf", { n: stepIndex + 1, total: STEPS.length })} · {t(`steps.${STEPS[stepIndex]}`)}</p>
       </div>
 
+      {project.photo?.sample && step !== "results" && (
+        <div className="border-b border-line bg-accent-soft/50">
+          <div className="mx-auto flex max-w-7xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5 sm:px-6">
+            <p className="flex min-w-0 flex-1 items-center gap-2 text-[13px] text-fg"><Sparkles className="size-4 shrink-0 text-accent-ink" />{t("demo.bar", { name: about.name })}</p>
+            <div className="flex gap-2">
+              {step !== "about" && <Button size="sm" variant="ghost" onClick={() => setStep("about")}>{t("demo.details")}</Button>}
+              {step !== "photo" && <Button size="sm" variant="secondary" onClick={() => setStep("photo")}><Upload />{t("demo.photo")}</Button>}
+            </div>
+          </div>
+        </div>
+      )}
+
       <main id="main" className="flex-1">
         <AnimatePresence mode="wait" initial={false}>
           <motion.div key={step} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: EASE_OUT }}>
             {step === "about" && (
-              <TwoCol preview={<PreviewCard spec={lookSpec(about, previewLook, project.photo, headline)} />}>
+              <TwoCol preview={<PreviewCard spec={lookSpec(about, previewLook, project.photo, headline)} name={about.name} />}>
                 <AboutStep projectId={project.id} about={about} onChange={setAbout}
                   onSkip={async () => { await saveAbout(placeholderAbout(locale === "fr" ? "fr" : "en")); setStep("photo"); }}
                   onNext={async (a) => { await saveAbout(a); setStep("photo"); }} />
               </TwoCol>
             )}
             {step === "photo" && (
-              <TwoCol preview={<PreviewCard spec={lookSpec(about, previewLook, project.photo, headline)} busy={photoBusy} />}>
+              <TwoCol preview={<PreviewCard spec={lookSpec(about, previewLook, project.photo, headline)} busy={photoBusy} name={about.name} />}>
                 <StepHeading title={t.rich("photo.title", { em })} lede={t("photo.lede")} />
                 <div className="mt-8">
                   <PhotoFlow projectId={project.id} photo={project.photo} style={previewLook.style}
@@ -135,12 +147,12 @@ export function QuickStart({ project: initial }: { project: ProjectDTO }) {
                     onPhase={(ph) => setPhotoBusy(ph === "uploading" || ph === "processing")} />
                 </div>
                 <StepFooter onBack={() => setStep("about")} backLabel={t("back")}
-                  secondary={<Button variant="ghost" onClick={() => setStep("style")}>{project.photo?.processed ? t("continue") : photoBusy ? t("photo.continueWhile") : t("photo.skip")}</Button>}
+                  secondary={project.photo?.processed ? undefined : <Button variant="ghost" onClick={() => setStep("style")}>{photoBusy ? t("photo.continueWhile") : t("photo.skip")}</Button>}
                   primary={project.photo?.processed ? <Button variant="primary" onClick={() => setStep("style")}>{t("continue")}<ArrowRight className="rtl:-scale-x-100" /></Button> : null} />
               </TwoCol>
             )}
             {step === "style" && (
-              <StyleStep projectId={project.id} about={about} photo={project.photo} headline={headline} recommended={recommendedStyle}
+              <StyleStep projectId={project.id} about={about} photo={project.photo} headline={headline} recommended={recommended} initialStyle={startStyle}
                 look={look} onLook={setLook} brand={brand} onBrand={setBrand} copyReady={!!copy}
                 onBack={() => setStep("photo")} onGenerate={() => setStep("results")} />
             )}
@@ -163,6 +175,19 @@ export function QuickStart({ project: initial }: { project: ProjectDTO }) {
 }
 
 const em = (chunks: React.ReactNode) => <em className="accent-serif not-italic">{chunks}</em>;
+
+/** A rendered banner PNG (2×, ~2 MB): skeleton until it has loaded, then a short fade-in. */
+function LoadingImage({ src, alt }: { src: string; alt: string }) {
+  const [loaded, setLoaded] = React.useState(false);
+  return (
+    <div className="relative aspect-[4/1] w-full overflow-hidden rounded-lg bg-sunken">
+      {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt={alt} decoding="async" onLoad={() => setLoaded(true)} ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(true); }}
+        className={cn("relative size-full transition-opacity duration-300", loaded ? "opacity-100" : "opacity-0")} />
+    </div>
+  );
+}
 
 function TwoCol({ children, preview }: { children: React.ReactNode; preview: React.ReactNode }) {
   return (
@@ -193,8 +218,12 @@ function StepFooter({ onBack, backLabel, primary, secondary }: { onBack?: () => 
   );
 }
 
-function PreviewCard({ spec, busy }: { spec: BannerSpec; busy?: boolean }) {
+function PreviewCard({ spec, busy, name }: { spec: BannerSpec; busy?: boolean; name?: string }) {
   const t = useTranslations("start");
+  const ph = spec.photo;
+  // A ready profile crop fills the circle; a bare cutout is zoomed to the face.
+  const profile = ph && typeof ph !== "string" ? ph.files.profile_400 : undefined;
+  const avatar = !ph ? null : typeof ph === "string" ? ph : profile ?? ph.files.relit;
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">
@@ -204,11 +233,20 @@ function PreviewCard({ spec, busy }: { spec: BannerSpec; busy?: boolean }) {
       <div className="p-4">
         <FitBanner spec={spec} />
         <div className="mt-4 flex items-center gap-3">
-          <span className="size-10 shrink-0 rounded-full border border-line-strong bg-elevated" />
-          <div className="min-w-0 flex-1 space-y-1.5">
-            <div className="h-2.5 w-28 rounded-full bg-press" />
-            <div className="h-2 w-44 rounded-full bg-hover" />
-          </div>
+          <span className="relative size-10 shrink-0 overflow-hidden rounded-full border border-line-strong bg-elevated">
+            {avatar && /* eslint-disable-next-line @next/next/no-img-element */ <img src={avatar} alt="" className={profile ? "size-full object-cover" : "absolute inset-x-0 top-[-6%] mx-auto h-[150%] w-auto max-w-none"} />}
+          </span>
+          {name ? (
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-sm font-semibold">{name}</p>
+              <p className="truncate text-xs text-subtle">{spec.eyebrow}</p>
+            </div>
+          ) : (
+            <div className="min-w-0 flex-1 space-y-1.5">
+              <div className="h-2.5 w-28 rounded-full bg-press" />
+              <div className="h-2 w-44 rounded-full bg-hover" />
+            </div>
+          )}
         </div>
         <p className="mt-4 text-xs leading-relaxed text-subtle">{t("preview.hint")}</p>
       </div>
@@ -343,64 +381,85 @@ function AboutStep({ projectId, about, onChange, onNext, onSkip }: {
 
 /* ── Step 3 · Style gallery (live, with THEIR photo and words) ───── */
 
-const GROUPS: { id: string; styles: string[] }[] = [
-  { id: "all", styles: ["midnight-glow", "ember-noir", "gold-prestige"] },
-  { id: "tech", styles: ["midnight-glow"] },
-  { id: "creative", styles: ["ember-noir"] },
-  { id: "advisory", styles: ["gold-prestige"] },
-];
-
-function StyleStep({ projectId, about, photo, headline, recommended, look, onLook, brand, onBrand, copyReady, onBack, onGenerate }: {
-  projectId: string; about: About; photo: PhotoAsset | null; headline?: HeadlinePart[]; recommended: string;
+function StyleStep({ projectId, about, photo, headline, recommended, initialStyle, look, onLook, brand, onBrand, copyReady, onBack, onGenerate }: {
+  projectId: string; about: About; photo: PhotoAsset | null; headline?: HeadlinePart[]; recommended: string; initialStyle: string;
   look: Look | null; onLook: (l: Look) => void; brand: (BrandPalette & { logo?: string }) | null; onBrand: (b: (BrandPalette & { logo?: string }) | null) => void;
   copyReady: boolean; onBack: () => void; onGenerate: () => void;
 }) {
   const t = useTranslations("start.style");
-  const ts = useTranslations("styles");
-  const [group, setGroup] = React.useState("all");
-  const looks = looksFor(brand).filter((l) => GROUPS.find((g) => g.id === group)!.styles.includes(l.style));
-  const selected = look ?? looksFor(brand).find((l) => l.style === recommended && l.paletteId === (brand ? "brand" : PRESET_OPTIONS[l.style].palettes[0].id))!;
+  const tm = useTranslations("landing.styles.moods");
+  const lang = useLocale() === "fr" ? "fr" : "en";
+  const [mood, setMood] = React.useState<MoodFilter>("all");
+  const all = looksFor(brand);
+  /** The card of a style: brand colours if the user gave them, else the style's own palette. */
+  const cardLook = (style: string) => all.find((l) => l.style === style && l.paletteId === (brand ? "brand" : PRESET_OPTIONS[style].palettes[0].id))!;
+  const selected = look ?? cardLook(initialStyle);
   React.useEffect(() => { if (!look) onLook(selected); }, [look, selected, onLook]);
+  const packs = rankStyles(about.industry).filter((p) => matchesMood(p, mood));
+  const colourways = all.filter((l) => l.style === selected.style);
 
   return (
     <div className="mx-auto max-w-7xl px-4 py-8 sm:px-6 md:py-12">
       <div className="flex flex-wrap items-end justify-between gap-6">
         <StepHeading title={t.rich("title", { em })} lede={copyReady ? t("lede") : t("ledeWriting")} />
-        <div role="radiogroup" aria-label={t("filter")} className="flex flex-wrap gap-1.5">
-          {GROUPS.map((g) => (
-            <button key={g.id} type="button" role="radio" aria-checked={group === g.id} onClick={() => setGroup(g.id)}
-              className={cn("h-8 rounded-full border px-3 text-[13px] transition-colors", group === g.id ? "border-transparent bg-fg text-bg" : "border-line-strong text-muted hover:text-fg")}>
-              {t(`groups.${g.id}`)}
-            </button>
-          ))}
-        </div>
+        <Button variant="secondary" data-testid="surprise" onClick={() => {
+          const s = surprise(selected.style);
+          onLook(all.find((l) => l.style === s.style && l.paletteId === (brand ? "brand" : s.palette)) ?? cardLook(s.style));
+        }}><Dices />{t("surprise")}</Button>
       </div>
 
       <BrandPicker projectId={projectId} brand={brand} onBrand={(b) => { onBrand(b); if (b) onLook({ key: `${selected.style}:brand`, style: selected.style, paletteId: "brand", name: "brand", palette: b, logo: b.logo }); }} />
 
-      <motion.div layout className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t("gallery")}>
-        {looks.map((l) => {
-          const active = selected.key === l.key;
-          const rec = l.style === recommended && l.paletteId === PRESET_OPTIONS[l.style].palettes[0].id;
+      <div role="group" aria-label={t("filter")} className="-mx-4 mt-6 flex gap-1.5 overflow-x-auto px-4 pb-1 [scrollbar-width:none] sm:mx-0 sm:px-0">
+        {MOOD_FILTERS.map((m) => (
+          <button key={m} type="button" aria-pressed={mood === m} onClick={() => setMood(m)}
+            className={cn("h-8 shrink-0 rounded-full border px-3.5 text-[13px] font-medium transition-colors", mood === m ? "border-transparent bg-fg text-bg" : "border-line-strong text-muted hover:text-fg")}>
+            {tm(m)}
+          </button>
+        ))}
+      </div>
+
+      <motion.div layout className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t("gallery")}>
+        {packs.map((p) => {
+          const active = selected.style === p.id;
+          const l = active ? selected : cardLook(p.id);
           return (
-            <motion.button layout key={l.key} type="button" role="radio" aria-checked={active} onClick={() => onLook(l)}
-              transition={{ duration: 0.2, ease: EASE_OUT }}
+            <motion.button layout key={p.id} type="button" role="radio" aria-checked={active} onClick={() => onLook(l)}
+              data-testid={`look-${p.id}`} transition={{ duration: 0.2, ease: EASE_OUT }}
               className={cn("group relative rounded-2xl border bg-panel p-2 text-start transition-[border-color,box-shadow] duration-150 [content-visibility:auto]",
                 active ? "border-accent shadow-[0_0_0_3px_var(--ring)]" : "border-line hover:border-line-strong")}>
               <FitBanner spec={lookSpec(about, l, photo, headline)} />
-              <div className="flex items-center gap-2 px-1.5 pt-2.5 pb-1">
-                <span className="text-[13px] font-medium">{themes[l.style].name}</span>
-                <span className="text-[13px] text-subtle">· {l.paletteId === "brand" ? t("yourBrand") : l.name}</span>
-                <span className="ms-auto flex items-center gap-1.5">
-                  {rec && <Badge size="sm" tone="accent"><Sparkles />{t("recommended")}</Badge>}
+              <div className="flex items-center gap-2 px-1.5 pb-1 pt-2.5">
+                <span className="shrink-0 whitespace-nowrap text-[13px] font-medium">{p.name}</span>
+                <span className="min-w-0 truncate text-[13px] text-subtle">· {p.tagline[lang]}</span>
+                <span className="ms-auto flex shrink-0 items-center gap-1.5">
+                  {p.id === recommended && <Badge size="sm" tone="accent"><Sparkles />{t("recommended")}</Badge>}
                   {active && <span className="grid size-5 place-items-center rounded-full bg-accent text-on-accent"><Check className="size-3" strokeWidth={3} /></span>}
                 </span>
               </div>
-              <span className="sr-only">{ts.has(l.style) ? ts(l.style) : ""}</span>
             </motion.button>
           );
         })}
       </motion.div>
+      {packs.length === 0 && <p className="mt-6 text-center text-sm text-muted">{t("empty")}</p>}
+
+      <div className="mt-6 flex flex-wrap items-center gap-3 rounded-2xl border border-line bg-panel px-4 py-3">
+        <span className="text-[13px] font-medium">{t("colourway", { style: getPack(selected.style).name })}</span>
+        <div role="radiogroup" aria-label={t("colourwayLabel")} className="flex flex-wrap gap-1.5">
+          {colourways.map((l) => {
+            const pal = getPack(l.style).palettes.find((x) => x.id === l.paletteId);
+            const sw = l.paletteId === "brand" && l.palette ? [l.palette.base, l.palette.accent] : pal ? [pal.swatch[0], pal.swatch[2]] : [];
+            const name = l.paletteId === "brand" ? t("yourBrand") : pal?.name[lang] ?? l.name;
+            return (
+              <button key={l.key} type="button" role="radio" aria-checked={selected.key === l.key} onClick={() => onLook(l)} title={name}
+                className={cn("flex h-8 items-center gap-2 rounded-full border ps-1 pe-3 text-xs transition-colors", selected.key === l.key ? "border-accent bg-accent-soft text-fg" : "border-line text-muted hover:text-fg")}>
+                <span aria-hidden className="size-6 rounded-full border border-line-strong" style={{ background: `linear-gradient(135deg, ${sw[0]} 50%, ${sw[1]} 50%)` }} />
+                {name}
+              </button>
+            );
+          })}
+        </div>
+      </div>
 
       <StepFooter onBack={onBack} backLabel={t("back")}
         secondary={<p className="me-2 hidden text-xs text-subtle sm:block">{t("generateHint")}</p>}
@@ -560,8 +619,7 @@ function ResultsStep({ project, about, look, copy, usedModel, onBack, onUse, onG
             <motion.div key={v.png ?? `${v.id}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE_OUT, delay: i * 0.06 }}
               className={cn("rounded-2xl border bg-panel p-2", i === 0 ? "border-line-strong" : "border-line")}>
               {v.png ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={v.png} alt={t("variantAlt", { n: i + 1 })} className="aspect-[4/1] w-full rounded-lg" />
+                <LoadingImage src={v.png} alt={t("variantAlt", { n: i + 1 })} />
               ) : (
                 // Fallback (engine down): the same spec rendered live in the browser.
                 <div role="img" aria-label={t("variantAlt", { n: i + 1 })}><FitBanner spec={BannerSpecSchema.parse(v.spec)} /></div>
@@ -569,7 +627,7 @@ function ResultsStep({ project, about, look, copy, usedModel, onBack, onUse, onG
               <div className="flex items-center gap-2 p-3">
                 {v.score != null ? <ScoreBadge score={v.score} /> : <Badge size="sm">{t("noScore")}</Badge>}
                 {i === 0 && v.score != null && <Badge size="sm" tone="accent"><Sparkles />{t("best")}</Badge>}
-                <span className="truncate text-xs text-subtle">{v.spec.layout === "text-center" ? t("layoutCentered") : t("layoutRight")}</span>
+                <span className="truncate text-xs text-subtle">{v.spec.layout === "text-center" ? t("layoutCentered") : v.spec.layout === "photo-right" ? t("layoutSpotlight") : t("layoutRight")}</span>
                 <Button className="ms-auto" variant={i === 0 ? "primary" : "secondary"} size="sm" loading={using === v.id}
                   onClick={async () => { setUsing(v.id); try { await onUse(v, headlines); } catch { setUsing(null); toast.error(t("useFailed")); } }}>
                   {t("use")}
