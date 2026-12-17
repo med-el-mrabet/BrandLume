@@ -133,8 +133,27 @@ Done:
 - Verified on :3100: the demo project exports in 52 s with 8 files at exact sizes, a 6.6 MB ZIP, the guide PDF and a QA score of 96.
 - Samples 15/15 and the full grid of 12 styles pass on the :3200 snapshot.
 
+Done since (2026-12-17):
+- Upload guide is 2 clean A4 pages (page margins via @page, portrait thumbs side by side, no orphan footer).
+- "Rebuild now" really rebuilds (`POST {force: true}` skips the cached kit).
+- Delivery page polish: QA card layout, compact file cards, user-facing check names (EN/FR), brand check hidden
+  without a brand lock. Shots: out/demo/phase-4/deliver-*.png.
+- Bugs found by the tests and fixed:
+  - Style radios in the quick start had the whole banner preview text as accessible name → short aria-label.
+  - "Deliver" warning opened while the score was still computing and said "scores 99/100, below 80…" → only
+    warns on a finished score < 80 or a failing live check, and then names the failing checks.
+  - Canvas "Add a photo" did nothing when the Photo tab was already open → opens the upload dialog.
+- Tests: style matrix 648/648 ✓ · samples 15/15 ✓ · grid 12/12 ✓ · `test:e2e:app` ✓ (now ends with Delivery:
+  exact file sizes, ZIP "PK" + attachment name, guide "%PDF") · dead-button audit: all 17 scenarios ✓
+  (landing ×2 51 controls each, quick start ×3, Studio ×8, deliver 17, preview 11, design 45).
+- Audit fixes: test-only owner header (`x-test-all-owners`, STUDIO_TEST_HOOKS only) because seeding and the
+  page use different cookie jars since visitor ownership; `aria-current="true"` = already active.
+- Decision: one "quick start · about" hydration mismatch (useId shift) seen once after the dev server
+  restarted itself at its memory threshold; 3/3 clean re-runs, not reproducible on a fresh load → dev-only.
+  Long audits: restart the :3100 dev server first. Audits wipe storage-test (global setup): don't run
+  screenshot jobs on the same storage at the same time.
+
 Next:
-- Re-render the guide after the layout tightening (the profile section was pushed to page 2) and check every page.
 - Read the style-matrix result.
 - Screenshot the Delivery page (out/demo/phase-4).
 - Run the reviewer rounds for phases 1–4; test:audit + test:e2e:app; delete packages/renderer/*-tmp.mts.
