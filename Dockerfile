@@ -10,7 +10,7 @@ ARG PLAYWRIGHT_VERSION=1.66.0
 # ── Workspace install (shared) ────────────────────────────────────────────────
 FROM node:${NODE_VERSION}-bookworm-slim AS deps
 ENV PNPM_HOME=/pnpm PATH=/pnpm:$PATH PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1
-RUN corepack enable
+RUN npm install -g pnpm@10.34.10 --no-fund --no-audit
 WORKDIR /app
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
 COPY apps/web/package.json apps/web/
@@ -23,11 +23,12 @@ RUN --mount=type=cache,id=pnpm,target=/pnpm/store pnpm install --frozen-lockfile
 # ── Web app ───────────────────────────────────────────────────────────────────
 FROM deps AS web-build
 COPY . .
-RUN pnpm --filter web build
+# Page-data collection opens the database: keep that throwaway file out of the image.
+RUN STORAGE_DIR=/tmp/build-storage pnpm --filter web build
 
 FROM node:${NODE_VERSION}-bookworm-slim AS web
 ENV NODE_ENV=production PNPM_HOME=/pnpm PATH=/pnpm:$PATH STORAGE_DIR=/data PORT=3000 HOSTNAME=0.0.0.0
-RUN corepack enable && mkdir -p /data && chown node:node /data
+RUN npm install -g pnpm@10.34.10 --no-fund --no-audit && mkdir -p /data && chown node:node /data
 WORKDIR /app
 COPY --from=web-build --chown=node:node /app /app
 USER node
@@ -39,7 +40,7 @@ CMD ["pnpm", "exec", "next", "start", "-p", "3000", "-H", "0.0.0.0"]
 # ── Studio engine (needs Chromium: official Playwright image, same version as the lockfile) ──
 FROM mcr.microsoft.com/playwright:v${PLAYWRIGHT_VERSION}-noble AS engine
 ENV NODE_ENV=production PNPM_HOME=/pnpm PATH=/pnpm:$PATH PLAYWRIGHT_BROWSERS_PATH=/ms-playwright ENGINE_PORT=4200
-RUN corepack enable
+RUN npm install -g pnpm@10.34.10 --no-fund --no-audit
 WORKDIR /app
 COPY --from=deps /app /app
 COPY packages ./packages

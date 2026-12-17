@@ -2,6 +2,7 @@
  * Studio review screenshots: every quick-start and Studio state × desktop (1440) / tablet (1024) /
  * mobile (390) × dark / light → <out>/<viewport>-<theme>/<state>.png
  *   node apps/web/scripts/studio-shots.mts [out-dir]          (default out/studio)
+ *   VP=mobile,tablet → only those viewports · ONLY=<state> → only matching states
  * Needs the full stack (`pnpm dev`). Uses a fictional sample profile and the third-party test
  * photo in services/vision/test_photos (never committed). Exits 1 on console / page errors.
  */
@@ -160,7 +161,7 @@ try {
     { name: "51-deliver-entry", url: `/studio/${full}/deliver` },
   ];
 
-  for (const [vpName, vp] of Object.entries(VIEWPORTS)) {
+  for (const [vpName, vp] of Object.entries(VIEWPORTS).filter(([n]) => !process.env.VP || process.env.VP.split(",").includes(n))) {
     for (const theme of THEMES) {
       const dir = join(OUT, `${vpName}-${theme}`);
       mkdirSync(dir, { recursive: true });
