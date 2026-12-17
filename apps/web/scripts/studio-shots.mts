@@ -108,7 +108,7 @@ try {
     } },
     { name: "13-start-demo-gallery", url: "/", full: true, act: async (p) => {
       await p.getByRole("button", { name: /Try with a sample profile/ }).first().click();
-      await p.waitForURL(/\/start/, { timeout: 60_000 }); await p.waitForLoadState("networkidle"); await p.waitForTimeout(2500);
+      await p.waitForURL(/\/start/, { timeout: 60_000 }); await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {}); await p.waitForTimeout(2500);
     } },
     { name: "20-studio-banner", url: S },
     { name: "21-studio-inline-headline", url: S, act: async (p) => { await p.getByTestId("banner-stage").locator("[data-qa=headline]").click(); } },
@@ -174,7 +174,9 @@ try {
         const p = await ctx.newPage();
         p.on("console", (m) => { if (m.type() === "error") errors.push(`${s.name} ${vpName} ${theme}: ${m.text().slice(0, 200)}`); });
         p.on("pageerror", (e) => errors.push(`${s.name} ${vpName} ${theme}: ${e.message.slice(0, 200)}`));
-        await p.goto(BASE + s.url, { waitUntil: "networkidle" });
+        // Some states poll (photo processing): "networkidle" may never come, so cap it.
+        await p.goto(BASE + s.url, { waitUntil: "load" });
+        await p.waitForLoadState("networkidle", { timeout: 15_000 }).catch(() => {});
         await p.waitForTimeout(1500);
         try { await s.act?.(p); } catch (e) { errors.push(`${s.name} ${vpName} ${theme}: action failed: ${(e as Error).message.split("\n")[0]}`); }
         await p.waitForTimeout(1200);

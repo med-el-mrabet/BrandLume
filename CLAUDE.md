@@ -272,7 +272,9 @@ then the rule-based copywriter): headline 4–8 words, never opening on a bare v
 not a filler, not an acronym/number ("ARR", "AEs", "4x"); 3 different accents; no clichés
 (passionate, results-driven, synergy, data-driven…); never a number that isn't in the profile
 (CTA exempt: "Book 30 min" is an offer); headline doesn't repeat the role label; every field in
-the profile's language; sentence case, never Title Case. Retries run cooler (0.35) than the first draft (0.8).
+the profile's language; sentence case, never Title Case. Retries run cooler (0.35) than the first draft (0.8). The prompt shows good/bad headline examples (7B models follow
+examples, not abstract rules). If no attempt is fully valid, the best draft's valid headlines are kept and completed
+from the rule copywriter. The web app gives the model `COPY_MODEL_BUDGET_MS` (45 s) in total, then uses rules.
 
 **Rubric** (0–100 each, shown /10). Hard = failing caps the total at 4.0.
 | Criterion | Owner | Weight | Measures | Fix |

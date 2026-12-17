@@ -52,6 +52,12 @@ export async function writeCopy(a: About, style?: string): Promise<CopyResult> {
   return { copy, usedModel: usedModel && !copy.source.startsWith("rules") };
 }
 
+/**
+ * Total time the local model gets (all retries included) before the rule copywriter takes over, so a
+ * slow or memory-starved machine never leaves the user on "Writing your headlines…" for minutes.
+ */
+const MODEL_BUDGET_MS = Number(process.env.COPY_MODEL_BUDGET_MS ?? 45_000);
+
 /** Ollama with the rule copywriter as safety net, or rules only. */
 function copywriter(useModel: boolean): Copywriter {
   if (!useModel) return new RuleCopywriter();
@@ -60,7 +66,16 @@ function copywriter(useModel: boolean): Copywriter {
   return {
     name: `${primary.name} → rules`,
     async write(p: Profile) {
-      try { return await primary.write(p); } catch { return fallback.write(p); }
+      let timer: ReturnType<typeof setTimeout> | undefined;
+      const budget = new Promise<never>((_, reject) => { timer = setTimeout(() => reject(new Error("copy model over budget")), MODEL_BUDGET_MS); });
+      try {
+        return await Promise.race([primary.write(p), budget]);
+      } catch (e) {
+        console.warn("[copy] model copy unavailable, using rule-based copy:", (e as Error).message.slice(0, 160));
+        return fallback.write(p);
+      } finally {
+        clearTimeout(timer);
+      }
     },
   };
 }

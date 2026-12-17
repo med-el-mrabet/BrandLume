@@ -89,6 +89,9 @@ const SYSTEM = `You write LinkedIn banner copy for one person. Output JSON only,
 Rules:
 - Write EVERYTHING in the requested language.
 - options: 3 different headline angles, in sentence case (not Title Case). Each headline: 4 to 8 words, a complete phrase (never a bare verb like "Speeds up reports"), concrete and specific to this person (their outcome, audience or proof), no first-person "I".
+  Write each headline as a noun phrase or a short statement about the RESULT, never starting with a verb.
+  Good: "Dashboards your leaders actually trust." · "Reliable data, clear decisions." · "Taxes made simple for small businesses." · "Reporting in hours, not days."
+  Bad: "Boosts team trust" · "Speeds up reports" · "Delivers trusted insights" (bare verb, no subject, too short).
 - accentWord: exactly ONE word copied from its headline, the most meaningful word (a noun or strong adjective, never a filler like "the", "your", "de", "pour", never an acronym or a number). The 3 options must use 3 DIFFERENT accent words.
 - Only use facts and numbers that appear in the profile. Never invent a number or a claim.
 - Never use clichés: passionate, results-driven, synergy, guru, ninja, rockstar, visionary, innovative, dynamic, cutting-edge, world-class, unlock, empower, elevate, seamless.
@@ -106,6 +109,8 @@ export class OllamaCopywriter implements Copywriter {
       { role: "user" as const, content: `Language: ${profile.language}\nPerson:\n${JSON.stringify(profile, null, 2)}` },
     ];
     let lastProblems: string[] = [];
+    // Best partial draft: its valid headline options are kept if no attempt is fully valid.
+    let salvage: { draft: CopyDraft; valid: CopyDraft["options"] } | undefined;
     try {
       for (let attempt = 1; attempt <= this.maxAttempts; attempt++) {
         // Creative first draft, then cooler retries so the model applies the corrections.
@@ -123,12 +128,27 @@ export class OllamaCopywriter implements Copywriter {
           ? ["Response was not valid JSON."]
           : parsed.success ? checkCopy(parsed.data, profile) : parsed.error.issues.map((i) => `${i.path.join(".")}: ${i.message}`);
         if (draft && problems.length === 0) return finalize(draft, `${this.name} (attempt ${attempt})`);
+        if (draft) {
+          const valid = draft.options.filter((o) => checkCopy({ ...draft, options: [o] }, profile).length === 0);
+          if (valid.length > (salvage?.valid.length ?? 0)) salvage = { draft, valid };
+        }
         lastProblems = problems;
         messages.push({ role: "assistant" as never, content: raw });
         messages.push({ role: "user", content: `Fix these problems and return the full JSON again:\n- ${problems.join("\n- ")}` });
       }
     } finally {
       await ollamaUnload(this.model); // free RAM for the vision model
+    }
+    // Keep the model's good headlines, complete the set from the rule copywriter (distinct accents).
+    if (salvage) {
+      const rules = await new RuleCopywriter().write(profile);
+      const options = [...salvage.valid];
+      for (const o of rules.options) {
+        if (options.length >= 3) break;
+        if (!options.some((x) => x.accentWord.toLowerCase() === o.accentWord.toLowerCase())) options.push({ headline: o.headline, accentWord: o.accentWord });
+      }
+      const draft = { ...salvage.draft, options };
+      if (options.length === 3 && checkCopy(draft, profile).length === 0) return finalize(draft, `${this.name} + rules`);
     }
     throw new Error(`copywriter failed after ${this.maxAttempts} attempts: ${lastProblems.join(" | ")}`);
   }
