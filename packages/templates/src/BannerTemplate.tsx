@@ -205,6 +205,10 @@ export function BannerTemplate({ data, theme, debug }: Props) {
       const h = headlineRef.current;
       const col = columnRef.current;
       if (!h || !col) return;
+      // Rects are post-transform: in a scaled preview (Studio canvas, thumbnails) they shrink with the
+      // CSS scale. Divide by it so the fit is measured in banner px, exactly as the renderer (1:1) sees it.
+      const scale = col.offsetWidth ? col.getBoundingClientRect().width / col.offsetWidth || 1 : 1;
+      const rectH = (el: Element) => el.getBoundingClientRect().height / scale;
       // 1) Bottom row to the column width. Keep at least one chip if possible: drop trailing chips,
       //    then (if even ONE chip can't fit) the row's avatar proof, then its stats, then chips again.
       const row = rowRef.current;
@@ -236,7 +240,7 @@ export function BannerTemplate({ data, theme, debug }: Props) {
       // overflows its line box and must not count as an extra line or a taller column.
       const colFits = () => {
         const boxes = Array.from(col.children, (el) => el.getBoundingClientRect()).filter((r) => r.height > 0);
-        const used = boxes.length ? Math.max(...boxes.map((r) => r.bottom)) - Math.min(...boxes.map((r) => r.top)) : 0;
+        const used = boxes.length ? (Math.max(...boxes.map((r) => r.bottom)) - Math.min(...boxes.map((r) => r.top))) / scale : 0;
         return used <= BANNER_H - COL_PAD_Y * 2 + 1;
       };
       let maxLines: number = HEADLINE_LINES[0];
@@ -245,7 +249,7 @@ export function BannerTemplate({ data, theme, debug }: Props) {
         // Line-count test: a mixed-font line (larger italic accent) is a few px taller than
         // size × line-height, while one more line adds a whole size — so allow 0.3 × size of slack.
         const maxH = size * ty.headline.lineHeight * maxLines + Math.max(2, size * 0.3);
-        return h.getBoundingClientRect().height <= maxH && colFits();
+        return rectH(h) <= maxH && colFits();
       };
       const gone: Droppable[] = [];
       let size = headlineMax;
@@ -274,7 +278,7 @@ export function BannerTemplate({ data, theme, debug }: Props) {
         h.style.fontSize = `${size}px`;
       }
       const ok = fitsAt(size);
-      const lines = Math.round(h.getBoundingClientRect().height / (size * ty.headline.lineHeight));
+      const lines = Math.round(rectH(h) / (size * ty.headline.lineHeight));
       setFit({ ok, lines });
       setDropped(gone);
       setHeadlineLimit(limit);

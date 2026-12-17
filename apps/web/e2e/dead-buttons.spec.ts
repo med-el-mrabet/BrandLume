@@ -48,7 +48,7 @@ async function scan(p: Page, scope = "body"): Promise<{ index: number; sig: stri
       // Keyboard-only skip links (sr-only until focused).
       if (el.matches(".sr-only") || el.getAttribute("href") === "#main") return [];
       // Already-active tab / radio / segment / current page: clicking again is correctly a no-op.
-      if (el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-checked") === "true" || el.getAttribute("data-state") === "on"
+      if (el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-checked") === "true" || el.getAttribute("aria-pressed") === "true" || el.getAttribute("data-state") === "on"
         || ["page", "step", "true"].includes(el.getAttribute("aria-current") ?? "")) return [];
       if (scope === "body" && el.closest("[role=dialog]")) return [];
       const label = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 60);

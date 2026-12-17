@@ -263,7 +263,7 @@ export function DesignSystem() {
             </div>
             <div className="flex flex-col gap-3 lg:col-span-2">
               <p className="text-xs text-subtle">Callouts</p>
-              <Callout tone="info" title="Writing assistant offline">Ollama isn&apos;t running, so we used your own words. Start it for three headline ideas.</Callout>
+              <Callout tone="info" title="Writing assistant offline">Headline ideas are unavailable right now, so we used your own words. Try “Regenerate” in a moment.</Callout>
               <Callout tone="success" title="All checks passed">Readable on desktop and mobile, nothing behind your photo.</Callout>
               <Callout tone="warning" title="Text enters the photo zone" action={<Button size="sm">Fix it</Button>}>Chip “Snowflake” is hidden on mobile.</Callout>
               <Callout tone="danger" title="We couldn't process this photo" action={<Button size="sm"><RefreshCw />Try again</Button>}>

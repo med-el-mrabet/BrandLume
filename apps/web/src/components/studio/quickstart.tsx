@@ -333,7 +333,7 @@ function AboutStep({ projectId, about, onChange, onNext, onSkip }: {
         </TabsContent>
 
         <TabsContent value="form" className="mt-6">
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid grid-cols-[minmax(0,1fr)] gap-5 sm:grid-cols-2">
             <Field label={t("name")} error={errors.name}>
               <Input value={about.name} autoComplete="name" onChange={(e) => set("name", e.target.value.slice(0, 60))} placeholder={t("namePh")} />
             </Field>
@@ -424,7 +424,7 @@ function StyleStep({ projectId, about, photo, headline, recommended, initialStyl
         ))}
       </div>
 
-      <motion.div layout className="mt-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t("gallery")}>
+      <motion.div layout className="mt-5 grid grid-cols-[minmax(0,1fr)] gap-4 sm:grid-cols-2 xl:grid-cols-3" role="radiogroup" aria-label={t("gallery")}>
         {packs.map((p) => {
           const active = selected.style === p.id;
           const l = active ? selected : cardLook(p.id);
@@ -434,14 +434,14 @@ function StyleStep({ projectId, about, photo, headline, recommended, initialStyl
               data-testid={`look-${p.id}`} transition={{ duration: 0.2, ease: EASE_OUT }}
               className={cn("group relative rounded-2xl border bg-panel p-2 text-start transition-[border-color,box-shadow] duration-150 [content-visibility:auto]",
                 active ? "border-accent shadow-[0_0_0_3px_var(--ring)]" : "border-line hover:border-line-strong")}>
-              <div aria-hidden><FitBanner spec={lookSpec(about, l, photo, headline)} /></div>
+              <div className="relative">
+                <div aria-hidden><FitBanner spec={lookSpec(about, l, photo, headline)} /></div>
+                {p.id === recommended && <Badge size="sm" tone="accent" className="absolute start-2 top-2 shadow-pop backdrop-blur"><Sparkles />{t("recommended")}</Badge>}
+              </div>
               <div className="flex items-center gap-2 px-1.5 pb-1 pt-2.5">
                 <span className="shrink-0 whitespace-nowrap text-[13px] font-medium">{p.name}</span>
                 <span className="min-w-0 truncate text-[13px] text-subtle">· {p.tagline[lang]}</span>
-                <span className="ms-auto flex shrink-0 items-center gap-1.5">
-                  {p.id === recommended && <Badge size="sm" tone="accent"><Sparkles />{t("recommended")}</Badge>}
-                  {active && <span className="grid size-5 place-items-center rounded-full bg-accent text-on-accent"><Check className="size-3" strokeWidth={3} /></span>}
-                </span>
+                {active && <span className="ms-auto grid size-5 shrink-0 place-items-center rounded-full bg-accent text-on-accent"><Check className="size-3" strokeWidth={3} /></span>}
               </div>
             </motion.button>
           );
@@ -610,7 +610,7 @@ function ResultsStep({ project, about, look, copy, usedModel, onBack, onUse, onG
             <span className="tabular-nums text-subtle">{Math.round(pct)}%</span>
           </div>
           <Progress className="mt-3" value={pct} label={t("progress")} />
-          <div className="mt-8 grid gap-6 lg:grid-cols-3">
+          <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 lg:grid-cols-3">
             {[0, 1, 2].map((i) => (
               <div key={i} className="rounded-2xl border border-line bg-panel p-2">
                 <Skeleton className="aspect-[4/1] w-full" />
@@ -621,7 +621,7 @@ function ResultsStep({ project, about, look, copy, usedModel, onBack, onUse, onG
         </div>
       ) : (
         // Best design first, full width; the two alternatives side by side below.
-        <div className="mt-8 grid gap-6 md:grid-cols-2">
+        <div className="mt-8 grid grid-cols-[minmax(0,1fr)] gap-6 md:grid-cols-2">
           {variants.map((v, i) => (
             <motion.div key={v.png ?? `${v.id}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE_OUT, delay: i * 0.06 }}
               className={cn("rounded-2xl border bg-panel p-2", i === 0 ? "border-line-strong md:col-span-2" : "border-line")}>

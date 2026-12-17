@@ -256,8 +256,10 @@ export function ProfilePhotoArt({ spec, art, name, debugFrame }: { spec: BannerS
     <div data-ready={img.ready && fontsReady ? "true" : "false"} data-artboard="profile" style={{ position: "relative", width: S, height: S, overflow: "hidden", isolation: "isolate", background: c.baseFrom }}>
       {art.background === "gradient" && (
         <>
+          {/* Full-square base first: the style colour must reach the corners of LinkedIn's circle, not sit in a disc. */}
+          <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(125% 125% at 50% 40%, ${k.baseTo} 0%, ${k.baseFrom} 100%)` }} />
           <ArtLight theme={theme} lighting={lighting} w={S} h={S} beamX={0.86} glowAt={[0.5, 1.02]} />
-          <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(70% 60% at 50% 42%, ${k.glow}40 0%, transparent 70%)` }} />
+          <div aria-hidden style={{ position: "absolute", inset: 0, background: `radial-gradient(100% 90% at 50% 45%, ${k.glow}55 0%, ${k.glow}22 55%, transparent 85%)` }} />
         </>
       )}
       {art.background === "solid" && (

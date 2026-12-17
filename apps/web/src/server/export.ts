@@ -60,7 +60,7 @@ export async function buildKit(p: ProjectDTO, onEvent: (event: string, data: unk
   const hash = hashOf(p);
   const outDir = storage.path(`projects/${p.id}/exports/${hash}`);
   const res = await engine("/export", { ...exportInput(p), outDir }, signal);
-  if (!res.ok || !res.body) throw new EngineDown(`engine /export answered ${res.status}`);
+  if (!res.ok || !res.body) throw new EngineDown(`engine /export answered ${res.status}: ${(await res.text().catch(() => "")).slice(0, 400)}`);
   for await (const ev of readSSE(res.body)) {
     if (ev.event === "result") {
       const r = ev.data as EngineResult;

@@ -16,8 +16,7 @@ export default async function DesignPage({ params }: { params: Promise<{ locale:
           <p className="text-xs font-medium uppercase tracking-[0.14em] text-subtle">Internal</p>
           <h1 className="mt-3 text-title font-semibold tracking-[-0.035em]">Design <em className="accent-serif">system</em></h1>
           <p className="mt-4 text-[17px] leading-relaxed text-muted">
-            Calm, precise, neutral — so the banners are the hero. Tokens live in <code className="font-mono text-sm">globals.css</code>,
-            components in <code className="font-mono text-sm">components/ui</code>.
+            Calm, precise, neutral — so the banners are the hero. Every screen of the product is built from these tokens and components.
           </p>
         </header>
         <DesignSystem />

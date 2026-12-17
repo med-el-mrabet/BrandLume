@@ -23,7 +23,8 @@ function repoRoot() {
   return d;
 }
 
-export const STORAGE_ROOT = process.env.STORAGE_DIR ?? resolve(repoRoot(), "storage");
+// Always absolute: the engine writes exports to paths we send it and rejects relative ones.
+export const STORAGE_ROOT = process.env.STORAGE_DIR ? resolve(process.env.STORAGE_DIR) : resolve(repoRoot(), "storage");
 
 /** Rejects "..", absolute paths and anything outside the root. */
 export function safeKey(key: string): string {

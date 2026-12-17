@@ -65,6 +65,8 @@ try {
   const tab = (n: string) => async (p: Page) => { await p.getByRole("tab", { name: n, exact: true }).click(); };
   const board = (n: string) => async (p: Page) => { await p.getByRole("radio", { name: n, exact: true }).click(); await p.waitForTimeout(1200); };
   const S = `/studio/${full}`;
+  // The deliver-warning state edits the headline: it runs on a throwaway copy so no later shot inherits it.
+  const scratch = (await api(`/api/projects/${full}/duplicate`, { method: "POST" })).project.id as string;
   const desktopOnly = (vp: string) => vp === "mobile";
 
   const shots: Shot[] = [
@@ -148,7 +150,7 @@ try {
       await p.keyboard.press("p"); await p.getByRole("dialog").getByRole("radio", { name: "Mobile" }).click(); await p.getByRole("dialog").getByLabel("Safe zones").click(); await p.waitForTimeout(800);
     } },
     { name: "38-studio-shortcuts", url: S, skip: desktopOnly, act: async (p) => { await p.keyboard.press("?"); } },
-    { name: "39-studio-deliver-warning", url: S, act: async (p) => {
+    { name: "39-studio-deliver-warning", url: `/studio/${scratch}`, act: async (p) => {
       await p.getByTestId("banner-stage").locator("[data-qa=headline]").click();
       await p.getByRole("dialog").getByRole("textbox").fill("A much longer headline that keeps going and going here");
       await p.keyboard.press("Escape"); await p.waitForTimeout(4000);

@@ -409,7 +409,8 @@
   },
   "designs": {
     "lede": "Every kit you've started, saved to your account.",
-    "confirmBody": "The design, its photo and every version are deleted for good. This can't be undone."
+    "confirmBody": "The design, its photo and every version are deleted for good. This can't be undone.",
+    "emptyCta": "Design my first banner"
   },
   "deliver": {
     "metaTitle": "Your LinkedIn kit",

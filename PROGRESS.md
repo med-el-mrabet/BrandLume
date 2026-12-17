@@ -174,6 +174,24 @@ Fixes (commit b6e1710 + following):
 - Decision: a project's banner/kit copy stays in the profile's language whatever the UI language (a French UI on an
   English profile shows English banners, by design). Demo screenshots use the demo profile of the UI language.
 
+Review round 2 (out/demo/review-final-round-2.md): average 7.1 (round 1: 6.6). Screens 7.2, styles 6.5.
+Blockers it found, fixed after the round:
+- Live canvas skipped the headline fit: the fit measured getBoundingClientRect() inside a CSS-scaled preview, so a
+  long headline "fitted" at 78 px and overflowed. It now divides by the preview scale (renderer output unchanged).
+- Mobile quick start overflowed (grid items sized to the banner preview): grids are minmax(0,1fr); the
+  "Recommended" badge sits on the thumbnail so descriptions don't truncate.
+- Profile photo: the style colour was a disc inside a dark square; it now fills the square (LinkedIn's circle).
+- Export failed when STORAGE_DIR was relative (engine requires absolute outDir) → resolved at startup.
+- Copy step could stall up to 16 min (4 × 240 s Ollama attempts under memory pressure): 45 s budget then rules,
+  prompt with good/bad examples, valid model headlines kept and completed from rules.
+- Capture script: the long-headline state runs on a duplicated project; polling pages no longer hang it.
+- Design page and My designs copy without implementation details / "— free".
+Decision (user asked to go quick): no third review round; fixes verified on re-captured key states.
+Not done: vision Docker image build (Dockerfile untested); style composition signatures for Violet / Arctic /
+Teal-copper / Editorial and stronger rim light (styles stay ≈ 6.5 in review).
+Tests: test:e2e:app ✓ · dead-button audit ✓ (rule: aria-pressed="true" = already active) · matrix 648/648 ✓ ·
+samples 30/30 ✓ · grid 12/12 ✓.
+
 Next:
 - Re-capture phase-2/3/4 screenshots; reviewer round 2 (target ≥ 8 everywhere, max 3 rounds).
 - test:audit + test:e2e:app; delete packages/renderer/*-tmp.mts; build the vision Docker image.
