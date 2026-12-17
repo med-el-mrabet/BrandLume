@@ -230,3 +230,134 @@ export const teamSamples: ShowcaseSample[] = [
     },
   },
 ];
+
+/**
+ * The same samples in the other UI language (the landing never mixes languages): copy + person
+ * title. `pnpm samples` renders both → /samples/<id>.webp (EN) and /samples/<id>.fr.webp (FR).
+ */
+type Translation = { title: string; spec: Partial<BannerSpecInput> };
+const T = (title: string, spec: Partial<BannerSpecInput>): Translation => ({ title, spec });
+
+const SAMPLE_TRANSLATIONS: Record<string, Translation> = {
+  // EN samples → FR
+  "midnight-glow": T("Analytics engineer senior", {
+    eyebrow: "Analytics engineer senior",
+    headline: H("Des données fiables.", "Des tableaux", ["clairs."]),
+    subline: "J'aide les équipes logistiques à transformer leurs pipelines en chiffres fiables.",
+    avatars: { count: 50, label: "équipes accompagnées", initials: ["AL", "MR", "JS", "KD"] },
+    cta: "Réserver 30 min",
+  }),
+  "ember-noir": T("Ingénieur automatisation IA", {
+    eyebrow: "Automatisation IA · Full-stack",
+    headline: H("Vos process,", ["automatisés"], "de bout en bout."),
+    subline: "Des systèmes IA fiables pour les équipes en croissance, de l'audit à la production.",
+    stats: [{ value: "40+", label: "systèmes livrés" }],
+    cta: "Réserver un appel",
+  }),
+  "crimson-grid": T("Responsable systèmes revenus", {
+    eyebrow: "Funnels · RevOps",
+    headline: H("Reprenez le contrôle de votre", ["pipeline."]),
+    stats: [{ value: "1,4 M€", label: "de pipeline par an" }, { value: "5 jours", label: "pour déployer" }],
+    avatars: { count: 50, label: "systèmes déployés", initials: ["TM", "LB", "AR", "CJ"] },
+    cta: "Obtenir l'audit",
+  }),
+  "gold-prestige": T("Coach de dirigeants", {
+    eyebrow: "Coach de dirigeants",
+    headline: H("Diriger avec", ["calme"], "sous pression."),
+    subline: "Coaching pour fondateurs et dirigeants face à leur prochaine grande décision.",
+    chips: ["Leadership", "Décisions", "Conseils"],
+    avatars: { count: 120, label: "dirigeants coachés", initials: ["NH", "PB", "EL", "MK"] },
+    cta: "Réserver une séance",
+  }),
+  "emerald-capital": T("Conseiller levée de fonds", {
+    eyebrow: "Conseil levée de fonds & M&A",
+    headline: H("Levez votre prochain tour en", ["confiance."]),
+    subline: "Recevez votre checklist gratuite de préparation à la levée.",
+    stats: [{ value: "20+", label: "pays" }, { value: "1K+", label: "decks relus" }],
+    cta: "Obtenir la checklist",
+  }),
+  "arctic-teal": T("Partenaire croissance fret", {
+    eyebrow: "Partenaire croissance fret",
+    headline: H("Plus de chargeurs", ["qualifiés,"], "chaque mois."),
+    subline: "Prospection LinkedIn et contenu pensés pour les commissionnaires de transport.",
+    chips: ["Deal flow", "Outbound", "Marque fret"],
+    avatars: { count: 30, label: "transitaires accompagnés", initials: ["AD", "RV", "KS", "MO"] },
+    cta: "Planifier un appel",
+  }),
+  "teal-copper": T("Conseillère fiscale", {
+    eyebrow: "Conseillère fiscale pour TPE",
+    headline: H("Je rends la fiscalité", ["claire."]),
+    subline: "La clarté d'abord. La stratégie ensuite. Sans jargon.",
+    chips: ["Stratégie fiscale", "TPE", "Pédagogie"],
+    cta: "Appel découverte offert",
+  }),
+  "periwinkle-glass": T("Créateur & formateur", {
+    eyebrow: "Créateur · Méthodes IA chaque semaine",
+    headline: H("Grandir sur LinkedIn, en toute", ["simplicité."]),
+    subline: "Des méthodes concrètes pour bâtir une audience sans s'épuiser.",
+    avatars: { count: 80, label: "fondateurs me suivent", initials: ["KB", "SN", "TF", "LM"] },
+    cta: "Recevoir la méthode",
+  }),
+  "clean-light": T("Stratège pub pour marques Shopify", {
+    eyebrow: "Pour les marques e-commerce Shopify",
+    headline: H("Faites grandir votre boutique avec des pubs plus", ["malignes."]),
+    stats: [{ value: "742 K$", label: "de CA géré" }],
+    cta: "Voir mon site",
+  }),
+  "editorial-blush": T("Coach mindset & conférencière", {
+    eyebrow: "Coach mindset · Conférencière",
+    headline: H("Retrouvez votre", ["confiance"], "au travail."),
+    subline: "Coaching pour les femmes leaders entre ambition et épuisement.",
+    chips: ["Conférences", "Coaching 1:1", "Ateliers"],
+    cta: "Réserver une séance",
+  }),
+  "team-cs": T("Responsable Customer Success", {
+    eyebrow: "Responsable Customer Success",
+    headline: [{ t: "Un onboarding qui" }, { t: "dure.", accent: true }],
+    subline: "300+ clients mis en production en moins de 30 jours.",
+    chips: ["Onboarding", "Renouvellements"],
+    proof: { type: "avatars", count: 300, label: "clients accompagnés", initials: ["LM", "AR", "JT", "PK"] },
+    cta: "Dire bonjour",
+  }),
+  "team-eng": T("Staff engineer", {
+    eyebrow: "Staff engineer · Plateforme",
+    headline: [{ t: "Une infrastructure qu'on ne" }, { t: "remarque", accent: true }, { t: "pas." }],
+    subline: "40 équipes produit qui livrent sur une plateforme calme et fiable.",
+    cta: "Rejoindre l'équipe",
+  }),
+  // FR samples → EN
+  "deeptech-magenta": T("Head of Communications", {
+    eyebrow: "Outsourced deeptech communications",
+    quote: "I give deeptech the voice it deserves.",
+    headline: H("Deeptech,", "finally", ["understood."]),
+    chips: ["Space", "Defense", "Sovereign tech"],
+    cta: "Book a call",
+  }),
+  "violet-pulse": T("Founder, B2B agency", {
+    eyebrow: "Founder · Acquisition studio",
+    headline: H("A B2B", ["acquisition"], "system for SMEs."),
+    subline: "Prospecting, content and automations that fill your calendar.",
+    chips: ["LinkedIn", "Outbound", "CRM"],
+    cta: "Book a video call",
+  }),
+  "team-mkt": T("Marketing Lead", {
+    eyebrow: "Marketing Lead",
+    headline: [{ t: "Brands people" }, { t: "remember.", accent: true }],
+    subline: "Content, launches and community for sustainable logistics.",
+    chips: ["Content", "Launches", "SEO"],
+    proof: { type: "stats", items: [{ value: "12k", label: "followers" }, { value: "6", label: "launches" }] },
+  }),
+};
+
+export type SampleLang = "en" | "fr";
+
+/** The sample in a UI language: its own copy when it matches, otherwise its translation. */
+export function localizedSample(s: ShowcaseSample, lang: SampleLang): ShowcaseSample {
+  if ((s.spec.lang ?? "en") === lang) return s;
+  const tr = SAMPLE_TRANSLATIONS[s.id];
+  if (!tr) return s;
+  return { ...s, person: { ...s.person, title: tr.title }, spec: { ...s.spec, ...tr.spec, lang } };
+}
+
+/** Public URL of the pre-rendered sample (EN = /samples/<id>.webp, FR = /samples/<id>.fr.webp). */
+export const sampleImage = (id: string, lang: string) => `/samples/${id}${lang === "fr" ? ".fr" : ""}.webp`;

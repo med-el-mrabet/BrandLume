@@ -5,7 +5,7 @@
  */
 import type { Theme } from "../src/themes/types";
 import { generateColors, type BrandPalette } from "../src/themes/generator";
-import { FONTS, fontStack, fontWeight, type FontId } from "./fonts";
+import { FONTS, fontStack, fontWeight, type FontDef, type FontId } from "./fonts";
 import type { DecorKey, PackPalette, StylePack, Voice, VoiceId } from "./types";
 import { midnightGlow } from "./midnight-glow";
 import { emberNoir } from "./ember-noir";
@@ -81,6 +81,7 @@ export function packTheme(pack: StylePack, choice: ThemeChoice = {}): Theme {
       serif: fontStack(serifId),
       headlineWeight: fontWeight(!sansOverridden && voice.display ? voice.display : sansId, sansOverridden ? (display ? 800 : 650) : voice.weight),
       headlineTracking: sansOverridden ? (display ? 0.005 : -0.035) : voice.tracking,
+      punctKern: (FONTS[!sansOverridden && voice.display ? voice.display : sansId] as FontDef).punctKern,
       lineHeight: sansOverridden ? (display ? 0.98 : undefined) : voice.lineHeight,
       uppercase: sansOverridden ? display : voice.uppercase,
       maxSize: sansOverridden ? (display ? 92 : undefined) : voice.maxSize,

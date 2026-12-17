@@ -6,7 +6,7 @@ import { useTranslations } from "next-intl";
 import { Pause, Play } from "lucide-react";
 import { cn } from "@/lib/utils";
 
-export type SampleCard = { id: string; alt: string };
+export type SampleCard = { id: string; src: string; alt: string };
 
 /**
  * Slow, infinite banner marquee (two rows, opposite directions). The list is rendered twice and
@@ -33,7 +33,7 @@ export function BannerMarquee({ rows }: { rows: SampleCard[][] }) {
               {[...row, ...row].map((s, i) => (
                 <figure key={`${s.id}-${i}`} className="m-0 shrink-0" aria-hidden={i >= row.length || undefined}>
                   <Image
-                    src={`/samples/${s.id}.webp`} alt={i >= row.length ? "" : s.alt}
+                    src={s.src} alt={i >= row.length ? "" : s.alt}
                     width={1584} height={396} sizes="(min-width: 640px) 560px, 320px"
                     priority={r === 0 && i < 3}
                     className="h-20 w-80 rounded-xl border border-line object-cover shadow-[0_24px_48px_-24px_rgb(0_0_0/0.6)] sm:h-[140px] sm:w-[560px]"

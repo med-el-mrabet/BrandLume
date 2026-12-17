@@ -20,7 +20,7 @@ export {
 } from "./lighting/engine";
 export { lightColors } from "./lighting/Background";
 export { testSpecs, brokenTestSpecs, i18nTestSpecs } from "./test-specs";
-export { showcaseSamples, teamSamples, type ShowcaseSample } from "./showcase";
+export { showcaseSamples, teamSamples, localizedSample, sampleImage, type ShowcaseSample, type SampleLang } from "./showcase";
 export {
   ARTBOARDS, ProfilePhotoArt, FeaturedCardArt, PostArt, ArtLight, Scaled, useBrandLook, parseAccent, stripAccent, profileFaceBox,
   PROFILE_EYES, PROFILE_HEAD_TOP, PROFILE_FRAME_Y,

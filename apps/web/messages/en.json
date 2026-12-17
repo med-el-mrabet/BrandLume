@@ -320,25 +320,25 @@
       "prefillFailed": "We couldn't read that. Try again, or fill in the form.",
       "prefillErrorTitle": "Couldn't fill in your profile",
       "name": "Your name",
-      "namePh": "Maya Laurent",
+      "namePh": "e.g. Maya Laurent",
       "role": "Role or title",
-      "rolePh": "Senior Analytics Engineer",
+      "rolePh": "e.g. Senior Analytics Engineer",
       "company": "Company",
-      "companyPh": "Freightline",
+      "companyPh": "e.g. Freightline",
       "audience": "Who you help",
       "audienceHint": "The people your banner speaks to.",
-      "audiencePh": "logistics teams",
+      "audiencePh": "e.g. logistics teams",
       "industry": "Industry",
       "value": "What you do, in one sentence",
       "valueHint": "Becomes your supporting line.",
-      "valuePh": "I turn messy pipelines into numbers leadership trusts.",
+      "valuePh": "e.g. I turn messy pipelines into numbers leadership trusts.",
       "skills": "Skills or services",
       "skillsPh": "Type and press Enter",
       "skillsHint": "Up to 5. They become the chips on your banner.",
       "remove": "Remove {x}",
       "achievement": "One result you're proud of",
       "achievementHint": "Only real facts: we never invent numbers.",
-      "achievementPh": "Cut reporting time from 3 days to 2 hours",
+      "achievementPh": "e.g. Cut reporting time from 3 days to 2 hours",
       "optional": "Optional",
       "language": "Banner language",
       "errName": "Add your name, or skip this step.",
@@ -383,15 +383,16 @@
       "failed": "Something went wrong. Please try again.",
       "retry": "Try again",
       "variantAlt": "Banner design {n}",
-      "best": "Best",
-      "layoutCentered": "Centred",
-      "layoutRight": "Classic",
-      "use": "Use this",
+      "best": "Best match",
+      "layoutCentered": "Centred layout",
+      "layoutRight": "Classic layout",
+      "use": "Edit this design",
       "useFailed": "We couldn't open the Studio. Please try again.",
       "back": "Change style",
       "engineDown": "The design engine isn't running, so these are rule-based layouts without scores. They follow the same layout rules; scores appear in the Studio once the engine is back (pnpm dev).",
       "noScore": "Not scored",
-      "layoutSpotlight": "Spotlight"
+      "layoutSpotlight": "Spotlight layout",
+      "quality": "Quality {score}/100"
     },
     "demo": {
       "bar": "You're trying a sample profile: {name}. Every style shows their banner.",
@@ -948,13 +949,15 @@
       "banner": "Banner",
       "profile": "Profile photo",
       "featured": "Featured cards",
-      "post": "Posts"
+      "post": "Posts",
+      "profilePosts": "Profile photo & posts"
     },
     "groupHint": {
-      "banner": "Upload the HD file for the sharpest result",
+      "banner": "HD for the sharpest result on any screen",
       "profile": "Framed for LinkedIn's circle",
       "featured": "Add them under Featured on your profile",
-      "post": "Portrait format fills the mobile feed"
+      "post": "Portrait format fills the mobile feed",
+      "profilePosts": "Photo framed for LinkedIn's circle · portrait posts fill the mobile feed"
     },
     "kinds": {
       "banner": "LinkedIn banner",
@@ -990,6 +993,20 @@
       "light-photo-zone": "Light clear of your photo",
       "text-fit": "Text fits",
       "typography": "Clean typography"
+    },
+    "downloadHd": "Download HD",
+    "standardSize": "Standard {w}×{h}",
+    "names": {
+      "call": "Book-a-call card",
+      "service": "Service card",
+      "testimonial": "Testimonial card",
+      "logos": "Logo card",
+      "website": "Website card",
+      "video": "Video card",
+      "quote": "Quote post",
+      "tip": "Tip post",
+      "stat": "Stat post",
+      "profile": "Profile photo"
     }
   },
   "gone": {

@@ -320,25 +320,25 @@
       "prefillFailed": "Lecture impossible. Réessayez ou remplissez le formulaire.",
       "prefillErrorTitle": "Impossible de remplir votre profil",
       "name": "Votre nom",
-      "namePh": "Maya Laurent",
+      "namePh": "ex. Maya Laurent",
       "role": "Métier ou titre",
-      "rolePh": "Analytics Engineer senior",
+      "rolePh": "ex. Analytics Engineer senior",
       "company": "Entreprise",
-      "companyPh": "Freightline",
+      "companyPh": "ex. Freightline",
       "audience": "Qui vous aidez",
       "audienceHint": "Les personnes à qui parle votre bannière.",
-      "audiencePh": "équipes logistiques",
+      "audiencePh": "ex. équipes logistiques",
       "industry": "Secteur",
       "value": "Ce que vous faites, en une phrase",
       "valueHint": "Devient votre phrase d'accroche.",
-      "valuePh": "Je transforme des données brouillonnes en chiffres fiables.",
+      "valuePh": "ex. Je transforme des données brouillonnes en chiffres fiables.",
       "skills": "Compétences ou services",
       "skillsPh": "Tapez puis Entrée",
       "skillsHint": "5 maximum. Elles deviennent les pastilles de votre bannière.",
       "remove": "Retirer {x}",
       "achievement": "Un résultat dont vous êtes fier",
       "achievementHint": "Uniquement des faits : nous n'inventons jamais de chiffres.",
-      "achievementPh": "Reporting passé de 3 jours à 2 heures",
+      "achievementPh": "ex. Reporting passé de 3 jours à 2 heures",
       "optional": "Facultatif",
       "language": "Langue de la bannière",
       "errName": "Ajoutez votre nom, ou passez cette étape.",
@@ -383,15 +383,16 @@
       "failed": "Une erreur est survenue. Veuillez réessayer.",
       "retry": "Réessayer",
       "variantAlt": "Design de bannière {n}",
-      "best": "Meilleur",
-      "layoutCentered": "Centrée",
-      "layoutRight": "Classique",
-      "use": "Choisir",
+      "best": "Meilleur choix",
+      "layoutCentered": "Mise en page centrée",
+      "layoutRight": "Mise en page classique",
+      "use": "Modifier ce design",
       "useFailed": "Impossible d'ouvrir le Studio. Veuillez réessayer.",
       "back": "Changer de style",
       "engineDown": "Le moteur de design n'est pas lancé : voici des mises en page issues des règles, sans score. Elles respectent les mêmes règles ; les scores apparaîtront dans le Studio dès que le moteur sera relancé (pnpm dev).",
       "noScore": "Non noté",
-      "layoutSpotlight": "Projecteur"
+      "layoutSpotlight": "Mise en page projecteur",
+      "quality": "Qualité {score}/100"
     },
     "demo": {
       "bar": "Vous essayez un profil exemple : {name}. Chaque style montre sa bannière.",
@@ -948,13 +949,15 @@
       "banner": "Bannière",
       "profile": "Photo de profil",
       "featured": "Cartes Sélection",
-      "post": "Posts"
+      "post": "Posts",
+      "profilePosts": "Photo de profil & posts"
     },
     "groupHint": {
-      "banner": "Importez le fichier HD pour un rendu plus net",
+      "banner": "HD pour un rendu net sur tous les écrans",
       "profile": "Cadrée pour le cercle de LinkedIn",
       "featured": "À ajouter dans Sélection sur votre profil",
-      "post": "Le format portrait remplit le fil mobile"
+      "post": "Le format portrait remplit le fil mobile",
+      "profilePosts": "Photo cadrée pour le cercle LinkedIn · posts au format portrait"
     },
     "kinds": {
       "banner": "Bannière LinkedIn",
@@ -990,6 +993,20 @@
       "light-photo-zone": "Lumière hors de votre photo",
       "text-fit": "Texte ajusté",
       "typography": "Typographie nette"
+    },
+    "downloadHd": "Télécharger en HD",
+    "standardSize": "Standard {w}×{h}",
+    "names": {
+      "call": "Carte prise de rendez-vous",
+      "service": "Carte service",
+      "testimonial": "Carte témoignage",
+      "logos": "Carte logos",
+      "website": "Carte site web",
+      "video": "Carte vidéo",
+      "quote": "Post citation",
+      "tip": "Post conseil",
+      "stat": "Post chiffre clé",
+      "profile": "Photo de profil"
     }
   },
   "gone": {

@@ -13,6 +13,10 @@ import { Button } from "@/components/ui/button";
  */
 const STEPS = ["canvas", "style", "tips", "preview", "deliver"] as const;
 type StepId = (typeof STEPS)[number];
+/** Spotlight target per step; step 1 points at the headline itself ("click any text to edit"). */
+const target = (s: StepId) =>
+  (s === "canvas" ? document.querySelector('[data-tour="canvas"] [data-testid="banner-stage"] [data-qa="headline"]') : null)
+  ?? document.querySelector(`[data-tour="${s}"]`);
 const SEEN_KEY = "studio:tour-seen";
 
 export function useTour() {
@@ -37,7 +41,7 @@ export function StudioTour({ open, onClose, onStep }: { open: boolean; onClose: 
   const [i, setI] = React.useState(0);
   const [rect, setRect] = React.useState<DOMRect | null>(null);
   const cardRef = React.useRef<HTMLDivElement>(null);
-  const steps = React.useMemo(() => (open ? STEPS.filter((s) => visible(document.querySelector(`[data-tour="${s}"]`))) : []), [open]);
+  const steps = React.useMemo(() => (open ? STEPS.filter((s) => visible(target(s))) : []), [open]);
   const step = steps[Math.min(i, steps.length - 1)];
 
   React.useEffect(() => { if (open) setI(0); }, [open]);
@@ -48,7 +52,7 @@ export function StudioTour({ open, onClose, onStep }: { open: boolean; onClose: 
     if (!open || !step) return;
     let raf = 0;
     const tick = () => {
-      const el = document.querySelector(`[data-tour="${step}"]`);
+      const el = target(step);
       const r = el?.getBoundingClientRect() ?? null;
       setRect((prev) => (r && prev && r.x === prev.x && r.y === prev.y && r.width === prev.width && r.height === prev.height ? prev : r));
       raf = requestAnimationFrame(tick);

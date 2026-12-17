@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import {
   ArrowLeft, ArrowRight, Check, ClipboardPaste, Dices, FileText, Globe, ImagePlus, PencilLine, RefreshCw, Shuffle, Sparkles, Upload, Wand2,
 } from "lucide-react";
-import { BannerSpec as BannerSpecSchema, getPack, newLightSeed, PRESET_OPTIONS, STYLE_PACKS, type BannerSpec, type BrandPalette, type HeadlinePart } from "@banner/templates";
+import { BannerSpec as BannerSpecSchema, getPack, newLightSeed, PRESET_OPTIONS, STYLE_PACKS, type BannerSpec, type BannerSpecInput, type BrandPalette, type HeadlinePart } from "@banner/templates";
 import { useSearchParams } from "next/navigation";
 import { matchesMood, MOOD_FILTERS, rankStyles, recommendedStyle, surprise, type MoodFilter } from "@/lib/studio/styles";
 import { useRouter } from "@/i18n/navigation";
@@ -176,12 +176,16 @@ export function QuickStart({ project: initial }: { project: ProjectDTO }) {
 
 const em = (chunks: React.ReactNode) => <em className="accent-serif not-italic">{chunks}</em>;
 
-/** A rendered banner PNG (2×, ~2 MB): skeleton until it has loaded, then a short fade-in. */
-function LoadingImage({ src, alt }: { src: string; alt: string }) {
+/**
+ * A rendered banner PNG (2×, ~2 MB). While it loads, the SAME spec is drawn live underneath (or a
+ * skeleton without one), so the card is never empty and the PNG swaps in without a visible change.
+ */
+function LoadingImage({ src, alt, spec }: { src: string; alt: string; spec?: BannerSpecInput }) {
   const [loaded, setLoaded] = React.useState(false);
+  const live = React.useMemo(() => { try { return spec ? BannerSpecSchema.parse(spec) : null; } catch { return null; } }, [spec]);
   return (
     <div className="relative aspect-[4/1] w-full overflow-hidden rounded-lg bg-sunken">
-      {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
+      {!loaded && (live ? <div aria-hidden className="absolute inset-0"><FitBanner spec={live} rounded={false} /></div> : <Skeleton className="absolute inset-0 rounded-none" />)}
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img src={src} alt={alt} decoding="async" onLoad={() => setLoaded(true)} ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(true); }}
         className={cn("relative size-full transition-opacity duration-300", loaded ? "opacity-100" : "opacity-0")} />
@@ -234,7 +238,8 @@ function PreviewCard({ spec, busy, name }: { spec: BannerSpec; busy?: boolean; n
         <FitBanner spec={spec} />
         <div className="mt-4 flex items-center gap-3">
           <span className="relative size-10 shrink-0 overflow-hidden rounded-full border border-line-strong bg-elevated">
-            {avatar && /* eslint-disable-next-line @next/next/no-img-element */ <img src={avatar} alt="" className={profile ? "size-full object-cover" : "absolute inset-x-0 top-[-6%] mx-auto h-[150%] w-auto max-w-none"} />}
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            {avatar && <img src={avatar} alt="" className={profile ? "size-full object-cover" : "absolute inset-x-0 top-[-6%] mx-auto h-[150%] w-auto max-w-none"} />}
           </span>
           {name ? (
             <div className="min-w-0 flex-1">
@@ -424,7 +429,7 @@ function StyleStep({ projectId, about, photo, headline, recommended, initialStyl
           const active = selected.style === p.id;
           const l = active ? selected : cardLook(p.id);
           return (
-            <motion.button layout key={p.id} type="button" role="radio" aria-checked={active} onClick={() => onLook(l)}
+            <motion.button key={p.id} type="button" role="radio" aria-checked={active} onClick={() => onLook(l)}
               aria-label={`${p.name} · ${p.tagline[lang]}${p.id === recommended ? ` · ${t("recommended")}` : ""}`}
               data-testid={`look-${p.id}`} transition={{ duration: 0.2, ease: EASE_OUT }}
               className={cn("group relative rounded-2xl border bg-panel p-2 text-start transition-[border-color,box-shadow] duration-150 [content-visibility:auto]",
@@ -615,19 +620,22 @@ function ResultsStep({ project, about, look, copy, usedModel, onBack, onUse, onG
           </div>
         </div>
       ) : (
-        <div className="mt-8 grid gap-6 lg:grid-cols-1 xl:grid-cols-3">
+        // Best design first, full width; the two alternatives side by side below.
+        <div className="mt-8 grid gap-6 md:grid-cols-2">
           {variants.map((v, i) => (
             <motion.div key={v.png ?? `${v.id}-${i}`} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.25, ease: EASE_OUT, delay: i * 0.06 }}
-              className={cn("rounded-2xl border bg-panel p-2", i === 0 ? "border-line-strong" : "border-line")}>
+              className={cn("rounded-2xl border bg-panel p-2", i === 0 ? "border-line-strong md:col-span-2" : "border-line")}>
               {v.png ? (
-                <LoadingImage src={v.png} alt={t("variantAlt", { n: i + 1 })} />
+                <LoadingImage src={v.png} spec={v.spec} alt={t("variantAlt", { n: i + 1 })} />
               ) : (
                 // Fallback (engine down): the same spec rendered live in the browser.
                 <div role="img" aria-label={t("variantAlt", { n: i + 1 })}><FitBanner spec={BannerSpecSchema.parse(v.spec)} /></div>
               )}
               <div className="flex items-center gap-2 p-3">
-                {v.score != null ? <ScoreBadge score={v.score} /> : <Badge size="sm">{t("noScore")}</Badge>}
                 {i === 0 && v.score != null && <Badge size="sm" tone="accent"><Sparkles />{t("best")}</Badge>}
+                {v.score != null
+                  ? <Badge size="sm" tone={v.score >= 80 ? "success" : v.score >= 60 ? "warning" : "danger"}>{t("quality", { score: v.score })}</Badge>
+                  : <Badge size="sm">{t("noScore")}</Badge>}
                 <span className="truncate text-xs text-subtle">{v.spec.layout === "text-center" ? t("layoutCentered") : v.spec.layout === "photo-right" ? t("layoutSpotlight") : t("layoutRight")}</span>
                 <Button className="ms-auto" variant={i === 0 ? "primary" : "secondary"} size="sm" loading={using === v.id}
                   onClick={async () => { setUsing(v.id); try { await onUse(v, headlines); } catch { setUsing(null); toast.error(t("useFailed")); } }}>

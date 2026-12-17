@@ -7,7 +7,7 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import sharp from "sharp";
-import { showcaseSamples, teamSamples } from "@banner/templates";
+import { localizedSample, showcaseSamples, teamSamples, type SampleLang } from "@banner/templates";
 import { REPO_ROOT } from "./paths";
 import { Renderer } from "./renderer";
 
@@ -17,14 +17,17 @@ const renderer = new Renderer();
 const manifest: Record<string, { hash: string; pass: boolean }> = {};
 let failed = 0;
 try {
-  for (const s of [...showcaseSamples, ...teamSamples]) {
+  // Every sample in both UI languages: <id>.webp (EN) and <id>.fr.webp (FR).
+  for (const base of [...showcaseSamples, ...teamSamples]) for (const lang of ["en", "fr"] as SampleLang[]) {
+    const s = localizedSample(base, lang);
+    const name = `${s.id}${lang === "fr" ? ".fr" : ""}`;
     const r = await renderer.render(s.spec);
     // 2× PNG → 1584-wide WebP: crisp at the sizes the landing shows, ~10× lighter.
-    await sharp(r.path).resize(1584).webp({ quality: 86 }).toFile(join(outDir, `${s.id}.webp`));
-    manifest[s.id] = { hash: r.hash.slice(0, 12), pass: r.review.pass };
+    await sharp(r.path).resize(1584).webp({ quality: 86 }).toFile(join(outDir, `${name}.webp`));
+    manifest[name] = { hash: r.hash.slice(0, 12), pass: r.review.pass };
     if (!r.review.pass) failed++;
     const bad = r.review.criteria.filter((c) => !c.pass).map((c) => `${c.id}: ${c.summary}`);
-    console.log(`${r.review.pass ? "✓" : "✗"} ${s.id}${bad.length ? `  ${bad.join(" · ")}` : ""}`);
+    console.log(`${r.review.pass ? "✓" : "✗"} ${name}${bad.length ? `  ${bad.join(" · ")}` : ""}`);
   }
 } finally {
   await renderer.close();

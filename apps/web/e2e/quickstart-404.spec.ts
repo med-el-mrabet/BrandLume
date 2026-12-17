@@ -54,7 +54,7 @@ test("when the design engine is down, generation falls back to rule-based varian
   // Test hook (STUDIO_TEST_HOOKS=1 only): point this request's engine at a closed port.
   await page.route("**/variants", (route) => route.continue({ headers: { ...route.request().headers(), "x-test-engine-url": "http://localhost:4999" } }));
   await page.getByRole("button", { name: /Generate my 3 best/ }).click();
-  const use = page.getByRole("button", { name: "Use this" });
+  const use = page.getByRole("button", { name: "Edit this design" });
   await expect(use).toHaveCount(3, { timeout: 120_000 });
   await expect(page.getByText(/design engine isn't running/i)).toBeVisible();
   await use.first().click();

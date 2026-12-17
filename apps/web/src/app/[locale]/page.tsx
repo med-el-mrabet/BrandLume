@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 import Image from "next/image";
 import { getTranslations, setRequestLocale } from "next-intl/server";
 import { ArrowRight, Check, Contrast, Eye, ShieldCheck, PenLine, Palette, Download, Sparkles } from "lucide-react";
-import { INDUSTRIES, STYLE_PACKS, showcaseSamples, teamSamples } from "@banner/templates";
+import { INDUSTRIES, STYLE_PACKS, localizedSample, sampleImage, showcaseSamples, teamSamples } from "@banner/templates";
 import { StartButton } from "@/components/site/start-button";
 import { Button } from "@/components/ui/button";
 import { Badge, SectionHeading } from "@/components/ui/surfaces";
@@ -27,12 +27,14 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
   const alt = (s: (typeof showcaseSamples)[number]) =>
     `${s.person.title} — ${s.spec.headline.map((h) => h.t).join(" ")}`;
   // One sample per style: the marquee and the gallery never show the same style twice in a row.
-  const byStyle = new Map(showcaseSamples.map((s) => [s.id, s]));
-  const cards = STYLE_PACKS.map((p) => ({ id: p.id, alt: alt(byStyle.get(p.id)!) }));
+  // Every sample in the page's language (never a French banner on the English landing).
+  const byStyle = new Map(showcaseSamples.map((s) => [s.id, localizedSample(s, lang)]));
+  const teams = teamSamples.map((s) => localizedSample(s, lang));
+  const cards = STYLE_PACKS.map((p) => ({ id: p.id, src: sampleImage(p.id, lang), alt: alt(byStyle.get(p.id)!) }));
   const rows = [cards.filter((_, i) => i % 2 === 0), cards.filter((_, i) => i % 2 === 1)].map((r) => r.concat(r));
   const hero = byStyle.get("midnight-glow")!;
   const gallery = STYLE_PACKS.map((p) => ({
-    id: p.id, name: p.name, tagline: p.tagline[lang], idealFor: p.idealFor[lang], alt: alt(byStyle.get(p.id)!),
+    id: p.id, src: sampleImage(p.id, lang), name: p.name, tagline: p.tagline[lang], idealFor: p.idealFor[lang], alt: alt(byStyle.get(p.id)!),
     moods: [...p.moods], industries: [...p.industries], light: p.polarity === "light",
     swatches: p.palettes.map((pl) => pl.colors.accent),
   }));
@@ -47,7 +49,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
           <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px] bg-[radial-gradient(60%_50%_at_50%_0%,var(--glow),transparent_70%)]" />
           <div aria-hidden className="dot-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] opacity-40 [mask-image:radial-gradient(50%_60%_at_50%_0%,#000,transparent)]" />
           <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-            <Badge className="animate-fade-up">{t("hero.badge")}</Badge>
+            <Badge className="h-auto min-h-6 max-w-full animate-fade-up whitespace-normal py-1 text-center leading-snug text-balance">{t("hero.badge")}</Badge>
             <h1 className="mx-auto mt-6 max-w-4xl animate-fade-up text-display font-semibold tracking-[-0.045em] text-balance [animation-delay:60ms]">
               {t.rich("hero.title", { em })}
             </h1>
@@ -87,7 +89,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
         <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <SectionHeading eyebrow={t("compare.eyebrow")} title={t.rich("compare.title", { em })} lede={t("compare.lede")} />
           <div className="mt-14">
-            <BeforeAfter sampleId={hero.id} person={{ name: hero.person.name, location: hero.person.location, initials: initials(hero.person.name), company: "Northwind", school: t("compare.school"), photo: hero.person.photo }} />
+            <BeforeAfter src={sampleImage(hero.id, lang)} person={{ name: hero.person.name, location: hero.person.location, initials: initials(hero.person.name), company: "Northwind", school: t("compare.school"), photo: hero.person.photo }} />
           </div>
         </section>
 
@@ -147,9 +149,9 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
               <span className="text-subtle">{t("teams.reviewMeta")}</span>
             </div>
             <ul className="flex flex-col gap-2.5">
-              {teamSamples.map((s, i) => (
+              {teams.map((s, i) => (
                 <li key={s.id} className="rounded-xl border border-line bg-sunken p-2">
-                  <Image src={`/samples/${s.id}.webp`} alt="" width={1584} height={396} sizes="(min-width: 1024px) 560px, 100vw" className="aspect-[4/1] w-full rounded-lg object-cover" />
+                  <Image src={sampleImage(s.id, lang)} alt="" width={1584} height={396} sizes="(min-width: 1024px) 560px, 100vw" className="aspect-[4/1] w-full rounded-lg object-cover" />
                   <div className="flex items-center justify-between gap-3 px-1 pb-0.5 pt-2 text-xs">
                     <span className="truncate"><span className="font-medium text-fg">{s.person.name}</span> <span className="text-subtle">· {s.person.title}</span></span>
                     {i === 1

@@ -72,8 +72,8 @@ export function scriptTypography(theme: Theme, lang: Lang): ScriptTypography {
         lineHeight: "inherit", padBlock: 0.3, padStart: 0.06, padEnd: 0.06,
       },
       body: { family: ar.body },
-      subline: { size: 21, lineHeight: 1.6 },
-      label: { size: 18, tracking: 0, transform: "none" },
+      subline: { size: 22, lineHeight: 1.6 },
+      label: { size: 19, tracking: 0, transform: "none" },
     };
   }
   const colourAccent = f.accentMode === "colour";
@@ -91,9 +91,9 @@ export function scriptTypography(theme: Theme, lang: Lang): ScriptTypography {
         lineHeight: 0.9, padBlock: 0, padStart: 0.24, padEnd: 0.22, gapEnd: 0.04,
       },
     body: { family: f.sans },
-    // Supporting text is read at LinkedIn's 0.51 (desktop) scale: 21 px canvas ≈ 11 CSS px.
-    subline: { size: 21, lineHeight: 1.36 },
-    label: { size: 17, tracking: 0.14, transform: "uppercase" },
+    // Supporting text is read at LinkedIn's 0.51 (desktop) scale: 23 px canvas ≈ 11.7 CSS px.
+    subline: { size: 23, lineHeight: 1.34 },
+    label: { size: 19, tracking: 0.12, transform: "uppercase" },
   };
 }
 

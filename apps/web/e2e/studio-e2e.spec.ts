@@ -49,7 +49,7 @@ test("landing → quick start → Studio edits are applied and saved", async ({ 
   await expect(page.getByRole("radiogroup", { name: "Styles", exact: true })).toBeVisible();
   await page.getByRole("radio", { name: /^Ember Noir · / }).click();
   await page.getByRole("button", { name: /Generate my 3 best/ }).click();
-  const use = page.getByRole("button", { name: "Use this" });
+  const use = page.getByRole("button", { name: "Edit this design" });
   await expect(use).toHaveCount(3, { timeout: 300_000 });
   await use.first().click();
   await page.waitForURL(new RegExp(`/studio/${id}$`));

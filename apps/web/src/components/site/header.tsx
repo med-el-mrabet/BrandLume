@@ -37,9 +37,9 @@ export function SiteHeader() {
       )}>
         <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
           <Link href="/" aria-label={t("home")} className="rounded-md"><Wordmark /></Link>
-          <nav aria-label={t("primary")} className="hidden items-center gap-1 md:flex">
+          <nav aria-label={t("primary")} className="hidden items-center gap-1 lg:flex">
             {SECTIONS.map((s) => (
-              <Link key={s} href={{ pathname: "/", hash: s }} className="rounded-md px-3 py-1.5 text-[13px] text-muted transition-colors hover:text-fg">
+              <Link key={s} href={{ pathname: "/", hash: s }} className="whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] text-muted transition-colors hover:text-fg">
                 {t(s)}
               </Link>
             ))}
@@ -51,7 +51,7 @@ export function SiteHeader() {
             <StartButton size="sm" className="hidden sm:block">{t("start")}</StartButton>
             <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
               <DialogTrigger asChild>
-                <Button variant="ghost" size="icon-sm" aria-label={t("menu")} className="md:hidden"><Menu /></Button>
+                <Button variant="ghost" size="icon-sm" aria-label={t("menu")} className="lg:hidden"><Menu /></Button>
               </DialogTrigger>
               <DialogContent variant="sheet" title={t("menu")}>
                 <nav aria-label={t("primary")} className="flex flex-col">

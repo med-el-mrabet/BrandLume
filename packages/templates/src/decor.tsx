@@ -187,22 +187,26 @@ function TestimonialWall({ theme, intensity, colStart, spec }: DecorProps) {
 
 /* ── Dashboard card (Clean Light): a mini results card on the start side ── */
 
-function DashboardCard({ theme, intensity, spec, hasPhoto, photoEnd }: DecorProps) {
+function DashboardCard({ theme, intensity, spec, hasPhoto, photoEnd, colStart }: DecorProps) {
   const id = useSvgId();
+  // x ≥ 380: clear of the desktop profile photo (x ≤ 359); below the top-left role pill.
+  const W = 236, H = 150, X = 380;
   // The card needs the empty start side: with the person standing there it only adds clutter.
   if (hasPhoto && !photoEnd) return null;
+  // Never touches the text: it must end 32 px before the column (else the layout has no room for it).
+  if (X + W > colStart - 32) return null;
+  const stat = rawContent(spec).stats?.[0];
+  // A results card shows a real result: without one of the user's stats it would be a fake chart.
+  if (!stat) return null;
   const c = theme.colors;
   const light = theme.polarity === "light";
-  const stat = rawContent(spec).stats?.[0];
-  const title = stat?.label ?? spec.chips[0] ?? "";
-  // x ≥ 380: clear of the desktop profile photo (x ≤ 359); below the top-left role pill.
-  const W = 236, H = 150;
+  const title = stat.label;
   // Smooth rising curve + 6 bars (shapes only; the only number shown is the user's own stat).
   const pts = [0.72, 0.62, 0.66, 0.48, 0.52, 0.34, 0.22];
   const path = pts.map((v, i) => `${i ? "L" : "M"} ${18 + (i * (W - 36)) / (pts.length - 1)} ${v * 70 + 96}`).join(" ");
   return (
     <div style={{
-      position: "absolute", insetInlineStart: 380, top: 104, width: W, height: H, borderRadius: 18, boxSizing: "border-box",
+      position: "absolute", insetInlineStart: X, top: 104, width: W, height: H, borderRadius: 18, boxSizing: "border-box",
       background: light ? "rgba(255,255,255,0.82)" : "rgba(255,255,255,0.06)",
       border: `1px solid ${light ? "rgba(30,50,110,0.10)" : "rgba(255,255,255,0.12)"}`,
       boxShadow: light ? "0 24px 60px -24px rgba(30,60,140,0.35)" : "0 24px 60px -24px rgba(0,0,0,0.6)",
@@ -216,8 +220,8 @@ function DashboardCard({ theme, intensity, spec, hasPhoto, photoEnd }: DecorProp
           <svg width="10" height="10" viewBox="0 0 10 10"><path d="M2 7 L5 3 L8 7" fill="none" stroke={c.accent} strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </span>
       </div>
-      {stat && <div style={{ marginTop: 8, fontSize: 30, fontWeight: 650, letterSpacing: "-0.03em", color: c.text, opacity: 0.9 }}>{stat.value}</div>}
-      <svg width={W - 36} height={H - 72} viewBox={`18 ${stat ? 90 : 80} ${W - 36} ${H - 72}`} preserveAspectRatio="none" style={{ position: "absolute", left: 18, bottom: 14 }}>
+      {<div style={{ marginTop: 8, fontSize: 30, fontWeight: 650, letterSpacing: "-0.03em", color: c.text, opacity: 0.9 }}>{stat.value}</div>}
+      <svg width={W - 36} height={H - 72} viewBox={`18 90 ${W - 36} ${H - 72}`} preserveAspectRatio="none" style={{ position: "absolute", left: 18, bottom: 14 }}>
         <defs>
           <linearGradient id={`${id}f`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0" stopColor={c.accent} stopOpacity="0.22" />
@@ -304,6 +308,12 @@ function LineGrid({ theme, lighting, intensity, colStart, spec }: DecorProps) {
           <stop offset="0.3" stopColor="#ffffff" stopOpacity="0.09" />
           <stop offset="1" stopColor="#ffffff" stopOpacity="0.16" />
         </linearGradient>
+        <linearGradient id={`${id}hl`} x1={-20} y1={vy} x2={colStart} y2={vy} gradientUnits="userSpaceOnUse">
+          <stop offset="0" stopColor={k.accent} stopOpacity="0" />
+          <stop offset={Math.max(0.05, Math.min(0.95, (vx + 20) / (colStart + 20)))} stopColor={k.accent} stopOpacity="0.5" />
+          <stop offset="1" stopColor={k.accent} stopOpacity="0" />
+        </linearGradient>
+        <filter id={`${id}hb`} x="-5%" y="-400%" width="110%" height="900%"><feGaussianBlur stdDeviation="4" /></filter>
         <radialGradient id={`${id}h`} cx={vx} cy={vy} r={520} gradientUnits="userSpaceOnUse">
           <stop offset="0" stopColor={k.accent} stopOpacity="0.35" />
           <stop offset="1" stopColor={k.glow} stopOpacity="0" />
@@ -315,7 +325,9 @@ function LineGrid({ theme, lighting, intensity, colStart, spec }: DecorProps) {
           {rays.map((x, i) => <line key={i} x1={vx} y1={vy} x2={vx + x * 2.4} y2={BANNER_H + 240} />)}
           {rows.map((y, i) => <line key={`r${i}`} x1={-20} y1={y} x2={BANNER_W} y2={y} />)}
         </g>
-        <line x1={-20} y1={vy} x2={colStart} y2={vy} stroke={k.accent} strokeWidth={1.4} opacity={0.55} />
+        {/* Horizon: brightest at the vanishing point, fading to nothing at both ends (never a hard cut). */}
+        <line x1={-20} y1={vy} x2={colStart} y2={vy} stroke={`url(#${id}hl)`} strokeWidth={6} filter={`url(#${id}hb)`} />
+        <line x1={-20} y1={vy} x2={colStart} y2={vy} stroke={`url(#${id}hl)`} strokeWidth={1.2} />
       </g>
     </svg>
   );
@@ -477,10 +489,10 @@ function Collage({ theme, lighting, intensity, colStart, spec, hasPhoto, photoEn
   }
   const behind = hasPhoto && !photoEnd;
   const orbs = behind
-    ? [{ x: 300, y: 70, d: 230 }, { x: 120, y: -40, d: 150 }, { x: 600, y: 250, d: 110 }]
+    ? [{ x: 300, y: 70, d: 230 }, { x: 140, y: 18, d: 118 }, { x: 600, y: 250, d: 110 }]
     // No photo in the banner: the profile-photo circles (desktop + mobile, y ≥ ~173 left of x 565)
     // must stay dark, so the orbs float above them and beside the mobile circle.
-    : [{ x: 300, y: -70, d: 228 }, { x: 120, y: -46, d: 150 }, { x: 572, y: 196, d: 104 }];
+    : [{ x: 330, y: 14, d: 150 }, { x: 120, y: 70, d: 96 }, { x: 572, y: 196, d: 104 }];
   return (
     <div style={{ position: "absolute", inset: 0, opacity: a, ...fadeBefore(colStart, 240, rtl) }}>
       {orbs.map((o, i) => (
@@ -511,7 +523,8 @@ function Editorial({ theme, lighting, intensity, colStart, spec, hasPhoto, photo
         <circle cx={cx} cy={236} r={232} stroke={`${ink}0.16)`} strokeWidth={1} strokeDasharray="2 6" />
         <line x1={0} y1={30} x2={colStart} y2={30} stroke={`${ink}0.12)`} strokeWidth={1} />
         <line x1={0} y1={BANNER_H - 22} x2={colStart} y2={BANNER_H - 22} stroke={`${ink}0.1)`} strokeWidth={1} />
-        <circle cx={cx + 134} cy={102} r={5} fill={k.accent} stroke="none" />
+        {/* Marker at the END of the accent arc (reads as its endpoint, never as a stray dot). */}
+        <circle cx={cx} cy={46} r={4.5} fill={k.accent} stroke="none" opacity={0.85} />
       </g>
     </svg>
   );

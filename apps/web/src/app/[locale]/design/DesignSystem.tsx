@@ -277,14 +277,14 @@ export function DesignSystem() {
           <Row>
             <Dialog>
               <DialogTrigger asChild><Button>Open dialog</Button></DialogTrigger>
-              <DialogContent title="Delete this design?" description="“Analytics — v3” and its exports will be removed from this computer.">
+              <DialogContent title="Delete this design?" description="“Analytics — v3” and its exports will be permanently deleted from your account.">
                 <div className="flex justify-end gap-2">
                   <DialogClose asChild><Button variant="ghost">Cancel</Button></DialogClose>
                   <DialogClose asChild><Button variant="danger"><Trash2 />Delete</Button></DialogClose>
                 </div>
               </DialogContent>
             </Dialog>
-            <Button onClick={() => toast.success("Saved", { description: "All changes are stored on this computer." })}>Success toast</Button>
+            <Button onClick={() => toast.success("Saved", { description: "All changes are saved to your account." })}>Success toast</Button>
             <Button onClick={() => toast.error("Export failed", { description: "The renderer didn't answer.", action: { label: "Try again", onClick: () => undefined } })}>Error toast</Button>
             <Button onClick={() => toast("Light shuffled", { action: { label: "Undo", onClick: () => undefined } })}>Toast with action</Button>
           </Row>

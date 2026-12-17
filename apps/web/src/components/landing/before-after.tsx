@@ -72,14 +72,14 @@ function ProfileCard({ banner, headline, person, designed }: { banner: React.Rea
  * Before/after comparison. A native range input drives the split, so it works with keyboard,
  * touch and screen readers; the visible handle is decorative.
  */
-export function BeforeAfter({ sampleId, person }: { sampleId: string; person: Person }) {
+export function BeforeAfter({ src, person }: { src: string; person: Person }) {
   const t = useTranslations("landing.compare");
   const [pos, setPos] = useState(46);
   const plain = (
     <div className="size-full bg-[linear-gradient(120deg,#a9b8c2_0%,#cfd8de_55%,#b7c3cc_100%)]" />
   );
   const designed = (
-    <Image src={`/samples/${sampleId}.webp`} alt="" width={1584} height={396} sizes="(min-width: 1024px) 880px, 100vw" className="size-full object-cover" />
+    <Image src={src} alt="" width={1584} height={396} sizes="(min-width: 1024px) 880px, 100vw" className="size-full object-cover" />
   );
   return (
     <div dir="ltr" className="relative mx-auto max-w-[880px] select-none [container-type:inline-size]">

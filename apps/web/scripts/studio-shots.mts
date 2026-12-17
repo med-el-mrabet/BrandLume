@@ -45,8 +45,8 @@ async function seedFull(browser: import("@playwright/test").Browser): Promise<st
   await p.getByText("Your photo is ready").waitFor({ timeout: 240_000 });
   await p.getByRole("button", { name: "Continue" }).last().click();
   await p.getByRole("button", { name: /Generate my 3 best/ }).click();
-  await p.getByRole("button", { name: "Use this" }).first().waitFor({ timeout: 300_000 });
-  await p.getByRole("button", { name: "Use this" }).first().click();
+  await p.getByRole("button", { name: "Edit this design" }).first().waitFor({ timeout: 300_000 });
+  await p.getByRole("button", { name: "Edit this design" }).first().click();
   await p.waitForURL(/\/studio\/\w+$/);
   await ctx.close();
   return id;

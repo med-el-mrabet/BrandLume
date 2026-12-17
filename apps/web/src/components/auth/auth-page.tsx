@@ -1,5 +1,6 @@
 import Image from "next/image";
-import { getTranslations } from "next-intl/server";
+import { getLocale, getTranslations } from "next-intl/server";
+import { sampleImage } from "@banner/templates";
 import { Check } from "lucide-react";
 import { Link } from "@/i18n/navigation";
 import { Wordmark } from "@/components/site/brand";
@@ -8,6 +9,7 @@ import { AuthForm } from "./auth-form";
 /** Split layout: form on the start side, a real banner + what you get on the end side. */
 export async function AuthPage({ mode, next }: { mode: "signin" | "signup"; next: string }) {
   const t = await getTranslations("auth");
+  const lang = await getLocale();
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <main id="main" className="flex flex-col px-6 py-8 sm:px-10">
@@ -25,11 +27,11 @@ export async function AuthPage({ mode, next }: { mode: "signin" | "signup"; next
         <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(60%_50%_at_70%_20%,var(--glow),transparent_70%)]" />
         <div className="relative">
           <div className="overflow-hidden rounded-xl border border-line shadow-pop">
-            <Image src="/samples/midnight-glow.webp" alt="" width={1584} height={396} sizes="50vw" className="aspect-[4/1] w-full object-cover" priority />
+            <Image src={sampleImage("midnight-glow", lang)} alt="" width={1584} height={396} sizes="50vw" className="aspect-[4/1] w-full object-cover" priority />
           </div>
           <div className="mt-3 grid grid-cols-2 gap-3">
-            <Image src="/samples/gold-prestige.webp" alt="" width={1584} height={396} sizes="25vw" className="aspect-[4/1] w-full rounded-lg border border-line object-cover" />
-            <Image src="/samples/editorial-blush.webp" alt="" width={1584} height={396} sizes="25vw" className="aspect-[4/1] w-full rounded-lg border border-line object-cover" />
+            <Image src={sampleImage("gold-prestige", lang)} alt="" width={1584} height={396} sizes="25vw" className="aspect-[4/1] w-full rounded-lg border border-line object-cover" />
+            <Image src={sampleImage("editorial-blush", lang)} alt="" width={1584} height={396} sizes="25vw" className="aspect-[4/1] w-full rounded-lg border border-line object-cover" />
           </div>
           <ul className="mt-10 flex flex-col gap-3 text-[15px]">
             {(["one", "two", "three"] as const).map((k) => (

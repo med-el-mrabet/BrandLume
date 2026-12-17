@@ -42,6 +42,8 @@ export type Theme = {
     /** CSS font-family for the italic serif accent word. */
     serif: string;
     headlineWeight: number;
+    /** Optical kerning (em) before closing "." / "," in the headline (from the headline face). */
+    punctKern?: number;
     /** em */
     headlineTracking: number;
     /** Headline line-height (default 1.02). */

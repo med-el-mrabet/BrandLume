@@ -12,6 +12,8 @@ export type FontRole = "sans" | "display" | "serif";
 export type FontDef = {
   /** Real family name (name table) — what the renderer's fallback check sees. */
   family: string;
+  /** Optical kerning (em) for a closing "." or "," in tight headlines: some faces leave a visible gap. */
+  punctKern?: number;
   /** CSS variable set by apps/web/src/app/fonts.ts. */
   cssVar: string;
   role: FontRole;
@@ -39,7 +41,7 @@ export const FONTS = {
   "general-sans": { family: "General Sans", cssVar: "--font-general-sans", role: "sans", label: "General Sans", weights: [400, 700], italic: false, source: "fontshare" },
   satoshi: { family: "Satoshi", cssVar: "--font-satoshi", role: "sans", label: "Satoshi", weights: [400, 900], italic: false, source: "fontshare" },
   "dm-sans": { family: "DM Sans", cssVar: "--font-dm-sans", role: "sans", label: "DM Sans", weights: [400, 800], italic: false, source: "google" },
-  "plus-jakarta": { family: "Plus Jakarta Sans", cssVar: "--font-plus-jakarta", role: "sans", label: "Plus Jakarta Sans", weights: [400, 800], italic: false, source: "google" },
+  "plus-jakarta": { punctKern: -0.09, family: "Plus Jakarta Sans", cssVar: "--font-plus-jakarta", role: "sans", label: "Plus Jakarta Sans", weights: [400, 800], italic: false, source: "google" },
   "space-grotesk": { family: "Space Grotesk", cssVar: "--font-space-grotesk", role: "sans", label: "Space Grotesk", weights: [400, 700], italic: false, source: "google" },
   sora: { family: "Sora", cssVar: "--font-sora", role: "sans", label: "Sora", weights: [400, 800], italic: false, source: "google" },
   outfit: { family: "Outfit", cssVar: "--font-outfit", role: "sans", label: "Outfit", weights: [400, 800], italic: false, source: "google" },

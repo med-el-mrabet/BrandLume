@@ -115,7 +115,13 @@ function Building({ phase }: { phase: Phase }) {
 function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebuild: () => void }) {
   const t = useTranslations("deliver");
   const user = useAccount(); // undefined while loading, null when signed out
-  const groups = (["banner", "profile", "featured", "post"] as const).map((k) => ({ k, files: kit.files.filter((f) => f.kind === k) })).filter((g) => g.files.length);
+  const of = (k: KitFileDTO["kind"]) => kit.files.filter((f) => f.kind === k);
+  const banner = of("banner").find((f) => !f.hd), bannerHd = of("banner").find((f) => f.hd);
+  // Sections: one banner card (HD first), the Featured cards, then profile photo + posts on one row.
+  const groups = [
+    { k: "featured" as const, files: of("featured"), cols: "sm:grid-cols-2 xl:grid-cols-3" },
+    { k: "profilePosts" as const, files: [...of("profile"), ...of("post")], cols: "grid-cols-2 sm:grid-cols-3" },
+  ].filter((g) => g.files.length);
   const hard = kit.review.criteria.filter((c) => !c.soft);
   const passed = hard.filter((c) => c.pass).length;
   return (
@@ -155,14 +161,23 @@ function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebu
 
       <div className="mt-10 grid gap-10 lg:grid-cols-[minmax(0,1fr)_340px]">
         <div className="flex flex-col gap-10">
+          {banner && (
+            <section aria-labelledby="g-banner">
+              <div className="mb-3 flex items-baseline justify-between gap-3">
+                <h2 id="g-banner" className="text-xs font-semibold uppercase tracking-[0.1em] text-subtle">{t("groups.banner")}</h2>
+                <span className="text-xs text-subtle">{t("groupHint.banner")}</span>
+              </div>
+              <BannerCard f={banner} hd={bannerHd} locale={locale} />
+            </section>
+          )}
           {groups.map((g) => (
             <section key={g.k} aria-labelledby={`g-${g.k}`}>
               <div className="mb-3 flex items-baseline justify-between gap-3">
                 <h2 id={`g-${g.k}`} className="text-xs font-semibold uppercase tracking-[0.1em] text-subtle">{t(`groups.${g.k}`)}</h2>
                 <span className="text-xs text-subtle">{t(`groupHint.${g.k}`)}</span>
               </div>
-              <div className={cn("grid gap-4", g.k === "banner" ? "grid-cols-1" : g.k === "profile" ? "grid-cols-2 sm:grid-cols-3" : g.k === "post" ? "grid-cols-2 sm:grid-cols-3" : "sm:grid-cols-2 xl:grid-cols-3")}>
-                {g.files.map((f) => <FileCard key={f.name} f={f} locale={locale} compact={g.k !== "banner"} />)}
+              <div className={cn("grid gap-4", g.cols)}>
+                {g.files.map((f) => <FileCard key={f.name} f={f} locale={locale} compact />)}
               </div>
             </section>
           ))}
@@ -196,8 +211,47 @@ function Ready({ kit, locale, onRebuild }: { kit: KitDTO; locale: string; onRebu
   );
 }
 
+/** What a file is, in words ("Testimonial card", "Quote post"); falls back to the kind. */
+function useFileName() {
+  const t = useTranslations("deliver");
+  return (f: KitFileDTO) => (t.has(`names.${f.label}`) ? t(`names.${f.label}`) : t(`kinds.${f.kind}`));
+}
+
+/** The banner: one preview, HD as the main download (sharpest on LinkedIn), standard size as an option. */
+function BannerCard({ f, hd, locale }: { f: KitFileDTO; hd?: KitFileDTO; locale: string }) {
+  const t = useTranslations("deliver");
+  const [loaded, setLoaded] = React.useState(false);
+  const main = hd ?? f;
+  return (
+    <Card className="flex flex-col overflow-hidden p-2">
+      <div className="relative aspect-[4/1] overflow-hidden rounded-lg bg-sunken">
+        {!loaded && <Skeleton className="absolute inset-0 rounded-none" />}
+        {/* eslint-disable-next-line @next/next/no-img-element */}
+        <img src={f.url} alt={t("alt.banner")} decoding="async" onLoad={() => setLoaded(true)}
+          ref={(el) => { if (el?.complete && el.naturalWidth) setLoaded(true); }}
+          className={cn("relative size-full object-cover transition-opacity duration-300", loaded ? "opacity-100" : "opacity-0")} />
+      </div>
+      <div className="flex flex-wrap items-center gap-3 px-1.5 pb-1 pt-2.5">
+        <div className="min-w-0 flex-1">
+          <p className="text-[13px] font-medium">{t("kinds.banner")}</p>
+          <p className="truncate font-mono text-2xs text-subtle">{main.w} × {main.h} · {mb(main.bytes, locale)}</p>
+        </div>
+        {hd && (
+          <Button asChild size="sm" variant="ghost" aria-label={t("downloadFile", { name: f.name })}>
+            <a href={f.download} download={f.name}><Download />{t("standardSize", { w: f.w, h: f.h })}</a>
+          </Button>
+        )}
+        <Button asChild size="sm" variant="secondary" aria-label={t("downloadFile", { name: main.name })}>
+          <a href={main.download} download={main.name}><Download />{hd ? t("downloadHd") : t("download")}</a>
+        </Button>
+      </div>
+    </Card>
+  );
+}
+
 function FileCard({ f, locale, compact }: { f: KitFileDTO; locale: string; compact?: boolean }) {
   const t = useTranslations("deliver");
+  const name = useFileName();
   const [loaded, setLoaded] = React.useState(false);
   return (
     <Card className="flex flex-col overflow-hidden p-2">
@@ -211,7 +265,7 @@ function FileCard({ f, locale, compact }: { f: KitFileDTO; locale: string; compa
       <div className="flex items-center gap-3 px-1.5 pb-1 pt-2.5">
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 truncate text-[13px] font-medium">
-            {t(`kinds.${f.kind}`)}{f.hd && <Badge size="sm" tone="accent">HD</Badge>}
+            {name(f)}
           </p>
           <p className="truncate font-mono text-2xs text-subtle" title={f.name}>{f.w} × {f.h}{!compact && ` · ${mb(f.bytes, locale)}`}</p>
         </div>

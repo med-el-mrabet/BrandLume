@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { cn, DUR, EASE_OUT } from "@/lib/utils";
 
 export type GalleryItem = {
-  id: string; name: string; tagline: string; idealFor: string; alt: string;
+  id: string; src: string; name: string; tagline: string; idealFor: string; alt: string;
   moods: string[]; industries: string[]; swatches: string[]; light: boolean;
 };
 
@@ -63,7 +63,7 @@ export function StyleGallery({ items, industries }: { items: GalleryItem[]; indu
               className="group" data-testid={`style-card-${item.id}`}>
               <figure className="m-0">
                 <div className="overflow-hidden rounded-xl border border-line bg-sunken">
-                  <Image src={`/samples/${item.id}.webp`} alt={item.alt} width={1584} height={396}
+                  <Image src={item.src} alt={item.alt} width={1584} height={396}
                     sizes="(min-width: 768px) 560px, 100vw"
                     className="aspect-[4/1] w-full object-cover transition-transform duration-250 ease-out group-hover:scale-[1.015]" />
                 </div>

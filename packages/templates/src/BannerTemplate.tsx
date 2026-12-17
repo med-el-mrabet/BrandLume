@@ -8,6 +8,7 @@
  * "text-center" (Text only), + the "text-left" QA fixture that must fail the safe-zone check.
  * Every placement uses logical properties, so RTL mirrors everything.
  */
+import PHOTO_LIGHT from "./themes/photo-light.json";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Theme } from "./themes/types";
 import { BANNER_H, BANNER_W } from "./canvas";
@@ -79,6 +80,22 @@ type PhotoLayout = {
   /** Plain cutout under the relit one when relight < 1 (Studio "Relight intensity"). */
   base?: string; relight: number;
 };
+
+type PhotoLightEntry = { rim?: string; direction?: "right" | "top" | "front"; rimStrength?: number };
+
+/**
+ * Rim light, drawn by the template: the relit cutout's own rim disappears once composited on a deep
+ * background, so a thin light edge in the style's rim colour (photo-light.json) is added on the lit
+ * side (the side facing the text). Dark styles only: on light styles it would read as a smudge.
+ */
+function rimFilter(style: string, polarity: "light" | "dark", textSide: 1 | -1, off?: boolean): string {
+  const e = (PHOTO_LIGHT as Record<string, PhotoLightEntry>)[style];
+  if (off || polarity === "light" || !e?.rim || !e.direction || e.direction === "front") return "";
+  const n = parseInt(e.rim.slice(1), 16);
+  const a = Math.min(0.85, 0.45 + (e.rimStrength ?? 0.5) * 0.55);
+  const rgba = `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a.toFixed(2)})`;
+  return e.direction === "top" ? `drop-shadow(0 -3px 2px ${rgba}) ` : `drop-shadow(${3 * textSide}px -1px 2px ${rgba}) `;
+}
 
 function photoLayout(photo: Photo, dir: Dir, eyesXAt: number, photoEnd: boolean, adj?: BannerSpec["photoAdjust"], light?: BannerSpec["photoLight"]): PhotoLayout {
   const g = typeof photo === "string"
@@ -330,7 +347,10 @@ export function BannerTemplate({ data, theme, debug }: Props) {
             onLoad={onPhoto} onError={onPhoto}
             style={{
               position: "absolute", insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height,
-              filter: `drop-shadow(0 18px 40px rgba(0,0,0,${light ? 0.18 : 0.45}))`, transform: photo.flip ? "scaleX(-1)" : undefined,
+              filter: `${rimFilter(data.style, theme.polarity,
+                // Lit side = text side; the filter runs before the mirror transform, so pre-flip it.
+                (((dir === "rtl") !== geo.photoEnd ? -1 : 1) * (photo.flip ? -1 : 1)) as 1 | -1, data.photoLight?.rim === false)}drop-shadow(0 18px 40px rgba(0,0,0,${light ? 0.18 : 0.45}))`,
+              transform: photo.flip ? "scaleX(-1)" : undefined,
               opacity: photo.base ? photo.relight : undefined,
             }} />
         )}
@@ -369,7 +389,7 @@ export function BannerTemplate({ data, theme, debug }: Props) {
                   <AccentMark theme={theme} size={fontSize}>
                     <span data-accent="" {...qa("accent", "text")} style={accentStyle(ty, accentGradient)}>{typeset(tok.t, data.lang)}</span>
                   </AccentMark>
-                ) : typeset(tok.t, data.lang)}
+                ) : kernPunct(typeset(tok.t, data.lang), theme.fonts.punctKern)}
               </span>
             ))}
           </h1>
@@ -452,11 +472,20 @@ function glassStyle(theme: Theme): CSSProperties {
   };
 }
 
+/** Pulls a trailing "." / "," closer for faces whose punctuation reads as detached (theme.fonts.punctKern). */
+function kernPunct(text: string, kern?: number): ReactNode {
+  if (!kern) return text;
+  const m = /^([\s\S]*[^\s.,])([.,])$/.exec(text);
+  return m ? <>{m[1]}<span style={{ marginInlineStart: `${kern}em` }}>{m[2]}</span></> : text;
+}
+
 function Eyebrow({ text, theme, ty, centered }: { text: string; theme: Theme; ty: ScriptTypography; centered?: boolean }) {
+  // Long roles tighten instead of wrapping onto a second line.
+  const long = text.length > 34;
   return (
     <div style={{
-      display: "flex", alignItems: "center", gap: 12, fontSize: ty.label.size, fontWeight: 600,
-      letterSpacing: `${ty.label.tracking}em`, textTransform: ty.label.transform, color: theme.colors.textSubtle,
+      display: "flex", alignItems: "center", gap: 12, fontSize: long ? ty.label.size - 2 : ty.label.size, fontWeight: 600,
+      letterSpacing: `${long ? Math.min(ty.label.tracking, 0.06) : ty.label.tracking}em`, textTransform: ty.label.transform, color: theme.colors.textSubtle,
       ...(centered ? { justifyContent: "center" } : null),
     }}>
       <span style={{ width: 26, height: 2, borderRadius: 2, background: theme.colors.accent, opacity: 0.9 }} />
@@ -535,7 +564,7 @@ function Chip({ label, theme, ty, hidden, bar, first }: { label: string; theme: 
   const style: CSSProperties = {
     display: hidden ? "none" : "inline-flex", alignItems: "center", gap: 10, height: 46, padding: bar ? "0 16px" : "0 19px",
     borderRadius: 999, ...look,
-    fontSize: 21, fontWeight: 500, color: c.text,
+    fontSize: 22, fontWeight: 500, color: c.text,
     letterSpacing: ty.script === "arabic" ? 0 : "-0.005em", whiteSpace: "nowrap",
   };
   return (
@@ -664,9 +693,9 @@ function StatsBar({ items, theme, ty }: { items: StatItem[]; theme: Theme; ty: S
       {items.slice(0, 3).map((s, i) => (
         <span key={i} style={{ display: "inline-flex", alignItems: "baseline", gap: 7 }}>
           <bdi dir={isolateDir(s.value)} style={{
-            fontSize: 24, fontWeight: 650, letterSpacing: isolateDir(s.value) === "rtl" ? 0 : "-0.03em", color: c.text,
+            fontSize: 26, fontWeight: 650, letterSpacing: isolateDir(s.value) === "rtl" ? 0 : "-0.03em", color: c.text,
           }}>{s.value}</bdi>
-          <bdi dir={isolateDir(s.label)} style={{ fontSize: 17, color: c.textMuted }}>{s.label}</bdi>
+          <bdi dir={isolateDir(s.label)} style={{ fontSize: 19, color: c.textMuted }}>{s.label}</bdi>
         </span>
       ))}
     </div>
@@ -680,7 +709,7 @@ function Cta({ label, theme, ty, rtl }: { label: string; theme: Theme; ty: Scrip
     <span {...qa("cta", "box")} style={{
       display: "inline-flex", alignItems: "center", gap: 12, height: 52, paddingInlineStart: 24, paddingInlineEnd: 8, flex: "none",
       borderRadius: 999, background: light ? c.accent : `linear-gradient(180deg, ${c.accentLight} -40%, ${c.accent} 60%)`,
-      color: c.onAccent, fontSize: 21, fontWeight: 600,
+      color: c.onAccent, fontSize: 22, fontWeight: 600,
       letterSpacing: ty.script === "arabic" ? 0 : "-0.01em", whiteSpace: "nowrap",
       boxShadow: light
         ? `0 8px 22px -8px ${c.accent}99`

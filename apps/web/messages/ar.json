@@ -292,9 +292,12 @@
       "lede": "Any photo works, even a selfie. We cut you out, straighten your face and relight you to match your banner, automatically."
     },
     "results": {
-      "layoutCentered": "Centred",
-      "layoutRight": "Classic",
-      "layoutSpotlight": "Spotlight"
+      "layoutCentered": "Centred layout",
+      "layoutRight": "Classic layout",
+      "layoutSpotlight": "Spotlight layout",
+      "quality": "Quality {score}/100",
+      "best": "Best match",
+      "use": "Edit this design"
     }
   },
   "photo": {
@@ -440,13 +443,15 @@
       "banner": "Banner",
       "profile": "Profile photo",
       "featured": "Featured cards",
-      "post": "Posts"
+      "post": "Posts",
+      "profilePosts": "Profile photo & posts"
     },
     "groupHint": {
-      "banner": "Upload the HD file for the sharpest result",
+      "banner": "HD for the sharpest result on any screen",
       "profile": "Framed for LinkedIn's circle",
       "featured": "Add them under Featured on your profile",
-      "post": "Portrait format fills the mobile feed"
+      "post": "Portrait format fills the mobile feed",
+      "profilePosts": "Photo framed for LinkedIn's circle · portrait posts fill the mobile feed"
     },
     "kinds": {
       "banner": "LinkedIn banner",
@@ -482,6 +487,20 @@
       "light-photo-zone": "Light clear of your photo",
       "text-fit": "Text fits",
       "typography": "Clean typography"
+    },
+    "downloadHd": "Download HD",
+    "standardSize": "Standard {w}×{h}",
+    "names": {
+      "call": "Book-a-call card",
+      "service": "Service card",
+      "testimonial": "Testimonial card",
+      "logos": "Logo card",
+      "website": "Website card",
+      "video": "Video card",
+      "quote": "Quote post",
+      "tip": "Tip post",
+      "stat": "Stat post",
+      "profile": "Profile photo"
     }
   }
 }
