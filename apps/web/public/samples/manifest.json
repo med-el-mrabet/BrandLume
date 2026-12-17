@@ -1,62 +1,122 @@
 {
   "midnight-glow": {
-    "hash": "3ffb47ff7247",
+    "hash": "e2546e46ba42",
+    "pass": true
+  },
+  "midnight-glow.fr": {
+    "hash": "23e9d07a44d8",
     "pass": true
   },
   "ember-noir": {
-    "hash": "70f6f314bac0",
+    "hash": "f4cf6ad74a55",
+    "pass": true
+  },
+  "ember-noir.fr": {
+    "hash": "4e03dc5464fb",
     "pass": true
   },
   "deeptech-magenta": {
-    "hash": "c9c78e43b1b9",
+    "hash": "a25837499293",
+    "pass": true
+  },
+  "deeptech-magenta.fr": {
+    "hash": "68db74c72d26",
     "pass": true
   },
   "crimson-grid": {
-    "hash": "a0f6c445acb6",
+    "hash": "4a4df3cf3c70",
+    "pass": true
+  },
+  "crimson-grid.fr": {
+    "hash": "820d554f4c31",
     "pass": true
   },
   "gold-prestige": {
-    "hash": "f27bd4fe788b",
+    "hash": "8d06a505116f",
+    "pass": true
+  },
+  "gold-prestige.fr": {
+    "hash": "4f38b15f25cf",
     "pass": true
   },
   "emerald-capital": {
-    "hash": "53a18fcaf8d0",
+    "hash": "7d299b59a46a",
+    "pass": true
+  },
+  "emerald-capital.fr": {
+    "hash": "bbc969d2fa14",
     "pass": true
   },
   "violet-pulse": {
-    "hash": "1dfcfed5460e",
+    "hash": "b83ba3b6e007",
+    "pass": true
+  },
+  "violet-pulse.fr": {
+    "hash": "374aa6676a3b",
     "pass": true
   },
   "arctic-teal": {
-    "hash": "e1d95f6e9c84",
+    "hash": "d56e2aa31807",
+    "pass": true
+  },
+  "arctic-teal.fr": {
+    "hash": "2404c3989de2",
     "pass": true
   },
   "teal-copper": {
-    "hash": "5d76cbbe3475",
+    "hash": "61974c543eb9",
+    "pass": true
+  },
+  "teal-copper.fr": {
+    "hash": "13052bcc00c9",
     "pass": true
   },
   "periwinkle-glass": {
-    "hash": "5e9ba7e94194",
+    "hash": "313f8e595827",
+    "pass": true
+  },
+  "periwinkle-glass.fr": {
+    "hash": "abad307a7fc3",
     "pass": true
   },
   "clean-light": {
-    "hash": "26faa6de5b04",
+    "hash": "a080f5a16dcf",
+    "pass": true
+  },
+  "clean-light.fr": {
+    "hash": "a5fbe2752cba",
     "pass": true
   },
   "editorial-blush": {
-    "hash": "e2818d6b4d8d",
+    "hash": "0ce27242298e",
+    "pass": true
+  },
+  "editorial-blush.fr": {
+    "hash": "2609d9bac4fd",
     "pass": true
   },
   "team-cs": {
-    "hash": "db58bfd13e77",
+    "hash": "090a18bb3785",
+    "pass": true
+  },
+  "team-cs.fr": {
+    "hash": "8e22681e611d",
     "pass": true
   },
   "team-eng": {
-    "hash": "dd814aa3c82d",
+    "hash": "0cd4eed5f676",
+    "pass": true
+  },
+  "team-eng.fr": {
+    "hash": "e184c564d6f2",
     "pass": true
   },
   "team-mkt": {
-    "hash": "cc069d737085",
+    "hash": "9c546e0f651d",
+    "pass": true
+  },
+  "team-mkt.fr": {
+    "hash": "b0b45fa94f34",
     "pass": true
   }
 }

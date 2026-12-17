@@ -251,7 +251,6 @@
       "tagline": "Des bannières et kits de profil LinkedIn haut de gamme, dessinés à la main et adaptés à votre histoire.",
       "product": "Produit",
       "resources": "Ressources",
-      "designSystem": "Design system",
       "preview": "Aperçu de profil",
       "disclaimer": "Non affilié à LinkedIn ni approuvé par LinkedIn. Les profils d'exemple sont fictifs.",
       "rights": "© {year} Banner Studio",
@@ -1054,7 +1053,6 @@
   },
   "legal": {
     "updated": "Dernière mise à jour · décembre 2026",
-    "draft": "Version en langage clair, en attente de relecture juridique avant le lancement public.",
     "privacy": {
       "title": "Politique de confidentialité",
       "lede": "Ce que nous collectons, pourquoi, et comment le faire supprimer.",
@@ -1106,6 +1104,8 @@
           "p": "Nous faisons tout pour garder le service disponible et vos créations en sécurité, mais il est fourni en l'état. Nous pouvons modifier ces conditions et vous informerons des changements importants."
         }
       }
-    }
+    },
+    "contactTitle": "Contact",
+    "contactBody": "Questions, export de données ou suppression de compte :"
   }
 }

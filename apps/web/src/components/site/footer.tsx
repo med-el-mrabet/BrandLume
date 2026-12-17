@@ -24,7 +24,6 @@ export async function SiteFooter() {
         <div className={col}>
           <p className="mb-1 text-xs font-medium uppercase tracking-[0.14em] text-subtle">{t("resources")}</p>
           <Link href="/preview" className={a}>{t("preview")}</Link>
-          <Link href="/design" className={a}>{t("designSystem")}</Link>
           <Link href="/signin" className={a}>{n("signin")}</Link>
         </div>
         <div className={col}>

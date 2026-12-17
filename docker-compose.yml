@@ -11,6 +11,7 @@ services:
     env_file: [{ path: .env, required: false }]
     environment:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       STORAGE_DIR: /data
       ENGINE_URL: http://localhost:4200
       VISION_URL: http://vision:8100

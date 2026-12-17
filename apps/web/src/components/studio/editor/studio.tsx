@@ -282,7 +282,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
                 <span className="hidden sm:inline">{t("quality.short")}</span>
               </Button>
             )}
-            <Tooltip content={t("bar.history")}><Button size="icon-sm" variant="ghost" aria-label={t("bar.history")} onClick={() => setHistoryOpen(true)}><History /></Button></Tooltip>
+            <Tooltip content={t("bar.history")}><Button size="sm" variant="ghost" aria-label={t("bar.history")} className="px-2" onClick={() => setHistoryOpen(true)}><History /><span className="hidden min-[1400px]:inline">{t("bar.history")}</span></Button></Tooltip>
             <Tooltip content={t("tour.start")}><Button size="icon-sm" variant="ghost" aria-label={t("tour.start")} onClick={tour.start} data-testid="tour-start"><CircleHelp /></Button></Tooltip>
             <Tooltip content={t("bar.shortcuts")}><Button size="icon-sm" variant="ghost" aria-label={t("bar.shortcuts")} className="hidden md:inline-flex" onClick={() => setKeysOpen(true)}><Keyboard /></Button></Tooltip>
             <Button size="sm" variant="secondary" className="hidden md:inline-flex" onClick={() => setPreviewOpen(true)} data-tour="preview"><Eye />{t("bar.preview")}</Button>

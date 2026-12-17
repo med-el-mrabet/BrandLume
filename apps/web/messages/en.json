@@ -251,7 +251,6 @@
       "tagline": "Premium LinkedIn banners and profile kits, designed by hand and fitted to your story.",
       "product": "Product",
       "resources": "Resources",
-      "designSystem": "Design system",
       "preview": "Profile preview",
       "disclaimer": "Not affiliated with or endorsed by LinkedIn. Sample profiles are fictional.",
       "rights": "© {year} Banner Studio",
@@ -1054,7 +1053,6 @@
   },
   "legal": {
     "updated": "Last updated · December 2026",
-    "draft": "Draft in plain language, pending legal review before public launch.",
     "privacy": {
       "title": "Privacy policy",
       "lede": "What we collect, why, and how to have it deleted.",
@@ -1106,6 +1104,8 @@
           "p": "We work hard to keep the service available and your designs safe, but it is provided as is. We may update these terms and will tell you about important changes."
         }
       }
-    }
+    },
+    "contactTitle": "Contact",
+    "contactBody": "Questions, data export or account deletion:"
   }
 }

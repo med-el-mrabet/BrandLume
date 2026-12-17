@@ -21,6 +21,12 @@ export async function AuthPage({ mode, next }: { mode: "signin" | "signup"; next
           <p className="mt-3 text-muted">{t(mode === "signup" ? "signupLede" : "signinLede")}</p>
           <div className="mt-8"><AuthForm mode={mode} next={next} /></div>
         </div>
+        {/* Below lg the showcase column is hidden: a single real banner keeps the page from feeling empty. */}
+        <div aria-hidden className="mx-auto mb-10 hidden w-full max-w-xl md:block lg:hidden">
+          <div className="overflow-hidden rounded-xl border border-line shadow-pop">
+            <Image src={sampleImage("midnight-glow", lang)} alt="" width={1584} height={396} sizes="576px" className="aspect-[4/1] w-full object-cover" />
+          </div>
+        </div>
         <p className="text-xs text-subtle">{t("legal")}</p>
       </main>
       <aside aria-hidden className="relative hidden overflow-hidden border-s border-line bg-panel lg:flex lg:flex-col lg:justify-center lg:px-14">

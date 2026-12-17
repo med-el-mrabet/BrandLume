@@ -153,8 +153,28 @@ Done since (2026-12-17):
   Long audits: restart the :3100 dev server first. Audits wipe storage-test (global setup): don't run
   screenshot jobs on the same storage at the same time.
 
+Final review round 1 (independent reviewer, out/demo/review-final-round-1.md): average 6.6/10.
+Fixes (commit b6e1710 + following):
+- Banners: small text bigger (subline 23, label 19, chips/CTA 22, stats 26/19); long eyebrows tighten instead of
+  wrapping; rim light drawn in the template too (drop-shadow in the style's rim colour, from photo-light.json);
+  Plus Jakarta's loose "." / "," kerned in; Crimson horizon = soft gradient line; Clean Light dashboard card only
+  when it fits and has a stat; Periwinkle spheres fully on canvas; Editorial marker at the end of the arc.
+- Every showcase sample exists in EN and FR (`localizedSample`, `/samples/<id>.fr.webp`); the landing, auth pages
+  and before/after use the page's language. Samples 30/30 ✓, grid 12/12 ✓, matrix 648/648 ✓.
+- Quick-start results: best design full width, two alternatives below, the live banner shows while the PNG loads
+  (never an empty card), labels "Quality 92/100 · Classic layout", button "Edit this design".
+- Delivery: one banner card (HD = main download, standard size secondary), descriptive names ("Testimonial card",
+  "Quote post"), profile photo + posts share one row.
+- Site: nav collapses below 1024 px; hero badge wraps on mobile (FR overflowed); tablet auth pages show a banner;
+  "Design system" removed from the public footer (/design still exists); About placeholders prefixed "e.g." / "ex.".
+- Tour step 1 spotlights the headline itself. History button labelled from 1400 px.
+- Decision: legal pages no longer show a "draft" callout. **Before a public launch the privacy policy and terms
+  must be reviewed by a lawyer** (flagged in the final report). Contact address = `CONTACT_EMAIL` env (README,
+  .env.example, compose); unset → no contact section (never a made-up address).
+- Decision: a project's banner/kit copy stays in the profile's language whatever the UI language (a French UI on an
+  English profile shows English banners, by design). Demo screenshots use the demo profile of the UI language.
+
 Next:
-- Read the style-matrix result.
-- Screenshot the Delivery page (out/demo/phase-4).
-- Run the reviewer rounds for phases 1–4; test:audit + test:e2e:app; delete packages/renderer/*-tmp.mts.
+- Re-capture phase-2/3/4 screenshots; reviewer round 2 (target ≥ 8 everywhere, max 3 rounds).
+- test:audit + test:e2e:app; delete packages/renderer/*-tmp.mts; build the vision Docker image.
 - Merge to main; stop servers :3100/:3200/:4200; write the final report.

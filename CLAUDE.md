@@ -268,7 +268,7 @@ Loop: profile → copy (3 headline options) → 6 variants (2 layouts × 3 headl
 score → fixes → re-render → re-score ONCE → top 3 by score (best round per variant).
 
 **Copy rules** (`copy/rules.ts`, enforced in code, failures fed back to the model; max 4 attempts,
-then the rule-based copywriter): headline 3–8 words; exactly one accent word, present once,
+then the rule-based copywriter): headline 4–8 words, never opening on a bare verb in English ("Speeds up reports"); exactly one accent word, present once,
 not a filler, not an acronym/number ("ARR", "AEs", "4x"); 3 different accents; no clichés
 (passionate, results-driven, synergy, data-driven…); never a number that isn't in the profile
 (CTA exempt: "Book 30 min" is an offer); headline doesn't repeat the role label; every field in

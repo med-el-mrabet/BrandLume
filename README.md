@@ -57,7 +57,7 @@ Or run all three on one machine: `docker compose up --build`, then open http://l
 
 | Service | Port | Needs | Configuration |
 |---|---|---|---|
-| web | 3000 | a persistent volume at `/data` | `APP_ORIGIN` (public https URL), `STORAGE_DIR=/data`, `ENGINE_URL`, `VISION_URL` |
+| web | 3000 | a persistent volume at `/data` | `APP_ORIGIN` (public https URL), `STORAGE_DIR=/data`, `ENGINE_URL`, `VISION_URL`, `CONTACT_EMAIL` (shown on the legal pages) |
 | engine | 4200 | Chromium (included: Playwright image), ~1 GB RAM, the web app's `/data` volume (same path) | `WEB_URL` (where it can load the web app's `/render` pages) |
 | vision | 8100 | ~3 GB RAM, volumes `/data` + `/models`; CPU works, a GPU is faster | `VISION_PUBLIC_URL` (reachable by the web app) |
 

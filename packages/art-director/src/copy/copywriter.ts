@@ -22,6 +22,12 @@ export type CopyDraft = z.infer<typeof CopyDraft>;
 /** Validated copy: every rule below holds. */
 export type Copy = Omit<CopyDraft, "options"> & { options: (z.infer<typeof HeadlineOption> & { accentIndex: number })[]; source: string };
 
+/** English headline opening on a subjectless 3rd-person verb ("Speeds up reports", "Boosts data trust"). */
+const BARE_VERBS = new Set(["speeds", "boosts", "improves", "drives", "helps", "builds", "turns", "makes", "delivers", "creates",
+  "cuts", "grows", "transforms", "scales", "streamlines", "optimizes", "optimises", "increases", "reduces", "enables", "powers",
+  "brings", "gives", "ships", "accelerates", "simplifies", "automates", "maximizes", "maximises", "enhances", "supports"]);
+export const bareVerbStart = (headline: string) => BARE_VERBS.has((words(headline)[0] ?? "").toLowerCase().replace(/[^a-z]/g, ""));
+
 /** Rule check → list of human-readable problems (fed back to the model on retry). */
 export function checkCopy(d: CopyDraft, profile?: Profile): string[] {
   const p: string[] = [];
@@ -29,7 +35,9 @@ export function checkCopy(d: CopyDraft, profile?: Profile): string[] {
   d.options.forEach((o, i) => {
     const n = words(o.headline).length;
     if (n > 8) p.push(`options[${i}].headline has ${n} words; max 8.`);
-    if (n < 3) p.push(`options[${i}].headline "${o.headline}" is a fragment; use 3–8 words.`);
+    if (n < 4) p.push(`options[${i}].headline "${o.headline}" is a fragment; use 4–8 words.`);
+    if (profile && !profile.language.startsWith("fr") && bareVerbStart(o.headline))
+      p.push(`options[${i}].headline "${o.headline}" starts with a verb and has no subject; write a complete phrase that names the result or the audience.`);
     const ws = words(o.headline);
     if (ws.length >= 3 && ws.slice(1).every((w) => /^\p{Lu}\p{Ll}/u.test(w))) p.push(`options[${i}].headline "${o.headline}" is in Title Case; write it in sentence case (only the first word and proper nouns capitalised).`);
     const shared = sharedWithLabel(o.headline, d.eyebrow);
@@ -80,7 +88,7 @@ export interface Copywriter {
 const SYSTEM = `You write LinkedIn banner copy for one person. Output JSON only, matching the schema.
 Rules:
 - Write EVERYTHING in the requested language.
-- options: 3 different headline angles, in sentence case (not Title Case). Each headline: 3 to 8 words, a complete phrase, concrete and specific to this person (their outcome, audience or proof), no first-person "I".
+- options: 3 different headline angles, in sentence case (not Title Case). Each headline: 4 to 8 words, a complete phrase (never a bare verb like "Speeds up reports"), concrete and specific to this person (their outcome, audience or proof), no first-person "I".
 - accentWord: exactly ONE word copied from its headline, the most meaningful word (a noun or strong adjective, never a filler like "the", "your", "de", "pour", never an acronym or a number). The 3 options must use 3 DIFFERENT accent words.
 - Only use facts and numbers that appear in the profile. Never invent a number or a claim.
 - Never use clichés: passionate, results-driven, synergy, guru, ninja, rockstar, visionary, innovative, dynamic, cutting-edge, world-class, unlock, empower, elevate, seamless.
@@ -139,8 +147,8 @@ export class RuleCopywriter implements Copywriter {
     // Whole audience when short ("logistics and operations leaders"), never cut mid-phrase.
     const audFull = words(p.audience).length <= 5 ? p.audience : aud;
     const cand = fr
-      ? [`${sk[0]} qui inspire confiance.`, `Pensé pour les ${audFull}.`, `${sk[1]} et ${sk[2] ?? sk[0]}, bien faits.`]
-      : [`${sk[0]} your team can trust.`, `Built for ${audFull}.`, `${sk[1]} and ${sk[2] ?? sk[0]}, done right.`];
+      ? [`${sk[0]} qui inspire confiance.`, /^(les|des|la|le|l['’]|aux?)\s*/i.test(audFull) ? `Pensé pour ${audFull}.` : `Pensé pour les ${audFull}.`, `${sk[1]} et ${sk[2] ?? sk[0]}, bien faits.`]
+      : [`${sk[0]} your team can trust.`, words(audFull).length >= 2 ? `Built for ${audFull}.` : `Work built around ${audFull}.`, `${sk[1]} and ${sk[2] ?? sk[0]}, done right.`];
     const used = new Set<string>();
     const options = cand.map((headline) => {
       const ws = words(headline);
