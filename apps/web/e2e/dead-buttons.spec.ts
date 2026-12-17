@@ -49,7 +49,7 @@ async function scan(p: Page, scope = "body"): Promise<{ index: number; sig: stri
       if (el.matches(".sr-only") || el.getAttribute("href") === "#main") return [];
       // Already-active tab / radio / segment / current page: clicking again is correctly a no-op.
       if (el.getAttribute("aria-selected") === "true" || el.getAttribute("aria-checked") === "true" || el.getAttribute("data-state") === "on"
-        || el.getAttribute("aria-current") === "page" || el.getAttribute("aria-current") === "step") return [];
+        || ["page", "step", "true"].includes(el.getAttribute("aria-current") ?? "")) return [];
       if (scope === "body" && el.closest("[role=dialog]")) return [];
       const label = (el.getAttribute("aria-label") || el.textContent || el.getAttribute("title") || "").replace(/\s+/g, " ").trim().slice(0, 60);
       const href = el.getAttribute("href") ?? "";
@@ -140,6 +140,10 @@ const SCENARIOS: Scenario[] = [
 ];
 
 test.describe.configure({ mode: "parallel" });
+// Seeding (API request context) and browsing (page) use separate cookie jars, and every probe clears
+// cookies: the test-only owner override (honoured only with STUDIO_TEST_HOOKS=1) keeps the seeded
+// projects reachable from both.
+test.use({ extraHTTPHeaders: { "x-test-all-owners": "1" } });
 
 for (const base of SCENARIOS) {
   test(`dead button audit · ${base.name}`, async ({ page }) => {

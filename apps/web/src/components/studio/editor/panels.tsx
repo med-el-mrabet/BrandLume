@@ -377,11 +377,14 @@ export function LightPanel({ store, spec }: { store: StudioStore; spec: BannerSp
 
 /* ── Photo ───────────────────────────────────────────────────── */
 
-export function PhotoPanel({ store, spec, projectId, photo, onPhoto }: {
+export function PhotoPanel({ store, spec, projectId, photo, onPhoto, addRequest = 0 }: {
   store: StudioStore; spec: BannerSpec; projectId: string; photo: PhotoAsset | null; onPhoto: (p: PhotoAsset | null) => void;
+  /** Incremented by "Add a photo" on the canvas: opens the upload dialog straight away. */
+  addRequest?: number;
 }) {
   const t = useTranslations("studio.photo");
   const [swap, setSwap] = React.useState(false);
+  React.useEffect(() => { if (addRequest > 0) setSwap(true); }, [addRequest]);
   const [touch, setTouch] = React.useState(false);
   const adj = spec.photoAdjust ?? { dx: 0, dy: 0, zoom: 1 };
   const light = spec.photoLight ?? { relight: 1, rim: true };

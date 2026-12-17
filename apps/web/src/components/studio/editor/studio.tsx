@@ -66,6 +66,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
   const [keysOpen, setKeysOpen] = React.useState(false);
   const [previewOpen, setPreviewOpen] = React.useState(false);
   const [deliverOpen, setDeliverOpen] = React.useState(false);
+  const [addPhotoReq, setAddPhotoReq] = React.useState(0);
   const [checksOpen, setChecksOpen] = React.useState(false);
   const mobile = useMedia("(max-width: 767px)");
   const wide = useMedia("(min-width: 1280px)");
@@ -226,7 +227,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
         </TabsContent>
         <TabsContent value="colours"><ColoursPanel store={store} spec={spec} about={about} projectId={project.id} /></TabsContent>
         <TabsContent value="light"><LightPanel store={store} spec={spec} /></TabsContent>
-        <TabsContent value="photo"><PhotoPanel store={store} spec={spec} projectId={project.id} photo={photo} onPhoto={setPhoto} /></TabsContent>
+        <TabsContent value="photo"><PhotoPanel store={store} spec={spec} projectId={project.id} photo={photo} onPhoto={setPhoto} addRequest={addPhotoReq} /></TabsContent>
       </div>
     </Tabs>
   );
@@ -311,7 +312,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
           <Canvas store={store} spec={spec} artboard={artboard} zoom={mobile ? "fit" : zoom} about={about}
             compare={compare ? { spec: BannerSpec.parse(compare.doc.banner), name: compare.name } : null}
             onFocusPanel={(w) => { setTab(w === "photo" ? "photo" : "content"); setFocus(w); }}
-            onBannerRoot={() => undefined} onPhotoTab={() => setTab("photo")} showFrame={showFrame} />
+            onBannerRoot={() => undefined} onPhotoTab={() => { setTab("photo"); setAddPhotoReq((n) => n + 1); }} showFrame={showFrame} />
         </div>
 
         {mobile && <div data-tour="style" className="flex min-h-0 flex-1 flex-col bg-panel">{panel}</div>}
