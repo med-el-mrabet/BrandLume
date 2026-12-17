@@ -47,6 +47,7 @@ function useMedia(q: string) {
 
 export function Studio({ project }: { project: ProjectDTO }) {
   const t = useTranslations("studio");
+  const tq = useTranslations("studio.quality");
   const router = useRouter();
   const store = useStudioDoc(project.id, project.doc!);
   const { doc } = store;
@@ -186,7 +187,10 @@ export function Studio({ project }: { project: ProjectDTO }) {
   const onTourStep = React.useCallback((s: string) => { if (s === "style") setTab("style"); }, []);
 
   const deliver = () => {
-    if ((score.card?.overall ?? 0) < 80 || live.some((c) => c.status === "fail")) setDeliverOpen(true);
+    // Warn only on a KNOWN problem: a failing live check, or a finished score below 80. A score still
+    // computing isn't one: the Delivery page runs the full-resolution check itself.
+    const low = score.card?.overall != null && score.card.overall < 80;
+    if (low || live.some((c) => c.status === "fail")) setDeliverOpen(true);
     else router.push(`/studio/${project.id}/deliver`);
   };
 
@@ -228,6 +232,7 @@ export function Studio({ project }: { project: ProjectDTO }) {
   );
 
   const overall = score.card?.overall ?? null;
+  const failing = live.filter((c) => c.status === "fail");
   const right = (
     <div className="flex flex-col gap-6 p-4">
       <section className="flex flex-col gap-3" aria-label={t("preview.title")}>
@@ -354,11 +359,24 @@ export function Studio({ project }: { project: ProjectDTO }) {
       </Dialog>
 
       <Dialog open={deliverOpen} onOpenChange={setDeliverOpen}>
-        <DialogContent title={t("deliver.title", { score: overall ?? 0 })} description={t("deliver.body", { score: overall ?? 0 })}>
-          <div className="flex items-center gap-4 rounded-xl border border-line p-3">
-            <ScoreRing score={overall} size={48} />
-            <p className="text-sm text-muted">{t("deliver.hint")}</p>
-          </div>
+        <DialogContent
+          title={failing.length ? t("deliver.issuesTitle", { count: failing.length }) : t("deliver.title", { score: overall ?? 0 })}
+          description={failing.length ? t("deliver.issuesBody") : t("deliver.body", { score: overall ?? 0 })}>
+          {failing.length ? (
+            <ul className="flex flex-col gap-2 rounded-xl border border-line p-3" data-testid="deliver-issues">
+              {failing.map((c) => (
+                <li key={c.id} className="flex items-start gap-2.5 text-sm">
+                  <span className="mt-1.5 size-1.5 shrink-0 rounded-full bg-danger" aria-hidden />
+                  <span><span className="font-medium">{tq(`live.${c.id}`)}</span> <span className="text-muted">· {tq(`msg.${c.key}` as never, c.values as never)}</span></span>
+                </li>
+              ))}
+            </ul>
+          ) : (
+            <div className="flex items-center gap-4 rounded-xl border border-line p-3">
+              <ScoreRing score={overall} size={48} />
+              <p className="text-sm text-muted">{t("deliver.hint")}</p>
+            </div>
+          )}
           <div className="mt-6 flex flex-wrap justify-end gap-2">
             <Button variant="ghost" onClick={() => router.push(`/studio/${project.id}/deliver`)}>{t("deliver.anyway")}</Button>
             <Button variant="primary" onClick={() => { setDeliverOpen(false); if (!wide) setChecksOpen(true); }}><Sparkles />{t("deliver.fix")}</Button>

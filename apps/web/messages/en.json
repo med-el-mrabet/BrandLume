@@ -858,7 +858,9 @@
       "body": "Your design scores {score}/100. Below 80 it may not look its best on LinkedIn.",
       "hint": "Most issues have a one-click “Fix it”.",
       "anyway": "Deliver anyway",
-      "fix": "Show me the fixes"
+      "fix": "Show me the fixes",
+      "issuesTitle": "{count, plural, one {Deliver with # open issue?} other {Deliver with # open issues?}}",
+      "issuesBody": "The live check found something LinkedIn would hide or make hard to read. Most issues have a one-click “Fix it”."
     },
     "tour": {
       "start": "Take the tour",

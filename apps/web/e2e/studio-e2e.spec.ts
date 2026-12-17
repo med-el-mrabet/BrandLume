@@ -47,7 +47,7 @@ test("landing → quick start → Studio edits are applied and saved", async ({ 
 
   // 4. Style gallery (live, with the user's words) → generate
   await expect(page.getByRole("radiogroup", { name: "Styles", exact: true })).toBeVisible();
-  await page.getByRole("radio", { name: /Ember Noir.*Ember/ }).click();
+  await page.getByRole("radio", { name: /^Ember Noir · / }).click();
   await page.getByRole("button", { name: /Generate my 3 best/ }).click();
   const use = page.getByRole("button", { name: "Use this" });
   await expect(use).toHaveCount(3, { timeout: 300_000 });
@@ -67,7 +67,7 @@ test("landing → quick start → Studio edits are applied and saved", async ({ 
 
   // 6. Change colours (curated palette)
   await page.getByRole("tab", { name: "Colours" }).click();
-  await page.getByRole("radio", { name: "Crimson" }).click();
+  await page.getByRole("radio", { name: "Rust" }).click();
 
   // 7. Reposition the photo: drag on the canvas, then check it snaps back near the ideal spot
   const photo = stage.locator("img[data-photo]");
@@ -84,11 +84,29 @@ test("landing → quick start → Studio edits are applied and saved", async ({ 
   expect(b.headline.map((p: { t: string }) => p.t).join(" ")).toBe("Dashboards your leadership trusts");
   expect(b.headline.find((p: { accent?: boolean }) => p.accent).t).toBe("leadership");
   expect(b.style).toBe("ember-noir");
-  expect(project.doc.paletteId).toBe("crimson");
-  expect(b.brand.palette).toEqual({ base: "#9f1239", accent: "#ff8fa3" });
+  expect(project.doc.paletteId).toBe("rust");
+  expect(b.palette).toBe("rust");
   expect(Math.abs(b.photoAdjust.dx)).toBeGreaterThan(5);
 
   // 9. Quality checks ran on the real render
   await expect(page.getByTestId("quality-panel")).toContainText(/check/);
+
+  // 10. Deliver → the kit is built from the edited design: exact sizes, ZIP + guide downloadable
+  await page.getByTestId("deliver").click();
+  const issues = page.getByTestId("deliver-issues");
+  await Promise.race([page.waitForURL(new RegExp(`/studio/${id}/deliver$`)), issues.waitFor()]);
+  expect(await issues.count() ? await issues.innerText() : "").toBe("");
+  const zip = page.getByTestId("download-zip");
+  await expect(zip).toBeVisible({ timeout: 300_000 });
+  const { kit } = await (await request.get(`/api/projects/${id}/export`)).json();
+  expect(kit.files.map((f: { w: number; h: number }) => `${f.w}x${f.h}`)).toEqual(expect.arrayContaining(["1584x396", "3168x792", "800x800", "1200x627", "1080x1350"]));
+  expect(kit.review.pass).toBe(true);
+  const z = await request.get(kit.zip.url);
+  expect(z.status()).toBe(200);
+  expect(z.headers()["content-type"]).toBe("application/zip");
+  expect(z.headers()["content-disposition"]).toMatch(/attachment; filename=".+-linkedin-kit\.zip"/);
+  expect((await z.body()).subarray(0, 2).toString()).toBe("PK");
+  const g = await request.get(kit.guide.download);
+  expect((await g.body()).subarray(0, 4).toString()).toBe("%PDF");
   expect(errors).toEqual([]);
 });

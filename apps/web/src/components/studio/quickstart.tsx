@@ -425,10 +425,11 @@ function StyleStep({ projectId, about, photo, headline, recommended, initialStyl
           const l = active ? selected : cardLook(p.id);
           return (
             <motion.button layout key={p.id} type="button" role="radio" aria-checked={active} onClick={() => onLook(l)}
+              aria-label={`${p.name} · ${p.tagline[lang]}${p.id === recommended ? ` · ${t("recommended")}` : ""}`}
               data-testid={`look-${p.id}`} transition={{ duration: 0.2, ease: EASE_OUT }}
               className={cn("group relative rounded-2xl border bg-panel p-2 text-start transition-[border-color,box-shadow] duration-150 [content-visibility:auto]",
                 active ? "border-accent shadow-[0_0_0_3px_var(--ring)]" : "border-line hover:border-line-strong")}>
-              <FitBanner spec={lookSpec(about, l, photo, headline)} />
+              <div aria-hidden><FitBanner spec={lookSpec(about, l, photo, headline)} /></div>
               <div className="flex items-center gap-2 px-1.5 pb-1 pt-2.5">
                 <span className="shrink-0 whitespace-nowrap text-[13px] font-medium">{p.name}</span>
                 <span className="min-w-0 truncate text-[13px] text-subtle">· {p.tagline[lang]}</span>

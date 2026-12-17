@@ -397,6 +397,10 @@
         "title": "Download your kit",
         "body": "When you're happy, get the banner, your profile photo and Featured images in one ZIP, with a step-by-step upload guide."
       }
+    },
+    "deliver": {
+      "issuesTitle": "{count, plural, one {Deliver with # open issue?} other {Deliver with # open issues?}}",
+      "issuesBody": "The live check found something LinkedIn would hide or make hard to read. Most issues have a one-click “Fix it”."
     }
   },
   "designs": {

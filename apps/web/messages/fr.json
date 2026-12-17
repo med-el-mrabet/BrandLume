@@ -858,7 +858,9 @@
       "body": "Votre design obtient {score}/100. En dessous de 80, il risque de moins bien rendre sur LinkedIn.",
       "hint": "La plupart des points ont un « Corriger » en un clic.",
       "anyway": "Livrer quand même",
-      "fix": "Voir les corrections"
+      "fix": "Voir les corrections",
+      "issuesTitle": "{count, plural, one {Livrer avec # problème ouvert ?} other {Livrer avec # problèmes ouverts ?}}",
+      "issuesBody": "Le contrôle en direct a trouvé un élément que LinkedIn masquerait ou rendrait difficile à lire. La plupart des problèmes ont un « Corriger » en un clic."
     },
     "tour": {
       "start": "Faire la visite",
