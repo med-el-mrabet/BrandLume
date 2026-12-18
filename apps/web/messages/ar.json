@@ -245,6 +245,10 @@
     "showcase": {
       "eyebrow": "Showcase",
       "title": "Twelve styles. <em>Zero</em> templates that look like templates."
+    },
+    "compare": {
+      "headline": "{title} at Northwind",
+      "school": "University of Toulouse"
     }
   },
   "legal": {

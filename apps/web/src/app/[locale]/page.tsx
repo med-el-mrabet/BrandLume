@@ -35,7 +35,9 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
   const teams = teamSamples.map((s) => localizedSample(s, lang));
   const cards = STYLE_PACKS.map((p) => ({ id: p.id, src: sampleImage(p.id, lang), alt: alt(byStyle.get(p.id)!) }));
   const rows = [cards.filter((_, i) => i % 2 === 0), cards.filter((_, i) => i % 2 === 1)].map((r) => r.concat(r));
-  const hero = byStyle.get("midnight-glow")!;
+  // Before/after: Camille Roy (Deeptech Magenta), with the matching profile photo on that style's colours.
+  const compare = byStyle.get("deeptech-magenta")!;
+  const compareTone = STYLE_PACKS.find((p) => p.id === compare.id)!.palettes[0].swatch;
   const gallery = STYLE_PACKS.map((p) => ({
     id: p.id, src: sampleImage(p.id, lang), name: p.name, tagline: p.tagline[lang], idealFor: p.idealFor[lang], alt: alt(byStyle.get(p.id)!),
     moods: [...p.moods], industries: [...p.industries], light: p.polarity === "light",
@@ -133,7 +135,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
         <section className="mx-auto max-w-6xl px-4 py-20 sm:px-6 sm:py-28">
           <SectionHeading eyebrow={t("compare.eyebrow")} title={t.rich("compare.title", { em })} lede={t("compare.lede")} />
           <div className="mt-14">
-            <BeforeAfter src={sampleImage(hero.id, lang)} person={{ name: hero.person.name, location: hero.person.location, initials: initials(hero.person.name), company: "Northwind", school: t("compare.school"), photo: hero.person.photo }} />
+            <BeforeAfter src={sampleImage(compare.id, lang)} tone={compareTone} headline={t("compare.headline", { title: compare.person.title })} person={{ name: compare.person.name, location: compare.person.location, initials: initials(compare.person.name), company: "Northwind", school: t("compare.school"), photo: compare.person.photo }} />
           </div>
         </section>
 

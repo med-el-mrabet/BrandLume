@@ -110,8 +110,8 @@
       "slider": "Comparer le profil avant et après",
       "connect": "Se connecter",
       "message": "Message",
-      "school": "Université de Lyon",
-      "headline": "Senior Analytics Engineer chez Northwind"
+      "school": "Université de Toulouse",
+      "headline": "{title} chez Northwind"
     },
     "styles": {
       "eyebrow": "Styles",
