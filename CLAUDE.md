@@ -256,6 +256,10 @@ Refactors that must not change the look: save `out/` first, then `pnpm compare <
   LinkedIn's circle; tight crops zoom in up to 1.35× so the cut leaves the circle.
 - Warnings returned to the user: `tight_crop`, `strong_tilt` (>15°), `low_resolution` (face < 200 px).
 - Test photos are third-party (Pexels) and never committed; outputs in `.data/` are gitignored.
+- Showcase people (`apps/web/public/samples/people/*.webp`) are cutouts of free Pexels portraits, approved by the
+  owner on 2026-12-18 (sources + licence in `SOURCES.md` there). Only the cutouts are committed, never the originals.
+  The profiles are fictional; the site labels them "fictional sample profiles". New face → process with services/vision,
+  add a SOURCES.md row, bump `PEOPLE_V` in showcase.ts, `pnpm samples`.
 
 ## Art director (`packages/art-director`) — users never see a weak design
 100 % local and free: Ollama `qwen2.5:7b` writes copy; optional `qwen2.5vl:7b` (fallback

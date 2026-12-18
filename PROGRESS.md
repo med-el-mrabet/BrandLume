@@ -207,3 +207,11 @@ glowing product window fading into a logo strip). Built in our own brand and con
   static with reduced motion), with LinkedIn photo geometry and live-check chips. No invented quality score.
 - The "logo strip" is the 12 real style names (no fake customer logos). Showcase marquee moved below; final CTA in the same light.
 - Checks: dead-button audit landing EN + FR 57 controls, 0 dead; studio e2e passed; screenshots 1440/1280 FR/768/390.
+
+## Real people in the samples (2026-12-18)
+User asked for real, diverse people instead of the faceless mannequins, everywhere on the site. Source chosen by the
+user: free Pexels photos (no model release; profiles stay labelled fictional). 15 portraits (French, Black, Asian,
+Russian, North African, Latina, older executives), each cut out by services/vision (local, free), committed as
+1024×1280 WebP cutouts only; SOURCES.md lists every Pexels photo. Names adjusted to the faces (Karim Benali,
+Nour El Amrani, Kai Chen, Elena Volkova, Mina Lee, Nils Andersen); team samples no longer reuse another sample's face.
+Placeholder SVGs + generator removed. All 30 sample banners (EN + FR) re-rendered with `pnpm samples`.

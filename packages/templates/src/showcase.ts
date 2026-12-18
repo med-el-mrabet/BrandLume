@@ -4,8 +4,9 @@ import { placeholderLogoSvg, svgDataUri } from "./placeholders";
 /**
  * Fictional sample profiles for the app's marketing surfaces: ONE per style (landing showcase,
  * style gallery, before/after, sign-in page). Invented names, roles and companies only — never real
- * people or brands. Photos are faceless placeholder busts (apps/web/public/samples/people/*.svg,
- * scripts/people/make-placeholders.mjs); swap in model-released photos with the same file names.
+ * people or brands. Photos are free-licence stock portraits (Pexels licence, see
+ * apps/web/public/samples/people/SOURCES.md) cut out by services/vision: transparent 1024×1280
+ * WebP that follow the photo rules. The faces belong to models, not to the invented profiles.
  * Rendered by the real engine: `pnpm samples` → apps/web/public/samples/<id>.webp.
  */
 export type ShowcaseSample = {
@@ -15,14 +16,14 @@ export type ShowcaseSample = {
   industry: string;
   /** Colourway label shown in galleries. */
   colourway: string;
-  /** Fictional person, for profile mockups. `photo` = placeholder bust (public URL). */
+  /** Fictional person, for profile mockups. `photo` = stock-portrait cutout (public URL). */
   person: { name: string; title: string; location: string; photo?: string };
   spec: BannerSpecInput;
 };
 
-/** Bump when the placeholder SVGs change (the renderer caches by spec, not by file contents). */
-const PEOPLE_V = 2;
-const person = (id: string) => `/samples/people/${id}.svg?v=${PEOPLE_V}`;
+/** Bump when the people cutouts change (the renderer caches by spec, not by file contents). */
+const PEOPLE_V = 4;
+const person = (id: string) => `/samples/people/${id}.webp?v=${PEOPLE_V}`;
 
 const H = (...parts: (string | [string])[]) => parts.map((p) => (Array.isArray(p) ? { t: p[0], accent: true } : { t: p }));
 
@@ -80,9 +81,9 @@ export const showcaseSamples: ShowcaseSample[] = [
   },
   {
     id: "gold-prestige", industry: "coaching", colourway: "Champagne",
-    person: { name: "Noor Haddad", title: "Executive Coach", location: "Dubai, UAE", photo: person("noor") },
+    person: { name: "Nour El Amrani", title: "Executive Coach", location: "Dubai, UAE", photo: person("nour") },
     spec: {
-      style: "gold-prestige", lang: "en", lightSeed: 2207, photo: person("noor"),
+      style: "gold-prestige", lang: "en", lightSeed: 2207, photo: person("nour"),
       eyebrow: "Executive coach",
       headline: H("Lead with", ["calm"], "under pressure."),
       subline: "Coaching for founders and C-level leaders facing their next big decision.",
@@ -105,9 +106,9 @@ export const showcaseSamples: ShowcaseSample[] = [
   },
   {
     id: "violet-pulse", industry: "marketing", colourway: "Violet",
-    person: { name: "Lucas Moreau", title: "Fondateur, agence B2B", location: "Paris, France", photo: person("lucas") },
+    person: { name: "Karim Benali", title: "Fondateur, agence B2B", location: "Paris, France", photo: person("karim") },
     spec: {
-      style: "violet-pulse", lang: "fr", layout: "photo-right", lightSeed: 5150, photo: person("lucas"),
+      style: "violet-pulse", lang: "fr", layout: "photo-right", lightSeed: 5150, photo: person("karim"),
       eyebrow: "Fondateur · Studio d'acquisition",
       headline: H("Un système", ["d'acquisition"], "B2B pour PME."),
       subline: "Prospection, contenu et automatisations qui remplissent votre agenda.",
@@ -143,7 +144,7 @@ export const showcaseSamples: ShowcaseSample[] = [
   },
   {
     id: "periwinkle-glass", industry: "creative", colourway: "Periwinkle",
-    person: { name: "Kai Bennett", title: "Creator & Course Builder", location: "London, UK", photo: person("kai") },
+    person: { name: "Kai Chen", title: "Creator & Course Builder", location: "London, UK", photo: person("kai") },
     spec: {
       style: "periwinkle-glass", lang: "en", lightSeed: 1188, photo: person("kai"),
       eyebrow: "Creator · Weekly AI playbooks",
@@ -168,7 +169,7 @@ export const showcaseSamples: ShowcaseSample[] = [
   },
   {
     id: "editorial-blush", industry: "coaching", colourway: "Blush",
-    person: { name: "Elena Rossi", title: "Mindset Coach & Speaker", location: "Milan, Italy", photo: person("elena") },
+    person: { name: "Elena Volkova", title: "Mindset Coach & Speaker", location: "Geneva, Switzerland", photo: person("elena") },
     spec: {
       style: "editorial-blush", lang: "en", lightSeed: 2626, photo: person("elena"),
       eyebrow: "Mindset coach · Keynote speaker",
@@ -194,22 +195,22 @@ const teamBrand = {
 export const teamSamples: ShowcaseSample[] = [
   {
     id: "team-cs", industry: "sales", colourway: "Northwind",
-    person: { name: "Lee Moreau", title: "Customer Success Lead", location: "Lisbon, Portugal" },
+    person: { name: "Mina Lee", title: "Customer Success Lead", location: "Lisbon, Portugal", photo: person("mina") },
     spec: {
-      ...base, lang: "en", lightSeed: 610, photo: person("ines"), brand: { ...teamBrand, required: [...teamBrand.required] },
+      ...base, lang: "en", lightSeed: 610, photo: person("mina"), brand: { ...teamBrand, required: [...teamBrand.required] },
       eyebrow: "Customer Success Lead",
       headline: [{ t: "Onboarding that" }, { t: "sticks.", accent: true }],
       subline: "Helping 300+ customers go live in under 30 days.",
       chips: ["Onboarding", "Renewals"],
-      proof: { type: "avatars", count: 300, label: "customers onboarded", initials: ["LM", "AR", "JT", "PK"] },
+      proof: { type: "avatars", count: 300, label: "customers onboarded", initials: ["ML", "AR", "JT", "PK"] },
       cta: "Say hello",
     },
   },
   {
     id: "team-eng", industry: "tech", colourway: "Northwind",
-    person: { name: "Kai Andersen", title: "Staff Engineer", location: "Copenhagen, Denmark" },
+    person: { name: "Nils Andersen", title: "Staff Engineer", location: "Copenhagen, Denmark", photo: person("nils") },
     spec: {
-      ...base, lang: "en", lightSeed: 1987, photo: person("kai"), brand: { ...teamBrand, required: [...teamBrand.required] },
+      ...base, lang: "en", lightSeed: 1987, photo: person("nils"), brand: { ...teamBrand, required: [...teamBrand.required] },
       eyebrow: "Staff Engineer · Platform",
       headline: [{ t: "Infrastructure you never" }, { t: "notice.", accent: true }],
       subline: "Keeping 40 product teams shipping on a calm, boring platform.",
@@ -219,9 +220,9 @@ export const teamSamples: ShowcaseSample[] = [
   },
   {
     id: "team-mkt", industry: "creative", colourway: "Northwind",
-    person: { name: "Inès Garnier", title: "Responsable marketing", location: "Nantes, France" },
+    person: { name: "Inès Garnier", title: "Responsable marketing", location: "Nantes, France", photo: person("garnier") },
     spec: {
-      ...base, lang: "fr", lightSeed: 4242, photo: person("elena"), brand: { ...teamBrand, required: [...teamBrand.required] },
+      ...base, lang: "fr", lightSeed: 4242, photo: person("garnier"), brand: { ...teamBrand, required: [...teamBrand.required] },
       eyebrow: "Responsable marketing",
       headline: [{ t: "Des marques qu'on" }, { t: "retient.", accent: true }],
       subline: "Contenu, lancements et communauté pour la logistique durable.",
@@ -316,7 +317,7 @@ const SAMPLE_TRANSLATIONS: Record<string, Translation> = {
     headline: [{ t: "Un onboarding qui" }, { t: "dure.", accent: true }],
     subline: "300+ clients mis en production en moins de 30 jours.",
     chips: ["Onboarding", "Renouvellements"],
-    proof: { type: "avatars", count: 300, label: "clients accompagnés", initials: ["LM", "AR", "JT", "PK"] },
+    proof: { type: "avatars", count: 300, label: "clients accompagnés", initials: ["ML", "AR", "JT", "PK"] },
     cta: "Dire bonjour",
   }),
   "team-eng": T("Staff engineer", {

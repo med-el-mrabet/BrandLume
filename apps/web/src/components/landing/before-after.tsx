@@ -24,7 +24,13 @@ function ProfileCard({ banner, headline, person, designed }: { banner: React.Rea
           className="absolute grid place-items-center rounded-full border-[length:0.5cqw] border-panel"
           style={{ left: `${PHOTO.left}%`, top: `${PHOTO.top * 4}%`, width: `${PHOTO.size}%`, aspectRatio: "1" }}
         >
-          {designed && person.photo ? (
+          {!designed && person.photo ? (
+            // Before: the same person, an ordinary photo on a flat background (no styling, no light).
+            <div className="relative size-full overflow-hidden rounded-full bg-[#c9cfd6]">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={person.photo} alt="" className="absolute inset-x-0 top-[-4%] w-full saturate-[0.85]" />
+            </div>
+          ) : designed && person.photo ? (
             // Matching profile photo: the cutout on the style's gradient, eyes at ~44 % (kit photo rules).
             <div className="relative size-full overflow-hidden rounded-full bg-[radial-gradient(120%_120%_at_70%_20%,#3a63ff_0%,#0a1a6e_45%,#02041a_100%)] shadow-[inset_-6px_0_14px_-6px_#8fb0ff]">
               {/* eslint-disable-next-line @next/next/no-img-element */}

@@ -29,7 +29,7 @@ const PEOPLE = {
 
 export function demoProfile(locale: string): { about: About; photo: PhotoAsset } {
   const p = locale === "fr" ? PEOPLE.fr : PEOPLE.en;
-  const url = `${APP_ORIGIN}/samples/people/${p.photo}.svg?v=2`;
+  const url = `${APP_ORIGIN}/samples/people/${p.photo}.webp?v=4`;
   return {
     about: p.about,
     photo: {
