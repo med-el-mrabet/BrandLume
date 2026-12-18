@@ -13,6 +13,9 @@ import { BannerMarquee } from "@/components/landing/marquee";
 import { BeforeAfter } from "@/components/landing/before-after";
 import { StyleGallery } from "@/components/landing/style-gallery";
 import { TeamContact } from "@/components/landing/team-contact";
+import { HeroStudio, type HeroStyle } from "@/components/landing/hero-studio";
+import { PILL } from "@/components/landing/pills";
+import { cn } from "@/lib/utils";
 
 const em = (chunks: ReactNode) => <em className="accent-serif">{chunks}</em>;
 const initials = (name: string) => name.split(" ").map((p) => p[0]).join("").slice(0, 2);
@@ -40,33 +43,74 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
   }));
   const industries = INDUSTRIES.filter((i) => STYLE_PACKS.some((p) => (p.industries as readonly string[]).includes(i)));
 
+  const heroStyles: HeroStyle[] = ["midnight-glow", "ember-noir", "gold-prestige", "emerald-capital", "violet-pulse", "arctic-teal", "deeptech-magenta"].map((id) => {
+    const p = STYLE_PACKS.find((x) => x.id === id)!;
+    const sample = byStyle.get(id)!;
+    return {
+      id, name: p.name, src: sampleImage(id, lang), swatch: p.palettes[0].swatch,
+      palettes: p.palettes.slice(0, 5).map((pl) => pl.swatch[2]),
+      person: { name: sample.person.name, title: sample.person.title, photo: sample.person.photo },
+    };
+  });
+
   return (
-    <>
-      <SiteHeader />
+    <div className="landing-night" data-theme="dark">
+      <SiteHeader night />
       <main id="main">
-        {/* ── Hero ───────────────────────────────────────── */}
-        <section className="relative overflow-hidden pb-24 pt-14 sm:pt-20">
-          <div aria-hidden className="pointer-events-none absolute inset-x-0 top-0 -z-10 h-[720px] bg-[radial-gradient(60%_50%_at_50%_0%,var(--glow),transparent_70%)]" />
-          <div aria-hidden className="dot-grid pointer-events-none absolute inset-x-0 top-0 -z-10 h-[520px] opacity-40 [mask-image:radial-gradient(50%_60%_at_50%_0%,#000,transparent)]" />
-          <div className="mx-auto max-w-6xl px-4 text-center sm:px-6">
-            <Badge className="h-auto min-h-6 max-w-full animate-fade-up whitespace-normal py-1 text-center leading-snug text-balance">{t("hero.badge")}</Badge>
-            <h1 className="mx-auto mt-6 max-w-4xl animate-fade-up text-display font-semibold tracking-[-0.045em] text-balance [animation-delay:60ms]">
+        {/* ── Hero: night sky, electric-blue light, the Studio in a glowing window ── */}
+        <section className="relative isolate -mt-[72px] overflow-x-clip pt-[calc(72px+3.5rem)] sm:pt-[calc(72px+5.5rem)]">
+          <div aria-hidden className="night-sky absolute inset-0 -z-10" />
+          <div aria-hidden className="absolute inset-x-0 bottom-0 -z-10 h-40 bg-gradient-to-b from-transparent to-bg" />
+          <div className="mx-auto max-w-5xl px-4 text-center sm:px-6">
+            <a href="#how" className="inline-flex max-w-full animate-fade-up items-center gap-2 rounded-2xl border border-white/10 bg-white/[0.04] p-1 pe-3.5 sm:rounded-full text-[12.5px] text-white/80 backdrop-blur transition-colors hover:border-white/20 hover:text-white">
+              <span className="shrink-0 rounded-full bg-[#3d6bff]/35 px-2 py-0.5 text-[11px] font-medium text-white ring-1 ring-inset ring-[#9cb8ff]/30">{t("hero.new")}</span>
+              <span className="text-start leading-snug text-balance sm:truncate">{t("hero.newText")}</span>
+            </a>
+            <h1 className="mx-auto mt-7 max-w-4xl animate-fade-up text-[clamp(2.9rem,1.1rem+5.4vw,5.75rem)] font-medium leading-[0.98] tracking-[-0.05em] text-white text-balance [animation-delay:60ms]">
               {t.rich("hero.title", { em })}
             </h1>
-            <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-[17px] leading-relaxed text-muted text-pretty [animation-delay:120ms] sm:text-lg">
+            <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-[17px] leading-relaxed text-[#c3cde6]/85 text-pretty [animation-delay:120ms] sm:text-lg">
               {t("hero.lede")}
             </p>
             <div className="mt-9 flex animate-fade-up flex-col items-center justify-center gap-3 [animation-delay:180ms] sm:flex-row">
-              <StartButton size="lg" className="w-full sm:w-auto">{t("hero.cta")}</StartButton>
-              <StartButton demo variant="secondary" size="lg" arrow={false} className="w-full sm:w-auto">
+              <StartButton size="lg" variant="secondary" className="w-full sm:w-auto" buttonClassName={cn(PILL.white, "h-12 px-7")}>{t("hero.cta")}</StartButton>
+              <StartButton demo size="lg" variant="secondary" arrow={false} className="w-full sm:w-auto" buttonClassName={cn(PILL.glass, "h-12 px-6")}>
                 <Sparkles />{t("hero.demo")}
               </StartButton>
             </div>
-            <p className="mt-5 animate-fade-up text-xs text-subtle [animation-delay:240ms]">{t("hero.note")}</p>
-            <a href="#styles" className="mt-2 inline-flex animate-fade-up items-center gap-1 text-[13px] font-medium text-muted underline-offset-4 transition-colors [animation-delay:240ms] hover:text-fg hover:underline">{t("hero.secondary")}<ArrowRight className="size-3.5 rtl:-scale-x-100" /></a>
+            <p className="mt-5 animate-fade-up text-xs text-white/55 [animation-delay:240ms]">{t("hero.note")}</p>
           </div>
-          <div className="mt-16 animate-[fade-in_600ms_var(--ease-out)_200ms_both] sm:mt-20">
+
+          <div className="relative mt-14 animate-[fade-in_700ms_var(--ease-out)_200ms_both] px-4 sm:mt-16 sm:px-6">
+            <div className="[mask-image:linear-gradient(to_bottom,#000_66%,transparent_94%)]">
+              <HeroStudio styles={heroStyles} />
+            </div>
+          </div>
+
+          {/* Style "logo" strip over the light, like a client row: the 12 real styles */}
+          <div className="relative -mt-8 pb-14 sm:-mt-10 sm:pb-16">
+            <p className="sr-only">{t("strip")}</p>
+            <div className="mask-fade-x group/strip mx-auto max-w-[1120px] overflow-hidden" aria-hidden>
+              <ul className="flex w-max animate-marquee items-center gap-14 pe-14 group-hover/strip:[animation-play-state:paused]" style={{ ["--marquee-duration" as string]: "60s" }}>
+                {[...STYLE_PACKS, ...STYLE_PACKS].map((p, i) => (
+                  <li key={p.id + i} className="flex shrink-0 items-center gap-2.5 text-[17px] font-semibold tracking-[-0.02em] text-white/85">
+                    <span className="size-[18px] rounded-[5px] ring-1 ring-white/25" style={{ background: `linear-gradient(135deg, ${p.palettes[0].swatch[1]}, ${p.palettes[0].swatch[0]} 65%)` }} />
+                    {p.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        </section>
+
+        {/* ── Showcase: real banners, sample profiles ── */}
+        <section className="relative pb-20 pt-16 sm:pb-24 sm:pt-20">
+          <SectionHeading className="px-4" eyebrow={t("showcase.eyebrow")} title={t.rich("showcase.title", { em })} />
+          <div className="mt-12">
             <BannerMarquee rows={rows} />
+          </div>
+          <div className="mt-6 flex justify-center">
+            <a href="#styles" className="inline-flex items-center gap-1 text-[13px] font-medium text-muted underline-offset-4 transition-colors hover:text-fg hover:underline">{t("hero.secondary")}<ArrowRight className="size-3.5 rtl:-scale-x-100" /></a>
           </div>
         </section>
 
@@ -98,7 +142,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
           <SectionHeading eyebrow={t("styles.eyebrow")} title={t.rich("styles.title", { em })} lede={t("styles.lede")} />
           <div className="mt-12"><StyleGallery items={gallery} industries={industries} /></div>
           <div className="mt-12 flex justify-center">
-            <StartButton variant="secondary" size="lg">{t("styles.cta")}</StartButton>
+            <StartButton variant="secondary" size="lg" buttonClassName={cn(PILL.glass, "px-7")}>{t("styles.cta")}</StartButton>
           </div>
         </section>
 
@@ -138,7 +182,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
             </ul>
             <div className="mt-9 flex flex-col gap-3 sm:flex-row sm:items-center">
               <TeamContact>
-                <Button variant="primary" size="lg" data-testid="team-contact">{t("teams.cta")}<ArrowRight className="rtl:-scale-x-100" /></Button>
+                <Button variant="secondary" size="lg" data-testid="team-contact" className={cn(PILL.white, "px-7")}>{t("teams.cta")}<ArrowRight className="rtl:-scale-x-100" /></Button>
               </TeamContact>
               <p className="text-sm text-subtle">{t("teams.ctaNote")}</p>
             </div>
@@ -181,15 +225,19 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
 
         {/* ── Final CTA ──────────────────────────────────── */}
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-28">
-          <div className="relative overflow-hidden rounded-3xl border border-line bg-panel px-6 py-16 text-center sm:py-20">
-            <div aria-hidden className="pointer-events-none absolute inset-0 bg-[radial-gradient(50%_80%_at_50%_120%,var(--glow),transparent_70%)]" />
-            <h2 className="relative mx-auto max-w-2xl text-title font-semibold tracking-[-0.035em] text-balance">{t.rich("final.title", { em })}</h2>
-            <p className="relative mt-4 text-muted">{t("final.lede")}</p>
-            <StartButton size="lg" className="relative mt-8 inline-block">{t("hero.cta")}</StartButton>
+          <div className="relative isolate overflow-hidden rounded-[28px] border border-[#9cb8ff]/20 px-6 py-16 text-center sm:py-24">
+            <div aria-hidden className="night-sky absolute inset-0 -z-10 opacity-90" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_50%_0%,#03050b,transparent)]" />
+            <h2 className="relative mx-auto max-w-2xl text-[clamp(2.2rem,1.4rem+2.8vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.045em] text-white text-balance">{t.rich("final.title", { em })}</h2>
+            <p className="relative mt-4 text-[#c3cde6]/85">{t("final.lede")}</p>
+            <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">
+              <StartButton size="lg" variant="secondary" className="w-full sm:w-auto" buttonClassName={cn(PILL.white, "h-12 px-7")}>{t("hero.cta")}</StartButton>
+              <StartButton demo size="lg" variant="secondary" arrow={false} className="w-full sm:w-auto" buttonClassName={cn(PILL.glass, "h-12 px-6")}><Sparkles />{t("hero.demo")}</StartButton>
+            </div>
           </div>
         </section>
       </main>
       <SiteFooter />
-    </>
+    </div>
   );
 }

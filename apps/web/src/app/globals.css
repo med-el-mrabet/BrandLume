@@ -124,6 +124,41 @@
   --animate-fade-up: fade-up 240ms var(--ease-out) both;
 }
 
+/* Landing page: always "night" — near-black navy with electric-blue light (marketing look).
+   Scoped to the landing wrapper, so the app keeps the user's theme. */
+.landing-night {
+  color-scheme: dark;
+  --bg: #03050b;
+  --panel: #080c17;
+  --elevated: #0e1424;
+  --sunken: #05080f;
+  --line: rgb(150 175 255 / 0.1);
+  --line-strong: rgb(150 175 255 / 0.18);
+  --fg: #f2f5fc;
+  --muted: #a7b1c8; /* 9:1 on bg */
+  --subtle: #8b96ae; /* 6.6:1 on bg */
+  --hover: rgb(150 175 255 / 0.07);
+  --press: rgb(150 175 255 / 0.11);
+  --accent: #2f62f5;
+  --accent-hover: #2556e6;
+  --accent-ink: #86a6ff;
+  --accent-soft: rgb(47 98 245 / 0.18);
+  --glow: rgb(47 98 245 / 0.32);
+  background: var(--bg);
+  color: var(--fg);
+}
+/* Hero light: black sky, a column of electric blue rising behind the product window,
+   pale-blue haze in the bottom corners. */
+.night-sky {
+  background:
+    radial-gradient(38% 46% at 50% 62%, rgb(64 120 255 / 0.95), rgb(40 90 245 / 0.55) 38%, transparent 72%),
+    radial-gradient(70% 58% at 50% 100%, rgb(37 99 235 / 0.9), rgb(29 78 216 / 0.4) 45%, transparent 75%),
+    radial-gradient(34% 40% at 2% 88%, rgb(170 205 255 / 0.85), rgb(90 140 255 / 0.35) 45%, transparent 72%),
+    radial-gradient(34% 40% at 98% 88%, rgb(170 205 255 / 0.85), rgb(90 140 255 / 0.35) 45%, transparent 72%),
+    radial-gradient(60% 40% at 50% 0%, rgb(30 64 175 / 0.35), transparent 70%),
+    #03050b;
+}
+
 @keyframes marquee {
   from { transform: translate3d(0, 0, 0); }
   to { transform: translate3d(-50%, 0, 0); }

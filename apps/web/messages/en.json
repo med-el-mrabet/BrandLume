@@ -21,7 +21,8 @@
     "signin": "Sign in",
     "signout": "Sign out",
     "myDesigns": "My designs",
-    "account": "Account"
+    "account": "Account",
+    "sample": "Try a sample"
   },
   "langs": {
     "en": "English",
@@ -74,14 +75,17 @@
     "hero": {
       "badge": "Free to start · 12 designer styles · No AI-generated art",
       "title": "Your LinkedIn, <em>redesigned</em>.",
-      "lede": "A studio-grade banner and profile kit built from your own story. Hand-crafted styles, your words and photo, checked against LinkedIn's crop on every screen.",
+      "lede": "Pick a designer style, add your words and photo, and get a LinkedIn banner and matching profile kit in minutes. No design skills needed.",
       "cta": "Design my banner — free",
       "secondary": "Browse the 12 styles",
       "note": "Free account · Banner + full profile kit · About 10 minutes",
       "marquee": "Banners made with Banner Studio (fictional sample profiles)",
       "pause": "Pause animation",
       "play": "Play animation",
-      "demo": "Try with a sample profile"
+      "demo": "Try with a sample profile",
+      "new": "New",
+      "newText": "Banner, profile photo and Featured cards in one kit",
+      "how": "How it works"
     },
     "proof": {
       "safe": {
@@ -258,6 +262,33 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "account": "Account"
+    },
+    "strip": "12 hand-built styles",
+    "window": {
+      "tabs": {
+        "banner": "Banner",
+        "photo": "Profile photo",
+        "featured": "Featured"
+      },
+      "deliver": "Deliver kit",
+      "styles": "Styles",
+      "colours": "Colours",
+      "light": "Lighting",
+      "shuffle": "Shuffle light",
+      "alt": "{style} banner for {name} (sample profile)",
+      "connect": "Connect",
+      "message": "Message",
+      "checks": "Live checks",
+      "check": {
+        "crop": "Safe on mobile & desktop",
+        "contrast": "Contrast AA",
+        "fit": "Headline fits"
+      },
+      "kit": "Full profile kit"
+    },
+    "showcase": {
+      "eyebrow": "Showcase",
+      "title": "Twelve styles. <em>Zero</em> templates that look like templates."
     }
   },
   "industries": {

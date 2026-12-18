@@ -11,7 +11,8 @@
     "signout": "تسجيل الخروج",
     "myDesigns": "تصاميمي",
     "account": "الحساب",
-    "start": "ابدأ مجانًا"
+    "start": "ابدأ مجانًا",
+    "sample": "Try a sample"
   },
   "langs": {
     "en": "الإنجليزية",
@@ -102,7 +103,11 @@
       "badge": "Free to start · 12 designer styles · No AI-generated art",
       "note": "Free account · Banner + full profile kit · About 10 minutes",
       "demo": "Try with a sample profile",
-      "secondary": "Browse the 12 styles"
+      "secondary": "Browse the 12 styles",
+      "new": "New",
+      "newText": "Banner, profile photo and Featured cards in one kit",
+      "lede": "Pick a designer style, add your words and photo, and get a LinkedIn banner and matching profile kit in minutes. No design skills needed.",
+      "how": "How it works"
     },
     "proof": {
       "private": {
@@ -213,6 +218,33 @@
       "privacy": "Privacy",
       "terms": "Terms",
       "account": "Account"
+    },
+    "strip": "12 hand-built styles",
+    "window": {
+      "tabs": {
+        "banner": "Banner",
+        "photo": "Profile photo",
+        "featured": "Featured"
+      },
+      "deliver": "Deliver kit",
+      "styles": "Styles",
+      "colours": "Colours",
+      "light": "Lighting",
+      "shuffle": "Shuffle light",
+      "alt": "{style} banner for {name} (sample profile)",
+      "connect": "Connect",
+      "message": "Message",
+      "checks": "Live checks",
+      "check": {
+        "crop": "Safe on mobile & desktop",
+        "contrast": "Contrast AA",
+        "fit": "Headline fits"
+      },
+      "kit": "Full profile kit"
+    },
+    "showcase": {
+      "eyebrow": "Showcase",
+      "title": "Twelve styles. <em>Zero</em> templates that look like templates."
     }
   },
   "legal": {

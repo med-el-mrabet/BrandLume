@@ -11,11 +11,15 @@ import { StartButton } from "./start-button";
 import { Wordmark } from "./brand";
 import { LocaleToggle, ThemeToggle } from "./toggles";
 import { AccountControl } from "./account";
+import { PILL } from "@/components/landing/pills";
 
 const SECTIONS = ["styles", "how", "teams", "faq"] as const;
 
-/** Marketing header: transparent over the hero, hairline + blur once the page scrolls. */
-export function SiteHeader() {
+/**
+ * Marketing header: transparent over the hero, hairline + blur once the page scrolls.
+ * `night` = the landing's look (always dark): pill CTAs, no theme switch (the landing has one look).
+ */
+export function SiteHeader({ night = false }: { night?: boolean }) {
   const t = useTranslations("nav");
   const [scrolled, setScrolled] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
@@ -35,20 +39,23 @@ export function SiteHeader() {
         "sticky top-0 z-40 border-b transition-[background-color,border-color] duration-200",
         scrolled ? "border-line bg-bg/75 backdrop-blur-xl" : "border-transparent",
       )}>
-        <div className="mx-auto flex h-16 max-w-6xl items-center gap-8 px-4 sm:px-6">
+        <div className={cn("mx-auto flex items-center gap-8 px-4 sm:px-6", night ? "h-[72px] max-w-[1120px]" : "h-16 max-w-6xl")}>
           <Link href="/" aria-label={t("home")} className="rounded-md"><Wordmark /></Link>
           <nav aria-label={t("primary")} className="hidden items-center gap-1 lg:flex">
             {SECTIONS.map((s) => (
-              <Link key={s} href={{ pathname: "/", hash: s }} className="whitespace-nowrap rounded-md px-3 py-1.5 text-[13px] text-muted transition-colors hover:text-fg">
+              <Link key={s} href={{ pathname: "/", hash: s }} className={cn("whitespace-nowrap rounded-md px-3 py-1.5 transition-colors hover:text-fg", night ? "text-[13.5px] text-fg/80" : "text-[13px] text-muted")}>
                 {t(s)}
               </Link>
             ))}
           </nav>
           <div className="ms-auto flex items-center gap-2">
             <LocaleToggle className="hidden sm:inline-flex" />
-            <ThemeToggle />
-            <AccountControl className="hidden sm:inline-flex" />
-            <StartButton size="sm" className="hidden sm:block">{t("start")}</StartButton>
+            {!night && <ThemeToggle />}
+            <AccountControl className={cn("hidden sm:inline-flex", night && "text-fg")} />
+            {night && (
+              <StartButton demo size="sm" arrow={false} variant="secondary" className="hidden md:block" buttonClassName={cn(PILL.white, "h-9 px-4")}>{t("sample")}</StartButton>
+            )}
+            <StartButton size="sm" arrow={!night} className="hidden sm:block" buttonClassName={night ? cn(PILL.ink, "h-9 px-4") : undefined}>{t("start")}</StartButton>
             <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label={t("menu")} className="lg:hidden"><Menu /></Button>

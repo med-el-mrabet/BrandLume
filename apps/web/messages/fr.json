@@ -21,7 +21,8 @@
     "signin": "Connexion",
     "signout": "Se déconnecter",
     "myDesigns": "Mes créations",
-    "account": "Compte"
+    "account": "Compte",
+    "sample": "Voir un exemple"
   },
   "langs": {
     "en": "Anglais",
@@ -74,14 +75,17 @@
     "hero": {
       "badge": "Gratuit pour commencer · 12 styles de designer · Aucune image générée par IA",
       "title": "Votre LinkedIn, <em>redessiné</em>.",
-      "lede": "Une bannière et un kit de profil dignes d'un studio, construits à partir de votre histoire. Des styles faits main, vos mots et votre photo, vérifiés contre le recadrage LinkedIn sur chaque écran.",
+      "lede": "Choisissez un style de designer, ajoutez vos mots et votre photo : votre bannière LinkedIn et le kit de profil assorti sont prêts en quelques minutes. Aucune compétence en design requise.",
       "cta": "Créer ma bannière — gratuit",
       "secondary": "Parcourir les 12 styles",
       "note": "Compte gratuit · Bannière + kit de profil complet · Environ 10 minutes",
       "marquee": "Bannières créées avec Banner Studio (profils d'exemple fictifs)",
       "pause": "Mettre l'animation en pause",
       "play": "Relancer l'animation",
-      "demo": "Essayer avec un profil exemple"
+      "demo": "Essayer avec un profil exemple",
+      "new": "Nouveau",
+      "newText": "Bannière, photo de profil et cartes Sélection dans un seul kit",
+      "how": "Comment ça marche"
     },
     "proof": {
       "safe": {
@@ -258,6 +262,33 @@
       "privacy": "Confidentialité",
       "terms": "Conditions",
       "account": "Compte"
+    },
+    "strip": "12 styles faits main",
+    "window": {
+      "tabs": {
+        "banner": "Bannière",
+        "photo": "Photo de profil",
+        "featured": "Sélection"
+      },
+      "deliver": "Livrer le kit",
+      "styles": "Styles",
+      "colours": "Couleurs",
+      "light": "Lumière",
+      "shuffle": "Nouvelle lumière",
+      "alt": "Bannière {style} pour {name} (profil d'exemple)",
+      "connect": "Se connecter",
+      "message": "Message",
+      "checks": "Vérifications en direct",
+      "check": {
+        "crop": "Lisible sur mobile et ordinateur",
+        "contrast": "Contraste AA",
+        "fit": "Titre bien ajusté"
+      },
+      "kit": "Kit de profil complet"
+    },
+    "showcase": {
+      "eyebrow": "Vitrine",
+      "title": "Douze styles. <em>Aucun</em> modèle qui ressemble à un modèle."
     }
   },
   "industries": {

@@ -196,3 +196,14 @@ Next:
 - Re-capture phase-2/3/4 screenshots; reviewer round 2 (target ≥ 8 everywhere, max 3 rounds).
 - test:audit + test:e2e:app; delete packages/renderer/*-tmp.mts; build the vision Docker image.
 - Merge to main; stop servers :3100/:3200/:4200; write the final report.
+
+## Landing redesign — night hero (2026-12-18)
+User asked for a landing "like this" (reference: dark SaaS hero, electric-blue light, big light headline, pill CTAs,
+glowing product window fading into a logo strip). Built in our own brand and content:
+- Landing is always "night" (`.landing-night` tokens in globals.css, scoped; the app keeps the user's theme). Header `night`
+  variant: pill CTAs "Try a sample" (white) + "Start free" (ink), no theme switch on the landing.
+- Hero: "New" pill badge, 92 px headline, white + glass-blue pill CTAs (both real: start / sample profile), and
+  `HeroStudio` — the Studio in a glowing window cycling through 7 real style renders (pauses on hover/focus/click,
+  static with reduced motion), with LinkedIn photo geometry and live-check chips. No invented quality score.
+- The "logo strip" is the 12 real style names (no fake customer logos). Showcase marquee moved below; final CTA in the same light.
+- Checks: dead-button audit landing EN + FR 57 controls, 0 dead; studio e2e passed; screenshots 1440/1280 FR/768/390.
