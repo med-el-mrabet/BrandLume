@@ -126,7 +126,10 @@
 
 /* Landing page: always "night" — near-black navy with electric-blue light (marketing look).
    Scoped to the landing wrapper, so the app keeps the user's theme. */
-.landing-night {
+/* Landing: dark night look by default; follows the light/dark switch. Elements marked
+   data-theme="dark" inside it (the product window, the final CTA) stay dark in both themes. */
+.landing-night,
+.landing-night [data-theme="dark"] {
   color-scheme: dark;
   --bg: #03050b;
   --panel: #080c17;
@@ -144,19 +147,86 @@
   --accent-ink: #86a6ff;
   --accent-soft: rgb(47 98 245 / 0.18);
   --glow: rgb(47 98 245 / 0.32);
-  background: var(--bg);
-  color: var(--fg);
-}
-/* Hero light: black sky, a column of electric blue rising behind the product window,
-   pale-blue haze in the bottom corners. */
-.night-sky {
-  background:
+  /* Hero copy */
+  --hero-lede: rgb(195 205 230 / 0.85);
+  --hero-note: rgb(255 255 255 / 0.55);
+  --badge-new-bg: rgb(61 107 255 / 0.35);
+  --badge-new-ring: rgb(156 184 255 / 0.3);
+  /* Pills (landing/pills.ts): primary = white, glass = blue glass, quiet = ink */
+  --pill-primary-bg: #ffffff;
+  --pill-primary-hover: rgb(255 255 255 / 0.9);
+  --pill-primary-fg: #05070d;
+  --pill-primary-shadow: 0 8px 30px -8px rgb(120 160 255 / 0.6);
+  --pill-glass-bg: rgb(61 107 255 / 0.25);
+  --pill-glass-hover: rgb(61 107 255 / 0.35);
+  --pill-glass-fg: #ffffff;
+  --pill-glass-line: rgb(156 184 255 / 0.3);
+  --pill-glass-line-hover: rgb(156 184 255 / 0.45);
+  --pill-quiet-bg: #11151f;
+  --pill-quiet-hover: #181d2a;
+  --pill-quiet-fg: #ffffff;
+  --pill-quiet-line: rgb(255 255 255 / 0.1);
+  /* Hero light: black sky, a column of electric blue rising behind the product window,
+     pale-blue haze in the bottom corners. */
+  --sky:
     radial-gradient(38% 46% at 50% 62%, rgb(64 120 255 / 0.95), rgb(40 90 245 / 0.55) 38%, transparent 72%),
     radial-gradient(70% 58% at 50% 100%, rgb(37 99 235 / 0.9), rgb(29 78 216 / 0.4) 45%, transparent 75%),
     radial-gradient(34% 40% at 2% 88%, rgb(170 205 255 / 0.85), rgb(90 140 255 / 0.35) 45%, transparent 72%),
     radial-gradient(34% 40% at 98% 88%, rgb(170 205 255 / 0.85), rgb(90 140 255 / 0.35) 45%, transparent 72%),
     radial-gradient(60% 40% at 50% 0%, rgb(30 64 175 / 0.35), transparent 70%),
     #03050b;
+  color: var(--fg);
+}
+.landing-night {
+  background: var(--bg);
+}
+/* Light: morning sky. Same blue light, kept low behind the window so the copy above stays on
+   near-white (contrast measured on the rendered page). */
+[data-theme="light"] .landing-night {
+  color-scheme: light;
+  --bg: #f7f9fd;
+  --panel: #ffffff;
+  --elevated: #ffffff;
+  --sunken: #eef2f9;
+  --line: rgb(15 30 80 / 0.09);
+  --line-strong: rgb(15 30 80 / 0.16);
+  --fg: #0a0f1f;
+  --muted: #4a5570; /* 7.3:1 on bg */
+  --subtle: #5d6880; /* 5.6:1 on bg */
+  --hover: rgb(15 30 80 / 0.04);
+  --press: rgb(15 30 80 / 0.07);
+  --accent: #2f62f5;
+  --accent-hover: #2556e6;
+  --accent-ink: #1f4fd8;
+  --accent-soft: rgb(47 98 245 / 0.1);
+  --glow: rgb(47 98 245 / 0.18);
+  --hero-lede: #3f4a63;
+  --hero-note: #5d6880;
+  --badge-new-bg: #2f62f5;
+  --badge-new-ring: transparent;
+  --pill-primary-bg: #0a0f1f;
+  --pill-primary-hover: #1a2133;
+  --pill-primary-fg: #ffffff;
+  --pill-primary-shadow: 0 10px 30px -10px rgb(10 15 31 / 0.45);
+  --pill-glass-bg: rgb(255 255 255 / 0.7);
+  --pill-glass-hover: #ffffff;
+  --pill-glass-fg: #1a3fb4;
+  --pill-glass-line: rgb(47 98 245 / 0.28);
+  --pill-glass-line-hover: rgb(47 98 245 / 0.45);
+  --pill-quiet-bg: #ffffff;
+  --pill-quiet-hover: #f1f4fa;
+  --pill-quiet-fg: #0a0f1f;
+  --pill-quiet-line: rgb(15 30 80 / 0.14);
+  --sky:
+    radial-gradient(36% 40% at 50% 84%, rgb(64 120 255 / 0.62), rgb(90 140 255 / 0.26) 45%, transparent 74%),
+    radial-gradient(70% 46% at 50% 104%, rgb(47 98 245 / 0.5), rgb(120 160 255 / 0.18) 50%, transparent 78%),
+    radial-gradient(30% 36% at 0% 92%, rgb(150 190 255 / 0.55), transparent 72%),
+    radial-gradient(30% 36% at 100% 92%, rgb(150 190 255 / 0.55), transparent 72%),
+    radial-gradient(60% 34% at 50% 0%, rgb(205 220 255 / 0.6), transparent 70%),
+    #f7f9fd;
+}
+.night-sky {
+  background: var(--sky);
 }
 
 @keyframes marquee {

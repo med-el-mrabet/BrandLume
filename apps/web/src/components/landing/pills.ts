@@ -1,6 +1,10 @@
-/** Landing pill buttons (night theme): white = main action, glass blue = second action, ink = header. */
+/**
+ * Landing pill buttons. Colours come from the landing tokens (globals.css, `.landing-night`), so they
+ * follow the light/dark switch: primary = white on dark / ink on light, glass = the blue second
+ * action, quiet = the header's secondary button.
+ */
 export const PILL = {
-  white: "rounded-full! border-0 bg-white text-[#05070d] shadow-[0_8px_30px_-8px_rgb(120_160_255/0.6)] hover:bg-white/90",
-  glass: "rounded-full! border border-[#9cb8ff]/30 bg-[#3d6bff]/25 text-white backdrop-blur-md hover:border-[#9cb8ff]/45 hover:bg-[#3d6bff]/35",
-  ink: "rounded-full! border border-white/10 bg-[#11151f] text-white hover:bg-[#181d2a]",
+  primary: "rounded-full! border-0 bg-(--pill-primary-bg) text-(--pill-primary-fg) shadow-(--pill-primary-shadow) hover:bg-(--pill-primary-hover)",
+  glass: "rounded-full! border border-(--pill-glass-line) bg-(--pill-glass-bg) text-(--pill-glass-fg) backdrop-blur-md hover:border-(--pill-glass-line-hover) hover:bg-(--pill-glass-hover)",
+  quiet: "rounded-full! border border-(--pill-quiet-line) bg-(--pill-quiet-bg) text-(--pill-quiet-fg) hover:bg-(--pill-quiet-hover)",
 } as const;

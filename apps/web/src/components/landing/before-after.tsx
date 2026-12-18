@@ -67,7 +67,7 @@ function ProfileCard({ banner, headline, person, tone, designed }: { banner: Rea
           {[person.company, person.school].map((org, i) => (
             <li key={org} className="flex items-center gap-2.5">
               <span className={cn("grid size-8 shrink-0 place-items-center rounded-md text-xs font-semibold",
-                i ? "bg-elevated text-muted" : designed ? "text-white" : "bg-[#c9cfd6] text-[#5e6670]")}
+                i ? "bg-sunken text-muted dark:bg-elevated" : designed ? "text-white" : "bg-[#c9cfd6] text-[#5e6670]")}
                 style={!i && designed ? { background: tone[0] } : undefined}>{org[0]}</span>
               <span className="truncate">{org}</span>
             </li>

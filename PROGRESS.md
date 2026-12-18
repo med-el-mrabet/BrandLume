@@ -215,3 +215,14 @@ Russian, North African, Latina, older executives), each cut out by services/visi
 1024×1280 WebP cutouts only; SOURCES.md lists every Pexels photo. Names adjusted to the faces (Karim Benali,
 Nour El Amrani, Kai Chen, Elena Volkova, Mina Lee, Nils Andersen); team samples no longer reuse another sample's face.
 Placeholder SVGs + generator removed. All 30 sample banners (EN + FR) re-rendered with `pnpm samples`.
+
+## Landing tweaks + light mode (2026-12-18)
+- Before/after shows Camille Roy on her Deeptech Magenta banner; the matching profile photo takes the style's colours
+  (`tone` prop) and the profile line comes from her title.
+- The hero window opens on Deeptech Magenta.
+- Light mode (user's choice: dark by default + the sun/moon switch, now in the landing header). All landing colours
+  are tokens in `.landing-night` (globals.css) with a `[data-theme="light"]` set: "morning sky" hero, pills via
+  `--pill-*` (landing/pills.ts: primary / glass / quiet). The product window and the final CTA are `data-theme="dark"`
+  islands and stay dark in both themes. Light hero contrast measured on the render: lede 8.4:1, note 5.3:1.
+- Checks: tsc + eslint clean; dead-button audit (all 17 pages) and studio-e2e pass. With 4 workers on a loaded machine
+  the audit times out (server answers > 10–30 s); `--workers=2` or 1 is reliable.

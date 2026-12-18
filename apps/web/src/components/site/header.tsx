@@ -17,7 +17,8 @@ const SECTIONS = ["styles", "how", "teams", "faq"] as const;
 
 /**
  * Marketing header: transparent over the hero, hairline + blur once the page scrolls.
- * `night` = the landing's look (always dark): pill CTAs, no theme switch (the landing has one look).
+ * `night` = the landing's look: taller bar and pill CTAs (colours from the landing tokens, so they
+ * follow the light/dark switch).
  */
 export function SiteHeader({ night = false }: { night?: boolean }) {
   const t = useTranslations("nav");
@@ -50,12 +51,12 @@ export function SiteHeader({ night = false }: { night?: boolean }) {
           </nav>
           <div className="ms-auto flex items-center gap-2">
             <LocaleToggle className="hidden sm:inline-flex" />
-            {!night && <ThemeToggle />}
+            <ThemeToggle />
             <AccountControl className={cn("hidden sm:inline-flex", night && "text-fg")} />
             {night && (
-              <StartButton demo size="sm" arrow={false} variant="secondary" className="hidden md:block" buttonClassName={cn(PILL.white, "h-9 px-4")}>{t("sample")}</StartButton>
+              <StartButton demo size="sm" arrow={false} variant="secondary" className="hidden md:block" buttonClassName={cn(PILL.primary, "h-9 px-4")}>{t("sample")}</StartButton>
             )}
-            <StartButton size="sm" arrow={!night} className="hidden sm:block" buttonClassName={night ? cn(PILL.ink, "h-9 px-4") : undefined}>{t("start")}</StartButton>
+            <StartButton size="sm" arrow={!night} className="hidden sm:block" buttonClassName={night ? cn(PILL.quiet, "h-9 px-4") : undefined}>{t("start")}</StartButton>
             <Dialog open={menuOpen} onOpenChange={setMenuOpen}>
               <DialogTrigger asChild>
                 <Button variant="ghost" size="icon-sm" aria-label={t("menu")} className="lg:hidden"><Menu /></Button>
