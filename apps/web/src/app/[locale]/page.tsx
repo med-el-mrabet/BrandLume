@@ -45,7 +45,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
   }));
   const industries = INDUSTRIES.filter((i) => STYLE_PACKS.some((p) => (p.industries as readonly string[]).includes(i)));
 
-  const heroStyles: HeroStyle[] = ["midnight-glow", "ember-noir", "gold-prestige", "emerald-capital", "violet-pulse", "arctic-teal", "deeptech-magenta"].map((id) => {
+  const heroStyles: HeroStyle[] = ["deeptech-magenta", "midnight-glow", "ember-noir", "gold-prestige", "emerald-capital", "violet-pulse", "arctic-teal"].map((id) => {
     const p = STYLE_PACKS.find((x) => x.id === id)!;
     const sample = byStyle.get(id)!;
     return {
