@@ -18,7 +18,8 @@
     "typecheck": "tsc --noEmit",
     "samples": "tsx src/render-samples.ts",
     "test:styles": "tsx src/styles.ts test",
-    "styles:grid": "tsx src/styles.ts grid"
+    "styles:grid": "tsx src/styles.ts grid",
+    "test:photo-fidelity": "tsx src/photo-fidelity.ts"
   },
   "dependencies": {
     "@banner/templates": "workspace:*",

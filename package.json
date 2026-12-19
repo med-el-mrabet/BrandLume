@@ -20,6 +20,7 @@
     "dev:web": "pnpm --filter web dev",
     "engine:serve": "pnpm --filter @banner/art-director serve",
     "test:audit": "pnpm --filter web test:audit",
-    "test:e2e:app": "pnpm --filter web test:e2e"
+    "test:e2e:app": "pnpm --filter web test:e2e",
+    "test:photo-fidelity": "pnpm --filter @banner/renderer test:photo-fidelity"
   }
 }

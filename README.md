@@ -1,4 +1,13 @@
+<p>
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="apps/web/public/brand/brandlume-logo-dark.svg">
+    <img src="apps/web/public/brand/brandlume-logo-light.svg" alt="BrandLume" height="40">
+  </picture>
+</p>
+
 # BrandLume
+
+*Your profile, in its best light.*
 
 Premium LinkedIn banners and complete profile kits for people who aren't designers. 12 designer
 styles (each with curated colour palettes, font voices, layouts and lighting) are hand-built in code; the
@@ -6,8 +15,8 @@ product only fills in the user's words, photo and colours. Every design is measu
 desktop and mobile layouts, so nothing ever hides behind the profile photo or the mobile crop.
 
 - **Landing** with a live showcase, before/after, style gallery, FAQ — `/` (EN) and `/fr`
-- **Quick start**: about you (form, pasted text or the user's own LinkedIn PDF export) → photo (cut out,
-  aligned, relit per style) → the 12 styles previewed with the user's own content → the art director's top 3
+- **Quick start**: about you (form, pasted text or the user's own LinkedIn PDF export) → photo (cut out and
+  aligned, never retouched) → the 12 styles previewed with the user's own content → the art director's top 3
 - **Studio**: inline editing, Simple / Advanced style controls, colours auto-corrected for contrast, undo,
   versions, live quality tips with one-click fixes, desktop/mobile LinkedIn preview, a skippable tour
 - **Kit export**: banner 1584×396 + HD, profile photo 800×800, Featured cards, ZIP + upload guide
@@ -38,7 +47,7 @@ pnpm dev
 |---|---|---|
 | web | http://localhost:3000 | The app: landing, quick start, Studio, My designs, accounts |
 | engine | http://localhost:4200 | Playwright renders, quality scoring, the art director |
-| vision | http://localhost:8100 | Photo cutout, alignment, upscaling and relighting (if set up) |
+| vision | http://localhost:8100 | Photo cutout and alignment, never retouched (if set up) |
 
 Data lives in `storage/` (SQLite + files); delete the folder to reset. Open-source models for the photo
 service download once into `services/vision/.assets/` (sha256-pinned).

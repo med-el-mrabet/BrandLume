@@ -38,7 +38,8 @@ export type PhotoWarning = { code: string; message: string };
 export type ProcessedPhotoResult = {
   id: string;
   style: string;
-  files: { cutout: string; relit: string; relit_norim?: string; aligned?: string; profile_800?: string; profile_400?: string };
+  /** `cutout` = the person, untouched (photo-fidelity rule). `relit*`: deprecated, old projects only. */
+  files: { cutout: string; relit?: string; relit_norim?: string; aligned?: string; profile_800?: string; profile_400?: string };
   canvas: { width: number; height: number; eyesY: number; headTopY: number; eyesX: number; bottomCut?: number | null };
   face: { sizePx: number; upscaled: boolean };
   warnings: PhotoWarning[];

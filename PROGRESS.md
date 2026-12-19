@@ -230,3 +230,32 @@ Placeholder SVGs + generator removed. All 30 sample banners (EN + FR) re-rendere
   brand rules forbid the logo in a headline; remove before a commercial launch if LinkedIn objects). Inline SVG traced
   from the official logo (`landing/linkedin-logo.tsx`), sized to the cap height and baseline; dark = white "Linked" +
   blue box, light = all LinkedIn blue (`--li-word`). Accessible name stays "LinkedIn"; the comma never wraps alone.
+
+## BrandLume logo (2026-12-19)
+- Exact "Rise" mark + Geist SemiBold wordmark, outlined with opentype.js; single generator
+  `apps/web/scripts/brand/build.mjs` → public/brand/*.svg (4 lockups, 3 marks, 2 wordmarks, 2 app icons, SVGO),
+  favicon.svg/.ico (16/32/48), apple-touch 180, icon-192/512, maskable-512, site.webmanifest, og.png (1200×630),
+  React geometry + the PDF guide's lockup. `<Logo>` (inline SVG, theme auto/light/dark/mono) in header, mobile menu,
+  footer, auth, studio bar, hero window, splash (`[locale]/loading.tsx`), empty state, upload guide (top + "Made with").
+- Tokens: Lume Blue #2A5BFF (accent; #4C7BFF on dark), Ink #0E1116, Paper #F6F6F3, Night #0B0D12; old #3B6EF5 gone.
+  WCAG re-checked: all text ≥ 4.5:1, white on Lume Blue 5.2:1, focus ring ≥ 3:1.
+- /design → Brand: every file (download), clear-space diagram, colours, do/don't. README logo, CLAUDE.md logo rules.
+- Review shots: out/brand (header, footer, hero, mobile menu, auth, studio, /design, favicon tab 1×/2×, OG card; light + dark).
+- Email templates: none on this branch (Supabase mail lives in main's uncommitted Company-mode work).
+
+## Photo fidelity — the person is never edited (2026-12-19)
+- Bug: banners showed people washed out, purple-cast, haloed, smoothed. Causes: relight/grade (CodeRelighter), GFPGAN +
+  Real-ESRGAN on small faces, CSS filters/opacity/blends on the photo, grain + overlays above it, edge fades, JPEG-ish
+  steps. All removed. New HARD RULE in CLAUDE.md.
+- Pipeline (PIPELINE_VERSION 7): BiRefNet → closed-form alpha matting on a thin trimap → ML foreground decontamination
+  (edge pixels only) → Lanczos downscale + premultiplied warp, never upscaled (canvas shrinks) → lossless PNG.
+  Small photos get a friendly low_resolution warning instead of AI upscaling.
+- Templates: `<Person>` = filtered COPY behind (seat shadow + Studio light glow) + untouched cutout on top; grain moved
+  behind the person. Studio: "Studio light" (glow behind, on by default) + "Match lighting" (off by default, ≤ 3 % global
+  exposure/WB, live before/after). "Brighten" removed.
+- Proof: `photo_fidelity_cutouts.py` (4 portraits: light skin, dark skin, curly hair, glasses; cutout vs original
+  SSIM ≥ 0.999, ΔE ≤ 0.09) + `pnpm test:photo-fidelity` (12 styles × 2 layouts × 4 portraits = 96 renders vs the cutout:
+  all pass, lowest SSIM 0.9978, max ΔE2000 0.01). Sheets in out/photo-fidelity.
+- Showcase people rebuilt with the faithful pipeline (lossless WebP, PEOPLE_V 5); 30 landing samples re-rendered at
+  WebP q92 (all pass the art director).
+- Open question for the owner: hard straight edges where a photo ends (frame/canvas cut) — fades are now forbidden.

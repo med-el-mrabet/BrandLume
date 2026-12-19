@@ -228,20 +228,33 @@ def plan_alignment(face: Face, alpha: np.ndarray) -> Alignment:
 
 
 def warp_rgba(img: Image.Image, m: np.ndarray, size=(CANVAS_W, CANVAS_H)) -> Image.Image:
+    """Place the photo on the canvas with affine `m` (rotation + scale + shift), straight alpha out.
+
+    Fidelity: a downscale is done FIRST with Lanczos (PIL, premultiplied so edges never darken or
+    pick up transparent colour); the remaining rotation/shift is resampled at 1:1 with Lanczos-4.
+    `m` should never upscale (process.py shrinks the canvas instead), but if it does, Lanczos-4 too."""
     arr = np.asarray(img.convert("RGBA")).astype(np.float32)
-    # Premultiply so transparent pixels don't bleed colour into edges when resampling.
     a = arr[..., 3:4] / 255.0
-    arr[..., :3] *= a
-    out = cv2.warpAffine(arr, m, size, flags=cv2.INTER_CUBIC, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
+    arr[..., :3] *= a  # premultiply
+    sc = float(np.hypot(m[0, 0], m[1, 0]))
+    if sc < 0.999:
+        w2, h2 = max(1, round(arr.shape[1] * sc)), max(1, round(arr.shape[0] * sc))
+        fx, fy = w2 / arr.shape[1], h2 / arr.shape[0]
+        arr = np.dstack([np.asarray(Image.fromarray(arr[..., c], "F").resize((w2, h2), Image.LANCZOS)) for c in range(4)])
+        m = m.copy()
+        m[:, 0] /= fx
+        m[:, 1] /= fy
+    out = cv2.warpAffine(arr, m, size, flags=cv2.INTER_LANCZOS4, borderMode=cv2.BORDER_CONSTANT, borderValue=0)
     out = np.clip(out, 0, 255)
     a2 = out[..., 3:4] / 255.0
     rgb = np.where(a2 > 1e-4, out[..., :3] / np.maximum(a2, 1e-4), 0)
-    return Image.fromarray(np.dstack([np.clip(rgb, 0, 255), out[..., 3]]).astype(np.uint8), "RGBA")
+    return Image.fromarray(np.dstack([np.clip(np.round(rgb), 0, 255), np.round(out[..., 3])]).astype(np.uint8), "RGBA")
 
 
-def canvas_corners_in_source(m_src_to_canvas: np.ndarray) -> list[tuple[float, float]]:
+def canvas_corners_in_source(m_src_to_canvas: np.ndarray, size=(CANVAS_W, CANVAS_H)) -> list[tuple[float, float]]:
     inv = cv2.invertAffineTransform(m_src_to_canvas)
-    corners = [(0, 0), (CANVAS_W, 0), (CANVAS_W, CANVAS_H), (0, CANVAS_H)]
+    w, h = size
+    corners = [(0, 0), (w, 0), (w, h), (0, h)]
     return [tuple(round(v, 1) for v in apply(inv, c)) for c in corners]
 
 

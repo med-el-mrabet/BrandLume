@@ -1,4 +1,4 @@
-# Banner Studio — LinkedIn banner & profile-kit generator
+# BrandLume — LinkedIn banner & profile-kit generator
 
 Design quality comes from hand-built templates + theme tokens. AI only fills personal content
 (words, photo, colours). Never use AI image generation for the banner itself.
@@ -121,7 +121,7 @@ Adding / changing a style:
    Seeded per user from the preset's ranges (see **Seeded lighting**); light never behind the headline or in a photo zone.
 4. **Glass pills**: translucent white fill, thin light border, backdrop blur.
 5. **Social proof**: avatar stack + "+N", OR white logos at ~60% opacity, OR a stats row.
-6. **Photo** (when present): cutout, colour-graded to the style, with a rim light.
+6. **Photo** (when present): the untouched cutout (see **Photo fidelity**); style light only BEHIND it.
 7. **Hierarchy**: eyebrow label → headline → one supporting line → chips/proof/CTA.
 8. **LinkedIn crop**: canvas 1584×396; the profile photo covers the bottom-left and mobile crops both sides
    (see **Safe zones** below). Text lives on the right. Enforced by the renderer; check with `--debug` or `/preview`.
@@ -233,28 +233,50 @@ A failing safe-zone or light verdict is a bug, never something to waive. After l
 `pnpm render:backgrounds` and look at the grid: all 12 must look premium and clearly the same style. Check `/preview` (desktop + mobile, zones on) too.
 Refactors that must not change the look: save `out/` first, then `pnpm compare <saved> out` must report IDENTICAL.
 
+## Photo fidelity (HARD RULE — never break it)
+The person must look exactly like their original photo: same colours, same skin, same face, same sharpness.
+We only remove the background and place them in the design. We NEVER edit the person.
+
+**Forbidden on the person** (the cutout and everything inside its silhouette):
+- any opacity < 1, mix-blend-mode, CSS filter, colour grading, tint, colour wash or relighting;
+- face restoration or beautification (no GFPGAN/CodeFormer in the pipeline), skin smoothing, sharpening halos,
+  AI face changes of any kind;
+- AI upscaling (it invents skin texture). A small photo gets a friendly `low_resolution` warning instead;
+- feathering, fades or an outer glow on the cutout itself;
+- any overlay on top of the person: vignette, grain, gradients, light streaks, glass effects sit BEHIND it.
+
+**Allowed:** background removal, crop, scale (Lanczos; the pipeline never upscales — a small photo keeps its
+native resolution and the canvas shrinks), position; a glow/shadow drawn BEHIND the person ("Studio light", a
+filtered COPY of the cutout under it: `packages/templates/src/photo.tsx`); the opt-in "Match lighting" toggle
+(OFF by default, ≤ 3 % global exposure/white-balance gain, live before/after in the Studio).
+
+**Layer order, every template:** background → light effects/glow → grain/vignette → backdrop (Studio light +
+seat shadow) → PERSON (full opacity, no filter) → text and UI. Use `<Person>` from `photo.tsx`, never a raw <img>.
+
+**Proof (must stay green):** `services/vision/.venv/bin/python -I services/vision/tests/photo_fidelity_cutouts.py`
+(pipeline: cutout vs original photo) then `BASE_URL=… pnpm test:photo-fidelity` (every style × Classic/Spotlight ×
+4 portraits — light skin, dark skin, curly hair, glasses: export vs original cutout inside the alpha mask, SSIM ≥ 0.98,
+mean ΔE2000 < 2). Sheets (original / export / difference ×10) in `out/photo-fidelity/`: look at them.
+
 ## Photo rules (services/vision + template placement)
-- **Cutout canvas** 1024×1280 (4:5), transparent. Eyes **level**, eye line at **38 %** height,
-  head top (incl. hair) at **12 %**, eye midpoint centred. Very tall hair is capped at
-  0.45× face height above the forehead so the face never gets tiny.
-- **100 % local, free** (no paid APIs): rembg BiRefNet-portrait, Real-ESRGAN ncnn, GFPGAN ONNX, relight in code.
-  Never use CodeFormer (non-commercial licence).
-- **Small faces** (< 400 px) → Real-ESRGAN x4plus, then GFPGAN 1.4 blended at 70 % (likeness over smoothness).
-- **Edges**: BiRefNet-portrait + our own decontamination (no background-coloured halos), stray blobs
-  removed. Wherever the subject would end in a hard line (photo frame, canvas sides/top) it fades.
-  The canvas bottom never fades — bodies continue off the banner.
-- **Relight never changes the face**: colour/brightness only (neutralize → grade → key light → wash
-  → shade → rim). Intensities per style live in `packages/templates/src/themes/photo-light.json`,
-  the single source shared by the TS themes and services/vision.
-- **Light per style** (`packages/templates/src/themes/photo-light.json`):
-  Midnight Glow = cool blue (#8fb0ff rim) from the right · Ember Noir = warm orange (#ffa25a) from
-  the right · Gold Prestige = golden (#f3d08a) from the top. Tune `grade`/`key`/`wash`/`rimStrength`
-  per preset in photo-light.json.
+- **Cutout canvas** 1024×1280 (4:5), transparent, lossless PNG, STRAIGHT alpha end to end (warps run premultiplied
+  and un-premultiply, so edges never darken). Eyes **level**, eye line at **38 %** height, head top (incl. hair)
+  at **12 %**, eye midpoint centred. Very tall hair is capped at 0.45× face height above the forehead. A photo
+  smaller than the canvas needs keeps its native pixels: the canvas shrinks (same fractions), `canvas.width/height`
+  in the response say so.
+- **100 % local, free** (no paid APIs): rembg BiRefNet-portrait + pymatting (closed-form matting refinement on a
+  thin trimap band, multi-level foreground estimation for edge decontamination). Never use CodeFormer.
+- **Edges**: BiRefNet → closed-form refinement (hair strands get true partial alpha) → stray blobs removed →
+  edge colours decontaminated (only pixels with 0 < alpha < 0.98 change; opaque pixels keep the photo's exact
+  colour). No feathering, no fades: where the photo's own frame cuts the body, the edge stays as it is.
+- **photo-light.json** (`packages/templates/src/themes/`) now only supplies the Studio-light colour (`rim`) and the
+  profile photo's background light. The old CodeRelighter in services/vision is kept for reference, never called.
 - **Banner placement** (template): head top at y=40, eyes at y=150, eyes at x=606 → identical head
   size for everyone; text column moves to x=800 when a photo is present.
-- **Profile photo** 800 & 400 px on the style gradient: eyes 44 %, head top 16 %, centred for
+- **Profile photo** 800 & 400 px: the untouched cutout over the style light (light and vignette behind it): eyes 44 %, head top 16 %, centred for
   LinkedIn's circle; tight crops zoom in up to 1.35× so the cut leaves the circle.
-- Warnings returned to the user: `tight_crop`, `strong_tilt` (>15°), `low_resolution` (face < 200 px).
+- Warnings returned to the user (localised in the app: `photo.warnBody.*`): `tight_crop`, `strong_tilt` (>15°),
+  `low_resolution` (face < 300 px: may look soft in the HD files; we never upscale).
 - Test photos are third-party (Pexels) and never committed; outputs in `.data/` are gitignored.
 - Showcase people (`apps/web/public/samples/people/*.webp`) are cutouts of free Pexels portraits, approved by the
   owner on 2026-12-18 (sources + licence in `SOURCES.md` there). Only the cutouts are committed, never the originals.
@@ -369,13 +391,31 @@ Landing CTA ──(server action POST)──▶ /studio/[id]/start ──▶ /st
   one-click "Fix it" (art-director fixes, else a local heuristic). Delivery stays possible but warns below 80.
 
 ## App design system (apps/web)
-Dark-first studio UI (Linear/Raycast feel): tokens in `src/app/globals.css` (`--bg #0a0a0b`, `--panel #111113`,
-`--line` 8 % white, light theme via `data-theme`), Geist UI + ONE Instrument Serif italic accent word per title
-(`.accent-serif`), one UI accent `#3b6ef5` (primary action, focus, active state only), 8 px grid, radii 8–16, 1 px
+Dark-first studio UI (Linear/Raycast feel): tokens in `src/app/globals.css` (`--bg` Night `#0b0d12` / Paper `#f6f6f3`,
+`--fg` Ink `#0e1116` on light, `--line` 8 % white, light theme via `data-theme`), Geist UI + ONE Instrument Serif italic
+accent word per title (`.accent-serif`), one UI accent Lume Blue `#2a5bff` (primary action, focus, active state only;
+text uses `--accent-ink`: `#7b9bff` dark / `#2150e6` light, ≥ 4.5:1 on every surface), 8 px grid, radii 8–16, 1 px
 borders not shadows, motion 150–250 ms ease-out (`MotionConfig reducedMotion="user"`). Every screen has designed
 loading (skeletons shaped like the content, pulsing dots: no raw spinners), empty and error (+ retry) states.
 Components live in `src/components/ui` (owned shadcn-style code on `radix-ui`); `/design` shows them all. All UI
 strings in `messages/en.json` + `fr.json` (same keys). Review loop: `studio-shots.mts`, look, fix, twice.
+
+## Brand — BrandLume logo (exact artwork: NEVER redraw, restyle or "improve" it)
+- **Mark "Rise"** (viewBox 0 0 64 64; tight 6 10 52 42): `<circle cx="45.5" cy="20" r="10"/>` +
+  `<rect x="6" y="38" width="52" height="14" rx="4"/>`. Light: circle #2A5BFF, bar #0E1116 · dark: circle #4C7BFF,
+  bar #FFFFFF · mono-dark: both #0E1116 · mono-white: both #FFFFFF. App icon: Lume Blue tile rx 15, white mark at
+  translate(10 10) scale(0.6875); dark icon: Ink tile, #4C7BFF circle, white bar.
+- **Wordmark** "BrandLume": Geist SemiBold 600, letter-spacing −0.045em, "Brand" Ink (white on dark), "Lume" Lume Blue
+  (#4C7BFF on dark). In every exported file the text is outlined to paths (no `<text>`).
+- **Lockup**: tight mark height = 0.86 × font size, gap = 0.23 × font size, vertically centred on the wordmark's ink.
+  **Clear space** on every side = the circle's diameter. Never stretched (always the artwork's ratio), never recoloured
+  outside the four variants, never effects.
+- **Single source**: `apps/web/scripts/brand/build.mjs` (`pnpm --filter web brand:build`, Geist TTFs + OFL in
+  `scripts/brand/fonts/`) writes `public/brand/*.svg` (SVGO, viewBox kept, no width/height), favicon.svg/.ico,
+  apple-touch-icon, icon-192/512, maskable-512, site.webmanifest, og.png, the React geometry
+  (`src/components/brand/logo-geometry.ts`) and the PDF guide's lockup (`packages/art-director/src/brand-logo.ts`).
+- In the app always `<Logo variant theme height />` (`src/components/brand/logo.tsx`, inline SVG, `theme="auto"` follows
+  light/dark through `--logo-*` tokens, `href` makes it a link). `/design` → Brand shows every file, the rule and do/don't.
 
 ## Product constraints
 - Never scrape LinkedIn. Intake = user form or the user's own LinkedIn profile PDF export.
@@ -384,7 +424,7 @@ strings in `messages/en.json` + `fr.json` (same keys). Review loop: `studio-shot
 ## Roadmap
 1. ✅ Midnight Glow template + renderer + monorepo. Next: Ember Noir, Gold Prestige.
 2. Intake form → PNG export.
-3. ✅ Photo pipeline in services/vision (BiRefNet, MediaPipe, Real-ESRGAN/CodeFormer, IC-Light on Replicate).
+3. ✅ Photo pipeline in services/vision (BiRefNet + matting refinement, MediaPipe alignment; no retouching — see Photo fidelity).
 4. ✅ Claude API copywriter (structured output: 3 headlines, one accent word, ≤8 words, no clichés) + style recommendation, in EN/FR/AR.
    ✅ FR/EN/AR: UI (next-intl), RTL mirrored templates, Arabic typography, art-director typography check.
 5. ✅ Studio: quick start, live editor (4 artboards, inline editing, guardrails, live + rendered checks, versions,

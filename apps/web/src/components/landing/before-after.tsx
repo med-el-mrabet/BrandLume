@@ -33,7 +33,7 @@ function ProfileCard({ banner, headline, person, tone, designed }: { banner: Rea
             // Before: the same person, an ordinary photo on a flat background (no styling, no light).
             <div className="relative size-full overflow-hidden rounded-full bg-[#c9cfd6]">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={person.photo} alt="" className="absolute inset-x-0 top-[-4%] w-full saturate-[0.85]" />
+              <img src={person.photo} alt="" className="absolute inset-x-0 top-[-4%] w-full" />
             </div>
           ) : designed && person.photo ? (
             // Matching profile photo: the cutout on the style's gradient, eyes at ~44 % (kit photo rules).

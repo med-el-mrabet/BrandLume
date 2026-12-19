@@ -1,5 +1,7 @@
-"""Style light, done in code (no diffusion model): light plates, the CodeRelighter, rim light,
-profile photos.
+"""Style light, done in code (no diffusion model): light plates and profile photos.
+
+The CodeRelighter below is NOT used by the default pipeline any more (photo-fidelity rule: the
+person is never relit or graded). It is kept for reference only.
 
 CodeRelighter steps (intensities per style in packages/templates/src/themes/photo-light.json):
   1. neutralize — pull the photo's own colour cast (tungsten, green foliage…) toward neutral
@@ -123,17 +125,19 @@ def add_rim_light(rgba: Image.Image, t: LightTokens, width_px: float = 7.0) -> I
     return Image.fromarray(np.dstack([np.clip(rgb * 255, 0, 255), arr[..., 3]]).astype(np.uint8), "RGBA")
 
 
-def profile_photo(relit: Image.Image, t: LightTokens, eyes_y: float, head_top_y: float,
+def profile_photo(cutout: Image.Image, t: LightTokens, eyes_y: float, head_top_y: float,
                   bottom_cut: float | None, size: int = 800) -> Image.Image:
-    """Square profile photo on the style background, face centred for LinkedIn's circle crop.
-    Rules: eyes at 44% of height, head top at 16%, eye midpoint centred horizontally."""
-    W, H = relit.size
+    """Square profile photo: the UNTOUCHED cutout (fidelity rule) over the style's light plate,
+    face centred for LinkedIn's circle crop. Light and vignette are on the plate, behind the person.
+    Rules: eyes at 44% of height, head top at 16%, eye midpoint centred horizontally. Lanczos
+    resampling; a small photo is enlarged only by plain interpolation (and the user is warned)."""
+    W, H = cutout.size
     s = (0.44 - 0.16) * size / ((eyes_y - head_top_y) * H)
     if bottom_cut is not None:
         # Tight crop: zoom in (max 1.35×) so the cut moves toward/below the circle's edge.
         need = (0.96 - 0.44) * size / ((bottom_cut - eyes_y) * H)
         s = min(max(s, need), s * 1.35)
-    sub = relit.resize((round(W * s), round(H * s)), Image.LANCZOS)
+    sub = cutout.resize((round(W * s), round(H * s)), Image.LANCZOS)
     x = round(size / 2 - sub.width / 2)
     y = round(0.44 * size - eyes_y * H * s)
     plate = light_plate((size, size), t, glow_gain=0.9)

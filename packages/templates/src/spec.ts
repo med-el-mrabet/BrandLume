@@ -48,14 +48,11 @@ export const Layout = z.enum(["text-right-photo-left", "photo-right", "text-cent
 export const ProcessedPhoto = z.object({
   id: z.string(),
   files: z.object({
+    /** The person, background removed, untouched (photo-fidelity rule). The only file templates show. */
     cutout: z.url(),
-    relit: z.url(),
-    /**
-     * Optional cutout relit from the OPPOSITE side, for RTL banners (photo on the right, light
-     * from the left). Without it the template mirrors `relit` horizontally.
-     */
+    /** Deprecated (pipeline ≤ v6 relit the person). Still accepted on old projects, never displayed. */
+    relit: z.url().optional(),
     relit_rtl: z.url().optional(),
-    /** Same relight WITHOUT the rim light (Studio "Rim light" off). */
     relit_norim: z.url().optional(),
     /** Aligned photo WITHOUT the matte (profile photo "blurred studio" background, touch-up). */
     aligned: z.url().optional(),
@@ -179,10 +176,16 @@ export const BannerSpec = z.object({
     dy: z.number().min(-40).max(60).default(0),
     zoom: z.number().min(0.85).max(1.2).default(1),
   }).optional(),
-  /** Relight intensity (0 = plain cutout, 1 = full style light) and rim light on/off. */
+  /**
+   * The person is never edited (photo-fidelity rule). `rim` = Studio light: a soft glow in the
+   * style's colour drawn BEHIND the person (on by default). `match` = Match lighting: a very subtle
+   * exposure/white-balance gain on the person, OFF by default, chosen by the user after a
+   * before/after. `relight` is deprecated (old projects) and ignored.
+   */
   photoLight: z.object({
-    relight: z.number().min(0).max(1).default(1),
+    relight: z.number().min(0).max(1).optional(),
     rim: z.boolean().default(true),
+    match: z.boolean().default(false),
   }).optional(),
   /**
    * Light knobs as POSITIONS inside the preset's allowed ranges (0 = min, 1 = max), so a user

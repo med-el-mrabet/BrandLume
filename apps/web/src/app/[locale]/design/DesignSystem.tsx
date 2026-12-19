@@ -9,6 +9,7 @@ import {
   Dialog, DialogClose, DialogContent, DialogTrigger, Progress, Segmented, Slider, Switch, Tabs, TabsContent, TabsList, TabsTrigger, Tooltip,
 } from "@/components/ui/primitives";
 import { Badge, Callout, Card, EmptyState, Kbd, Skeleton, Swatch } from "@/components/ui/surfaces";
+import { BrandSection } from "./BrandSection";
 
 /**
  * Living reference of the app design system (internal page, English only).
@@ -54,13 +55,17 @@ export function DesignSystem() {
     <div className="grid gap-12 lg:grid-cols-[180px_1fr]">
       <nav aria-label="Sections" className="hidden lg:block">
         <ul className="sticky top-24 flex flex-col gap-1 text-[13px]">
-          {["colour", "type", "space", "buttons", "inputs", "controls", "surfaces", "states", "overlays", "motion"].map((s) => (
+          {["brand", "colour", "type", "space", "buttons", "inputs", "controls", "surfaces", "states", "overlays", "motion"].map((s) => (
             <li key={s}><a href={`#${s}`} className="block rounded-md px-2 py-1 capitalize text-muted transition-colors hover:bg-hover hover:text-fg">{s}</a></li>
           ))}
         </ul>
       </nav>
 
       <div className="min-w-0">
+        <Section id="brand" title="Brand" note="BrandLume logo: exact artwork, never redrawn">
+          <BrandSection />
+        </Section>
+
         <Section id="colour" title="Colour" note="Toggle the theme in the header — every token flips.">
           <div className="grid grid-cols-2 gap-x-6 gap-y-5 sm:grid-cols-3 xl:grid-cols-4">
             {TOKENS.map((tk) => (

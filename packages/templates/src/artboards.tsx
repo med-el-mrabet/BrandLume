@@ -8,6 +8,7 @@
  *
  * Accent markup in free text: wrap ONE word in *stars* ("Map your *data* stack").
  */
+import { cutoutCanvas, Person, photoLightOptions } from "./photo";
 import { inkRgba } from "./lighting/Background";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Theme } from "./themes/types";
@@ -196,12 +197,12 @@ function Star({ color, size = 22 }: { color: string; size?: number }) {
   );
 }
 
-function photoSrc(spec: BannerSpec): { relit?: string; cutout?: string; aligned?: string; canvas?: { eyesY: number; headTopY: number; width: number; height: number } } {
+/** The person = the untouched cutout (photo-fidelity rule, see photo.tsx). */
+function photoSrc(spec: BannerSpec): { cutout?: string; aligned?: string; canvas?: { eyesY: number; headTopY: number; width: number; height: number } } {
   const p = spec.photo;
   if (!p) return {};
-  if (typeof p === "string") return { relit: p, canvas: { eyesY: 0.38, headTopY: 0.12, width: 1024, height: 1280 } };
-  const noRim = spec.photoLight?.rim === false ? p.files.relit_norim : undefined;
-  return { relit: noRim ?? p.files.relit, cutout: p.files.cutout, aligned: p.files.aligned, canvas: p.canvas };
+  if (typeof p === "string") return { cutout: p, canvas: cutoutCanvas(p) };
+  return { cutout: p.files.cutout, aligned: p.files.aligned, canvas: p.canvas };
 }
 
 /** Renderer readiness: fonts fitted + every image decoded. */
@@ -211,6 +212,8 @@ function useImagesReady(count: number) {
   const mark = (src: string | null) => { if (src) setSrcs((s) => (s.has(src) ? s : new Set(s).add(src))); };
   return {
     ready: srcs.size >= count,
+    /** For <Person>: it reports its own keys (cutout and backdrop copy share one URL). */
+    markKey: (key: string, el: HTMLImageElement | null) => { if (el) mark(key); },
     onLoad: (e: { currentTarget: HTMLImageElement }) => mark(e.currentTarget.getAttribute("src")),
     ref: (el: HTMLImageElement | null) => { if (el?.complete) mark(el.getAttribute("src")); },
   };
@@ -240,8 +243,10 @@ export function ProfilePhotoArt({ spec, art, name, debugFrame }: { spec: BannerS
   const c = theme.colors;
   const k = lightColors(theme, lighting);
   const ph = photoSrc(spec);
-  const imgs = (ph.relit ? 1 : 0) + (art.background === "blur" && ph.aligned ? 1 : 0);
+  // The person reports two keys (cutout + its backdrop copy); the blurred background one more.
+  const imgs = (ph.cutout ? 2 : 0) + (art.background === "blur" && ph.aligned ? 1 : 0);
   const img = useImagesReady(imgs);
+  const photoOpts = photoLightOptions(spec);
   const canvas = ph.canvas ?? { eyesY: 0.38, headTopY: 0.12, width: 1024, height: 1280 };
   const face = profileFaceBox(art, canvas);
   const height = face.height;
@@ -278,15 +283,10 @@ export function ProfilePhotoArt({ spec, art, name, debugFrame }: { spec: BannerS
           <Grain lighting={lighting} />
         </div>
       )}
-      {ph.relit ? (
-        // eslint-disable-next-line @next/next/no-img-element
-        <img src={ph.relit} alt="" data-photo="" ref={img.ref} onLoad={img.onLoad} onError={img.onLoad}
-          style={{
-            position: "absolute", left, top, width, height, filter: `drop-shadow(0 24px 48px rgba(0,0,0,${theme.polarity === "light" ? 0.18 : 0.45}))`,
-            // The cutout canvas can end inside the square: fade its sides and bottom so no hard edge shows.
-            maskImage: "linear-gradient(90deg, transparent 0%, #000 14%, #000 86%, transparent 100%), linear-gradient(180deg, #000 80%, transparent 100%)",
-            maskComposite: "intersect", WebkitMaskComposite: "source-in",
-          }} />
+      {ph.cutout ? (
+        <Person src={ph.cutout} style={spec.style} polarity={theme.polarity} box={{ left, top, width, height }}
+          studioLight={photoOpts.studioLight} match={photoOpts.match} textSide={1}
+          shadow={theme.polarity === "light" ? 0.18 : 0.45} onLoadKey={img.markKey} />
       ) : (
         <div style={{
           position: "absolute", inset: 0, display: "grid", placeItems: "center", fontFamily: theme.fonts.serif, fontStyle: "italic",

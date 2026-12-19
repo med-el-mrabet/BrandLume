@@ -59,8 +59,7 @@ export function photoForSpec(photo?: PhotoAsset | null): BannerSpecInput["photo"
   return {
     id: p.id,
     files: {
-      cutout: f.cutout, relit: f.relit,
-      ...(f.relit_norim ? { relit_norim: f.relit_norim } : {}), ...(f.aligned ? { aligned: f.aligned } : {}),
+      cutout: f.cutout, ...(f.aligned ? { aligned: f.aligned } : {}),
       ...(f.profile_800 ? { profile_800: f.profile_800 } : {}), ...(f.profile_400 ? { profile_400: f.profile_400 } : {}),
     },
     canvas: { width: p.canvas.width, height: p.canvas.height, eyesY: p.canvas.eyesY, headTopY: p.canvas.headTopY, eyesX: p.canvas.eyesX ?? 0.5 },

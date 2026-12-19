@@ -10,7 +10,7 @@ import type { PhotoAsset } from "@/lib/studio/types";
 import { CompareSlider, Dropzone, StepList, type StepState } from "./shared";
 import { cn } from "@/lib/utils";
 
-const STEPS = ["upload", "detect", "enhance", "background", "align", "relight", "profile"] as const;
+const STEPS = ["upload", "detect", "background", "align", "profile"] as const;
 type Step = (typeof STEPS)[number];
 
 export type PhotoPhase = "idle" | "uploading" | "processing" | "done" | "error";
@@ -86,8 +86,8 @@ export function PhotoFlow({ projectId, photo, style, onChange, onPhase, layout =
   };
 
   const labels: Record<Step, string> = {
-    upload: t("steps.upload"), detect: t("steps.detect"), enhance: t("steps.enhance"), background: t("steps.background"),
-    align: t("steps.align"), relight: t("steps.relight"), profile: t("steps.profile"),
+    upload: t("steps.upload"), detect: t("steps.detect"), background: t("steps.background"),
+    align: t("steps.align"), profile: t("steps.profile"),
   };
   const original = local ?? photo?.originalUrl;
 
@@ -127,7 +127,7 @@ export function PhotoFlow({ projectId, photo, style, onChange, onPhase, layout =
     <div className={cn("grid gap-6", layout === "split" && "sm:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]")}>
       <div>
         {phase === "done" && processed && original ? (
-          <CompareSlider before={original} after={processed.files.profile_800 ?? processed.files.relit}
+          <CompareSlider before={original} after={processed.files.profile_800 ?? processed.files.cutout}
             beforeLabel={t("before")} afterLabel={t("after")} label={t("compareLabel")} />
         ) : (
           <div className="relative aspect-square overflow-hidden rounded-2xl border border-line bg-sunken">
@@ -151,7 +151,7 @@ export function PhotoFlow({ projectId, photo, style, onChange, onPhase, layout =
           <div className="flex flex-col gap-3">
             <Callout tone="success" title={t("doneTitle")}>{t("doneBody")}</Callout>
             {processed.warnings.map((w) => (
-              <Callout key={w.code} tone="warning" title={t(`warn.${w.code}` as never)}>{w.message}</Callout>
+              <Callout key={w.code} tone="warning" title={t(`warn.${w.code}` as never)}>{t.has(`warnBody.${w.code}` as never) ? t(`warnBody.${w.code}` as never) : w.message}</Callout>
             ))}
           </div>
         )}

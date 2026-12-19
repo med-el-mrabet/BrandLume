@@ -93,7 +93,8 @@ function guardBanner(b: BannerSpecInput, notes: GuardNote[]): BannerSpecInput {
     if (c.dx !== a.dx || c.dy !== a.dy || c.zoom !== a.zoom) notes.push({ key: "photoLimit" });
     out.photoAdjust = c;
   }
-  if (out.photoLight) out.photoLight = { relight: clamp(out.photoLight.relight ?? 1, 0, 1), rim: out.photoLight.rim ?? true };
+  // The person is never edited: only Studio light (behind) and the opt-in Match lighting remain.
+  if (out.photoLight) out.photoLight = { rim: out.photoLight.rim ?? true, match: out.photoLight.match ?? false };
   if (out.light) out.light = { ...(out.light.glow !== undefined ? { glow: clamp(out.light.glow, 0, 1) } : {}), ...(out.light.angle !== undefined ? { angle: clamp(out.light.angle, 0, 1) } : {}) };
   return out;
 }

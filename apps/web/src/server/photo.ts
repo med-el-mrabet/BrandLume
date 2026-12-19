@@ -104,8 +104,8 @@ export async function applyTouchUp(projectId: string, p: ProcessedPhotoResult, m
     const b = k ? await storage.get(k) : null;
     return b ? sharp(b).ensureAlpha().resize(p.canvas.width, p.canvas.height).raw().toBuffer() : null;
   };
-  const [cut, relit, norim, aligned] = await Promise.all([load(p.files.cutout), load(p.files.relit), load(p.files.relit_norim), load(p.files.aligned)]);
-  if (!cut || !relit) throw new PhotoError(410, "The processed photo is missing. Please process it again.");
+  const [cut, aligned] = await Promise.all([load(p.files.cutout), load(p.files.aligned)]);
+  if (!cut) throw new PhotoError(410, "The processed photo is missing. Please process it again.");
   const m = await sharp(mask).resize(p.canvas.width, p.canvas.height, { fit: "fill" }).ensureAlpha().extractChannel(3).raw().toBuffer();
   const compose = (src: Buffer) => {
     const out = Buffer.alloc(src.length);
@@ -122,13 +122,8 @@ export async function applyTouchUp(projectId: string, p: ProcessedPhotoResult, m
     await storage.put(key, await sharp(raw, { raw: { width: p.canvas.width, height: p.canvas.height, channels: 4 } }).png().toBuffer());
     return fileUrl(key);
   };
-  return {
-    ...p,
-    files: {
-      ...p.files,
-      cutout: await save("cutout", compose(cut)),
-      relit: await save("relit", compose(relit)),
-      ...(norim ? { relit_norim: await save("relit_norim", compose(norim)) } : {}),
-    },
-  };
+  // Old projects may carry relit files (pipeline ≤ v6): drop them, the cutout is the person.
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars
+  const { relit, relit_norim, ...files } = p.files;
+  return { ...p, files: { ...files, cutout: await save("cutout", compose(cut)) } };
 }

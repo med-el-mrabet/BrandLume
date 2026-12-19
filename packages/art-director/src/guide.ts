@@ -2,6 +2,8 @@
 
 export type GuideFile = { kind: "banner" | "profile" | "featured" | "post"; label: string; name: string; path: string; w: number; h: number; hd: boolean };
 
+import { BRANDLUME_LOGO_LIGHT_SVG } from "./brand-logo";
+
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
 const T = {
@@ -32,6 +34,7 @@ const T = {
         tip: "Post one image now and keep the other for next week: consistency beats volume.",
       },
     },
+    madeWith: "Made with",
     check: "Last check: open your profile on your phone. Nothing important hides behind your photo or the screen edges: every design was measured against LinkedIn's desktop and mobile layouts.",
   },
   fr: {
@@ -61,6 +64,7 @@ const T = {
         tip: "Publiez une image maintenant et gardez l'autre pour la semaine prochaine : la régularité compte plus que le volume.",
       },
     },
+    madeWith: "Créé avec",
     check: "Dernière vérification : ouvrez votre profil sur votre téléphone. Rien d'important ne se cache derrière votre photo ou les bords de l'écran : chaque design a été mesuré sur les mises en page ordinateur et mobile de LinkedIn.",
   },
 } as const;
@@ -89,9 +93,14 @@ body { font-family: "Inter", "Helvetica Neue", Helvetica, Arial, system-ui, sans
   -webkit-print-color-adjust: exact; print-color-adjust: exact; font-size: 10.5pt; line-height: 1.5 }
 .page { padding: 0 }
 header { border-bottom: 1px solid #e6e7eb; padding-bottom: 7mm; margin-bottom: 7mm }
+.brandrow { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6mm }
+/* Logo: exact BrandLume lockup (outlined SVG), 6 mm tall; clear space ≥ circle diameter (2.9 mm). */
+.logo svg { display: block; height: 6mm; width: auto }
+.made { display: flex; align-items: center; gap: 2.5mm; margin-top: 8mm; padding-top: 4mm; border-top: 1px solid #eef0f3; font-size: 8pt; color: #6b7080 }
+.made svg { display: block; height: 4mm; width: auto }
 .kicker { font-size: 8pt; letter-spacing: .14em; text-transform: uppercase; color: #6b7080; font-weight: 600 }
 h1 { font-size: 25pt; line-height: 1.1; letter-spacing: -0.03em; font-weight: 700; margin: 3mm 0 3mm }
-h1 em { font-family: "Instrument Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-style: italic; color: #3b6ef5; letter-spacing: -0.01em }
+h1 em { font-family: "Instrument Serif", Georgia, "Times New Roman", serif; font-weight: 400; font-style: italic; color: #2a5bff; letter-spacing: -0.01em }
 .intro { color: #4a4f5c; max-width: 150mm }
 .sec { break-inside: avoid; margin-bottom: 7mm; padding-bottom: 6mm; border-bottom: 1px solid #eef0f3 }
 .sec:last-of-type { border-bottom: 0 }
@@ -101,17 +110,18 @@ h2 { font-size: 14pt; letter-spacing: -0.02em; font-weight: 700 }
 .size { margin-left: auto; font-size: 8.5pt; color: #6b7080; font-variant-numeric: tabular-nums }
 .body { display: grid; grid-template-columns: 1fr auto; gap: 8mm; align-items: start }
 .sec.banner .body, .sec.featured .body { grid-template-columns: 1fr }
-ol { padding-left: 5mm } li { margin-bottom: 1.4mm } li::marker { color: #3b6ef5; font-weight: 700 }
+ol { padding-left: 5mm } li { margin-bottom: 1.4mm } li::marker { color: #2a5bff; font-weight: 700 }
 .thumbs { display: grid; gap: 3mm } .thumbs.wide { grid-template-columns: repeat(auto-fit, minmax(50mm, 1fr)) } .thumbs.narrow { grid-template-columns: repeat(var(--cols, 1), 44mm); justify-content: end }
 .sec.post .thumbs { --cols: 2 }
 .sec.banner .thumbs { grid-template-columns: 1fr }
 figure img { display: block; width: 100%; border-radius: 2mm; box-shadow: 0 0 0 1px #e6e7eb }
 figcaption { font-size: 6.5pt; color: #6b7080; margin-top: 1.2mm; font-family: ui-monospace, Menlo, monospace; overflow-wrap: anywhere }
 .tip { margin-top: 3mm; font-size: 9pt; color: #4a4f5c; background: #f5f6f8; border-radius: 2mm; padding: 2.5mm 3.5mm }
-.check { margin-top: 2mm; font-size: 9.5pt; color: #15171c; border-left: 2px solid #3b6ef5; padding-left: 4mm }
+.check { margin-top: 2mm; font-size: 9.5pt; color: #15171c; border-left: 2px solid #2a5bff; padding-left: 4mm }
 </style></head><body><div class="page">
-<header><p class="kicker">${t.for} ${esc(name)}</p><h1>${t.title}</h1><p class="intro">${t.intro}</p></header>
+<header><div class="brandrow"><span class="logo">${BRANDLUME_LOGO_LIGHT_SVG}</span><p class="kicker">${t.for} ${esc(name)}</p></div><h1>${t.title}</h1><p class="intro">${t.intro}</p></header>
 ${kinds.map(section).join("\n")}
 <p class="check">${t.check}</p>
+<p class="made">${t.madeWith} ${BRANDLUME_LOGO_LIGHT_SVG}</p>
 </div></body></html>`;
 }

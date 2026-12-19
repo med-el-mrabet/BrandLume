@@ -61,7 +61,7 @@ test("landing → quick start → Studio edits are applied and saved", async ({ 
   const editor = page.getByRole("dialog", { name: /Editing Headline/ });
   await editor.getByRole("textbox").fill("Dashboards your leadership trusts");
   await editor.getByRole("radio", { name: "leadership" }).click();
-  await editor.getByRole("button", { name: "Done" }).click();
+  await editor.getByRole("button", { name: "Done", exact: true }).click();
   await expect(stage.locator("[data-qa=headline]")).toHaveText("Dashboards your leadership trusts");
   await expect(stage.locator("[data-accent]")).toHaveText("leadership");
 

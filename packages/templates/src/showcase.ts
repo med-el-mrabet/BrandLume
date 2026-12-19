@@ -22,7 +22,7 @@ export type ShowcaseSample = {
 };
 
 /** Bump when the people cutouts change (the renderer caches by spec, not by file contents). */
-const PEOPLE_V = 4;
+const PEOPLE_V = 5; // 5: rebuilt with the photo-fidelity pipeline (untouched, lossless)
 const person = (id: string) => `/samples/people/${id}.webp?v=${PEOPLE_V}`;
 
 const H = (...parts: (string | [string])[]) => parts.map((p) => (Array.isArray(p) ? { t: p[0], accent: true } : { t: p }));

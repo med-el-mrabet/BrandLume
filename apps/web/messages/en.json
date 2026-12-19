@@ -164,7 +164,7 @@
         },
         "two": {
           "title": "Pick your look",
-          "body": "Every style is rendered live with your words and your photo — cut out, framed and relit to match the light."
+          "body": "Every style is rendered live with your words and your photo: cut out and framed, never retouched."
         },
         "three": {
           "title": "Export your kit",
@@ -244,7 +244,7 @@
         },
         "data": {
           "q": "What happens to my photo?",
-          "a": "It is cut out and relit by our own open-source models, stored with your project and used only to make your designs. It is never sold or used for training, and deleting the project deletes it."
+          "a": "It is cut out by our own open-source models (background removal only: we never retouch your face), stored with your project and used only to make your designs. It is never sold or used for training, and deleting the project deletes it."
         }
       }
     },
@@ -380,7 +380,7 @@
     },
     "photo": {
       "title": "Add your <em>photo</em>",
-      "lede": "Any photo works, even a selfie. We cut you out, straighten your face and relight you to match your banner, automatically.",
+      "lede": "Any photo works, even a selfie. We remove the background and place you in your banner, automatically. Your face, skin and colours stay exactly as in your photo.",
       "skip": "Skip, no photo",
       "continueWhile": "Continue while it finishes"
     },
@@ -444,17 +444,15 @@
     "steps": {
       "upload": "Upload",
       "detect": "Find your face",
-      "enhance": "Enhance detail",
       "background": "Remove background",
       "align": "Straighten and centre",
-      "relight": "Relight to your style",
       "profile": "Make your profile photo"
     },
     "before": "Before",
     "after": "After",
     "compareLabel": "Compare before and after",
     "doneTitle": "Your photo is ready",
-    "doneBody": "Cut out, centred and lit like your banner. You can fine-tune it in the Studio.",
+    "doneBody": "Background removed and centred. You look exactly like your photo. You can fine-tune the position in the Studio.",
     "warn": {
       "tight_crop": "Cropped close",
       "strong_tilt": "Strong tilt",
@@ -468,8 +466,13 @@
     "another": "Use another photo",
     "sampleAlt": "Sample person (illustration)",
     "sampleTitle": "This is a sample person",
-    "sampleBody": "Upload your own photo to see yourself in every style. We cut you out, align your face and match the light automatically.",
-    "sampleUpload": "Upload my photo"
+    "sampleBody": "Upload your own photo to see yourself in every style. We remove the background and centre you automatically, without retouching you.",
+    "sampleUpload": "Upload my photo",
+    "warnBody": {
+      "tight_crop": "Your photo is cropped close to your face. A photo that shows your shoulders looks better on a banner.",
+      "strong_tilt": "Your head is tilted a lot, so we straightened the photo. A straighter photo will look more natural.",
+      "low_resolution": "Your photo is a little small, so it may look soft in the HD files. We never retouch or upscale your face: for the sharpest result, upload a larger photo where your face fills more of the frame."
+    }
   },
   "brand": {
     "title": "Use your brand colours",
@@ -720,14 +723,10 @@
       "add": "Add a photo",
       "swap": "Swap photo",
       "yours": "Your photo",
-      "ready": "Processed and relit",
+      "ready": "Background removed",
       "facePx": "Face {px} px",
-      "enhanced": "enhanced",
       "useOnBanner": "Use on banner",
       "light": "Light",
-      "relight": "Relight intensity",
-      "rim": "Rim light",
-      "rimOld": "Re-upload your photo to switch the rim light.",
       "position": "Position",
       "ideal": "Ideal",
       "zoom": "Zoom",
@@ -751,8 +750,15 @@
       "touchupLoadFailed": "We couldn't load your photo for touch-up.",
       "remove": "Remove",
       "removeFromBanner": "Remove photo from banner",
-      "dialogHint": "We cut you out and relight you to match your style.",
-      "swapped": "Photo updated everywhere"
+      "dialogHint": "We remove the background and place you in your design. We never retouch your face.",
+      "swapped": "Photo updated everywhere",
+      "studioLight": "Studio light",
+      "studioLightHint": "A soft glow in your style's colour, behind you. Your photo itself is never changed.",
+      "match": "Match lighting",
+      "matchHint": "Off by default. A very subtle exposure and white-balance shift toward your style's light. Compare below before you decide.",
+      "matchBefore": "Original",
+      "matchAfter": "Matched",
+      "matchCompare": "Compare your original photo with matched lighting"
     },
     "profile": {
       "background": "Background",
@@ -1099,7 +1105,7 @@
         },
         "s3": {
           "h": "Where it is processed",
-          "p": "Photos are cut out and relit by open-source models on our own servers. Copy suggestions come from a model we host ourselves. No third-party AI service receives your content."
+          "p": "Photos are cut out (background removal only, the person is never retouched) by open-source models on our own servers. Copy suggestions come from a model we host ourselves. No third-party AI service receives your content."
         },
         "s4": {
           "h": "Cookies",

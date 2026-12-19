@@ -12,3 +12,4 @@ All are from Pexels under the Pexels License (free to use and modify).
 | curly_street.jpg | voluminous curls on bright street background | https://www.pexels.com/photo/a-woman-with-curly-hair-8721970/ | Darina Belonogova |
 | glasses.jpg | round glasses, tight close-up (face fills frame) | https://www.pexels.com/photo/smiling-face-of-man-in-eyeglasses-17151925/ | papaz (per Pexels download name) |
 | lowres.jpg | low-res upload: derived, downscaled to 280 px + JPEG q72 | https://www.pexels.com/photo/a-bearded-man-in-white-sweater-looking-with-a-serious-face-with-his-arms-crossed-8499301/ | Ivan S |
+| dark_skin.jpg | dark skin, studio portrait (photo-fidelity test: skin tone must not shift) | https://www.pexels.com/photo/32303054/ | (see Pexels page) |

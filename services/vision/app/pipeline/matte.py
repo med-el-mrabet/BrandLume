@@ -1,9 +1,14 @@
 """Matte clean-up applied after ANY background remover (defence in depth against halos).
 
+Photo-fidelity rule (CLAUDE.md): the person is never edited. These steps only decide WHICH pixels
+belong to the person (alpha) and remove leftover BACKGROUND colour from semi-transparent edge pixels.
+Every fully opaque pixel keeps the original photo's exact colour.
+
 1. keep_subject: drop stray blobs (people/objects behind) — keep the component with the face.
-2. decontaminate: re-estimate edge colours so semi-transparent hair carries no background colour.
-3. fade_frame_edges: where the subject is cut by the photo's own frame (tight crops, rotated
-   selfies), fade instead of ending in a hard straight line.
+2. refine_matte: closed-form alpha matting on a thin trimap band around BiRefNet's edge (hair).
+3. decontaminate: multi-level foreground estimation on edge pixels only (no background halo).
+4. frame_cut: where the photo's own frame cuts the subject (used for the tight-crop warning).
+   No feathering, no fades: the cutout's alpha is never reduced for looks.
 """
 
 from __future__ import annotations
@@ -32,60 +37,54 @@ def keep_subject(rgba: Image.Image, face_xy: tuple[float, float], grow_px: int) 
     return Image.fromarray(arr, "RGBA")
 
 
-def decontaminate(rgba: Image.Image, sigma: float | None = None) -> Image.Image:
-    """Approximate foreground estimation (blur-fusion style):
-    I = a·F + (1−a)·B  →  F = (I − (1−a)·B) / a, with B estimated from nearby background."""
-    arr = np.asarray(rgba.convert("RGBA")).astype(np.float32)
-    rgb, a = arr[..., :3], arr[..., 3] / 255.0
-    sigma = sigma or max(4.0, 0.006 * max(a.shape))
+def refine_matte(rgba: Image.Image) -> Image.Image:
+    """BiRefNet alpha → closed-form matting (Levin et al.) inside a thin unknown band, so fine hair
+    strands get true partial alpha instead of a blurry edge. Solid inside and clear outside stay fixed."""
+    from pymatting import estimate_alpha_cf
 
-    def mblur(img, w):
-        num = cv2.GaussianBlur(img * w[..., None], (0, 0), sigma)
-        den = cv2.GaussianBlur(w, (0, 0), sigma)[..., None]
-        return num / np.maximum(den, 1e-4), den[..., 0]
-
-    bg_w = (a < 0.05).astype(np.float32)
-    fg_w = (a > 0.95).astype(np.float32)
-    B, _ = mblur(rgb, bg_w)
-    Fs, fg_cov = mblur(rgb, fg_w)
-    edge = (a > 0.02) & (a < 0.98)
-    am = np.maximum(a, 0.15)[..., None]
-    F = (rgb - (1 - a)[..., None] * B) / am
-    F = np.clip(F, 0, 255)
-    # Very faint pixels: equation is unstable → lean on nearby solid foreground colour.
-    t = np.clip((a - 0.02) / 0.3, 0, 1)[..., None]
-    F = t * F + (1 - t) * np.where(fg_cov[..., None] > 1e-3, Fs, F)
-    out = rgb.copy()
-    out[edge] = F[edge]
-    return Image.fromarray(np.dstack([out, arr[..., 3]]).astype(np.uint8), "RGBA")
+    arr = np.asarray(rgba.convert("RGBA"))
+    a = arr[..., 3].astype(np.float64) / 255.0
+    k = max(3, int(0.006 * max(a.shape)))
+    ker = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (2 * k + 1, 2 * k + 1))
+    fg = cv2.erode((a > 0.95).astype(np.uint8), ker).astype(bool)
+    bg = cv2.erode((a < 0.05).astype(np.uint8), ker).astype(bool)
+    if fg.sum() == 0 or bg.sum() == 0:
+        return rgba
+    trimap = np.full(a.shape, 0.5)
+    trimap[fg] = 1.0
+    trimap[bg] = 0.0
+    refined = estimate_alpha_cf(arr[..., :3].astype(np.float64) / 255.0, trimap)
+    out = arr.copy()
+    out[..., 3] = np.clip(np.round(refined * 255), 0, 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
 
 
-def fade_frame_edges(rgba: Image.Image, frame: np.ndarray, fade_px: int) -> tuple[Image.Image, float | None]:
-    """Soft-fade the subject wherever it would otherwise end in a hard line:
-      - photo-frame edges inside the canvas (`frame` = 255 where the canvas pixel came from the photo):
-        tight crops, rotated selfies;
-      - the canvas's left, right and top edges (arms/shoulders/hair running off the cutout).
-    The canvas BOTTOM is never faded: the body is meant to continue below the banner.
-    Returns the faded image and the normalised y of the highest photo-frame cut below the eyes
-    (None if the photo itself doesn't cut the subject) — side contacts don't count as cuts."""
-    arr = np.asarray(rgba).copy()
-    a = arr[..., 3].astype(np.float32)
+def decontaminate(rgba: Image.Image) -> Image.Image:
+    """Remove leftover background colour from semi-transparent edge pixels: estimate the true
+    foreground colour F in I = a·F + (1−a)·B (multi-level estimation, Germer et al.). Only edge
+    pixels (0 < a < 0.98) change; opaque pixels keep the photo's exact colour."""
+    from pymatting import estimate_foreground_ml
+
+    arr = np.asarray(rgba.convert("RGBA"))
+    a = arr[..., 3].astype(np.float64) / 255.0
+    edge = (a > 0.0) & (a < 0.98)
+    if not edge.any():
+        return rgba
+    fg = estimate_foreground_ml(arr[..., :3].astype(np.float64) / 255.0, a)
+    out = arr.copy()
+    out[..., :3][edge] = np.clip(np.round(fg[edge] * 255), 0, 255).astype(np.uint8)
+    return Image.fromarray(out, "RGBA")
+
+
+def frame_cut(rgba: Image.Image, frame: np.ndarray) -> float | None:
+    """Normalised y of the highest place below the eyes where the photo's own frame cuts the
+    subject (`frame` = 255 where the canvas pixel came from the photo), or None. Side contacts
+    don't count. Measurement only: the cutout is not modified."""
+    a = np.asarray(rgba)[..., 3]
     h, w = a.shape
     solid = a > 127
     inside = (frame > 127).astype(np.uint8)
     d_frame = cv2.distanceTransform(inside, cv2.DIST_L2, 5)
-    xs = np.arange(w, dtype=np.float32)
-    d_side = np.minimum(xs, w - 1 - xs)[None, :].repeat(h, axis=0)
-    d_top = np.arange(h, dtype=np.float32)[:, None].repeat(w, axis=1)
-
-    def ramp(d, length):
-        t = np.clip(d / max(length, 1), 0, 1)
-        return t * t * (3 - 2 * t)  # smoothstep
-
-    # Each edge type gets its own fade length: photo-frame cuts medium, canvas sides long
-    # (arms/shoulders should dissolve), canvas top short (don't dim hair).
-    f = np.minimum.reduce([ramp(d_frame, fade_px), ramp(d_side, int(0.12 * w)), ramp(d_top, int(0.02 * h))])
-    arr[..., 3] = (a * f).astype(np.uint8)
     cut_rows = np.where((solid & (d_frame < 2.5)).sum(axis=1) > 0.02 * w)[0]
     cut_rows = cut_rows[cut_rows > 0.38 * h]
-    return Image.fromarray(arr, "RGBA"), (round(float(cut_rows.min()) / h, 4) if cut_rows.size else None)
+    return round(float(cut_rows.min()) / h, 4) if cut_rows.size else None

@@ -29,14 +29,14 @@ const PEOPLE = {
 
 export function demoProfile(locale: string): { about: About; photo: PhotoAsset } {
   const p = locale === "fr" ? PEOPLE.fr : PEOPLE.en;
-  const url = `${APP_ORIGIN}/samples/people/${p.photo}.webp?v=4`;
+  const url = `${APP_ORIGIN}/samples/people/${p.photo}.webp?v=5`;
   return {
     about: p.about,
     photo: {
       originalKey: `sample:${p.photo}`, originalUrl: url, width: 1024, height: 1280, sample: true,
       processed: {
         id: `sample-${p.photo}`, style: "midnight-glow",
-        files: { cutout: url, relit: url },
+        files: { cutout: url },
         canvas: { width: 1024, height: 1280, eyesY: 0.38, headTopY: 0.12, eyesX: 0.5 },
         face: { sizePx: 640, upscaled: false }, warnings: [],
       },

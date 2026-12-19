@@ -227,7 +227,7 @@ function PreviewCard({ spec, busy, name }: { spec: BannerSpec; busy?: boolean; n
   const ph = spec.photo;
   // A ready profile crop fills the circle; a bare cutout is zoomed to the face.
   const profile = ph && typeof ph !== "string" ? ph.files.profile_400 : undefined;
-  const avatar = !ph ? null : typeof ph === "string" ? ph : profile ?? ph.files.relit;
+  const avatar = !ph ? null : typeof ph === "string" ? ph : profile ?? ph.files.cutout;
   return (
     <Card className="overflow-hidden">
       <div className="flex items-center justify-between border-b border-line px-4 py-3">

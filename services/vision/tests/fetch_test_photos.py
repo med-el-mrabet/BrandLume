@@ -13,6 +13,7 @@ PHOTOS = {
     "curly_red.jpg": PX.format(id=15037754),
     "curly_street.jpg": PX.format(id=8721970),
     "glasses.jpg": PX.format(id=17151925),
+    "dark_skin.jpg": PX.format(id=32303054),
     "lowres_src.jpg": PX.format(id=8499301),
 }
 

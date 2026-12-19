@@ -1,4 +1,9 @@
-"""The photo pipeline: selfie in → aligned cutout, relit cutout, profile photos out."""
+"""The photo pipeline: selfie in → aligned cutout + profile photos out.
+
+PHOTO FIDELITY (hard rule, CLAUDE.md): the person must look exactly like their original photo.
+We remove the background, crop, scale (Lanczos, downscale only) and position. We never relight,
+grade, restore, beautify, sharpen or AI-upscale the person. Small photos get a friendly warning
+instead of an upscale; the canvas then keeps the photo's native resolution."""
 
 from __future__ import annotations
 
@@ -20,8 +25,8 @@ from . import light as L
 from . import matte as M
 from .interfaces import Backends
 
-#: Faces smaller than this (px, landmark bbox) are upscaled + restored first.
-MIN_FACE_PX = 400
+#: Below this face size (px, landmark bbox) the HD banner/profile export will look soft: warn.
+SHARP_FACE_PX = 300
 MAX_INPUT_SIDE = 4000
 
 
@@ -88,7 +93,7 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     if meta_path.exists():
         res = PhotoResult(**json.loads(meta_path.read_text()))
         res.cached = True
-        for st in ("detect", "enhance", "background", "align", "relight", "profile"):
+        for st in ("detect", "background", "align", "profile"):
             emit(st, "done")
         return res
 
@@ -126,27 +131,17 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     T = np.array([[k0, 0, -x0], [0, k0, -y0]], dtype=np.float64)  # original px → work px
     lap("detect")
     emit("detect", "done")
-    emit("enhance", "active")
-
-    # 2. Small face → Real-ESRGAN upscale, then CodeFormer face restoration.
-    upscaled = False
-    if fs < MIN_FACE_PX:
-        scale = 2 if fs * 2 >= MIN_FACE_PX else 4
-        work = cache.get_or("esrgan", work, lambda: backends.upscaler.upscale(work, scale), str(scale))
-        work = cache.get_or("gfpgan", work, lambda: backends.restorer.restore(work))
-        T = F.compose_affine(T, np.array([[scale, 0, 0], [0, scale, 0]], dtype=np.float64))
-        upscaled = True
-        steps += [f"upscale x{scale} (real-esrgan)", "face restore (gfpgan 1.4)"]
-        lap("upscale_restore")
+    # 2. No upscaling, no face restoration (fidelity rule): small photos are warned about instead.
     face = F.detect_face(work)
-    emit("enhance", "skipped" if not upscaled else "done")
     emit("background", "active")
 
-    # 3. Background removal (BiRefNet matting).
+    # 3. Background removal: BiRefNet → closed-form matting refinement on the edge band → subject
+    #    only → edge colour decontamination. Opaque pixels keep the photo's exact colours.
     cut = cache.get_or("birefnet", work, lambda: backends.remover.remove(work))
+    cut = cache.get_or("matte-cf", cut, lambda: M.refine_matte(cut))
     cut = M.keep_subject(cut, face.eye_mid, grow_px=max(6, int(0.012 * max(cut.size))))
     cut = M.decontaminate(cut)
-    steps.append("background removal (birefnet-portrait) + subject-only + edge decontamination")
+    steps.append("background removal (birefnet-portrait) + matting refinement + subject-only + edge decontamination")
     lap("background")
     emit("background", "done")
     emit("align", "active")
@@ -154,51 +149,46 @@ def process_photo(data: bytes, style: str, tokens_override: dict | None, backend
     # 4. Align: level eyes, head top → 12%, eyes → 38%, centred.
     alpha_work = np.asarray(cut.getchannel("A"))
     al = F.plan_alignment(face, alpha_work)
-    cutout = F.warp_rgba(cut, al.matrix)
+    # Never upscale: if the photo is smaller than the canvas needs, the canvas shrinks instead
+    # (same proportions and eye/head fractions, the photo's native pixels).
+    k = min(1.0, 1.0 / al.scale)
+    size = (max(1, round(F.CANVAS_W * k)), max(1, round(F.CANVAS_H * k)))
+    m_canvas = al.matrix * k
+    cutout = F.warp_rgba(cut, m_canvas, size)
     # Where does the source photo end inside the canvas? (selfies are cut at the chest)
-    frame = cv2.warpAffine(np.full(alpha_work.shape, 255, np.uint8), al.matrix, (F.CANVAS_W, F.CANVAS_H),
+    frame = cv2.warpAffine(np.full(alpha_work.shape, 255, np.uint8), m_canvas, size,
                            flags=cv2.INTER_NEAREST, borderValue=0)
-    cutout, bottom_cut = M.fade_frame_edges(cutout, frame, fade_px=int(0.045 * F.CANVAS_H))
-    steps.append(f"align (roll {al.roll_deg:+.1f}°)")
+    bottom_cut = M.frame_cut(cutout, frame)
+    steps.append(f"align (roll {al.roll_deg:+.1f}°, scale {al.scale * k:.3f}, canvas {size[0]}×{size[1]})")
     # Aligned photo WITHOUT the matte (Studio touch-up "restore" brush paints from it).
-    aligned = F.warp_rgba(work.convert("RGBA"), al.matrix)
+    aligned = F.warp_rgba(work.convert("RGBA"), m_canvas, size)
     lap("align")
     emit("align", "done")
-    emit("relight", "active")
-
-    # 5. Relight with the style's light (colour/brightness only — geometry and identity untouched).
-    relit = backends.relighter.relight(cutout, tokens)
-    # Same light without the rim (Studio "Rim light" off).
-    relit_norim = backends.relighter.relight(cutout, tokens.model_copy(update={"rim_strength": 0.0}))
-    steps.append(f"relight ({backends.name}: grade, key {tokens.direction}, wash, rim)")
-    lap("relight")
-    emit("relight", "done")
     emit("profile", "active")
 
-    # 6. Profile photos.
-    p800 = L.profile_photo(relit, tokens, F.EYES_Y, F.HEAD_TOP_Y, bottom_cut, 800)
+    # 5. Profile photos: the untouched cutout on the style's light (light is behind the person).
+    p800 = L.profile_photo(cutout, tokens, F.EYES_Y, F.HEAD_TOP_Y, bottom_cut, 800)
     p400 = p800.resize((400, 400), Image.LANCZOS)
     lap("profile")
     emit("profile", "done")
 
     out_dir.mkdir(parents=True, exist_ok=True)
-    names = {"cutout": cutout, "relit": relit, "relit_norim": relit_norim, "aligned": aligned,
-             "profile_800": p800, "profile_400": p400}
+    names = {"cutout": cutout, "aligned": aligned, "profile_800": p800, "profile_400": p400}
     for n, img in names.items():
         img.save(out_dir / f"{n}.png", optimize=True)
 
-    m_total = F.compose_affine(T, al.matrix)  # original px → canvas px
-    corners = F.canvas_corners_in_source(m_total)
+    m_total = F.compose_affine(T, m_canvas)  # original px → canvas px
+    corners = F.canvas_corners_in_source(m_total, size)
     xs, ys = [c[0] for c in corners], [c[1] for c in corners]
     res = PhotoResult(
         id=key, style=style,
         files={n: f"{PUBLIC_BASE_URL}/files/{key}/{n}.png" for n in names},
-        canvas={"width": F.CANVAS_W, "height": F.CANVAS_H, "eyesY": F.EYES_Y, "headTopY": F.HEAD_TOP_Y,
+        canvas={"width": size[0], "height": size[1], "eyesY": F.EYES_Y, "headTopY": F.HEAD_TOP_Y,
                 "eyesX": 0.5, "bottomCut": bottom_cut},
         crop={"corners": corners, "bbox": [min(xs), min(ys), max(xs), max(ys)],
               "rollDeg": round(al.roll_deg, 2), "scale": round(float(np.hypot(m_total[0, 0], m_total[1, 0])), 4),
               "originalSize": list(original_size)},
-        face={"sizePx": round(fs / k0), "upscaled": upscaled},
+        face={"sizePx": round(fs / k0), "upscaled": False},
         steps=steps, timings_ms=timings, warnings=_warnings(fs / k0, al.roll_deg, bottom_cut),
     )
     meta_path.write_text(json.dumps(asdict(res), indent=2))
@@ -213,7 +203,8 @@ def _warnings(face_px: float, roll: float, bottom_cut: float | None) -> list[dic
     if abs(roll) > 15:
         w.append({"code": "strong_tilt", "message": "Your head is tilted a lot, so we straightened the photo. "
                   "A straighter photo will look more natural."})
-    if face_px < 200:
-        w.append({"code": "low_resolution", "message": "Your photo is small, so we enhanced it. "
-                  "A larger original will look sharper."})
+    if face_px < SHARP_FACE_PX:
+        w.append({"code": "low_resolution", "message": "Your photo is a little small, so it may look soft in the HD "
+                  "files. We never retouch or upscale your face: for the sharpest result, upload a larger photo "
+                  "where your face fills more of the frame."})
     return w

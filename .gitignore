@@ -25,6 +25,7 @@ services/vision/.data/
 services/vision/.assets/
 /storage/
 /storage-test/
+/storage-demo/
 apps/web/.next-test/
 services/vision/.venv
 services/vision/.assets

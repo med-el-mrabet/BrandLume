@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowUp, Brush, Eraser, Globe, ImagePlus, Plus, RefreshCw, RotateCcw, Shuffle, Sparkles, Trash2, Undo2, Upload, X,
 } from "lucide-react";
 import {
-  adjustLighting, Banner, BANNER_H, BANNER_W, generateColors, newLightSeed, PRESET_OPTIONS, profileFaceBox, PROFILE_FRAME_Y, rangePos,
+  adjustLighting, Banner, BANNER_H, BANNER_W, generateColors, getTheme, matchLightingGains, MatchLightFilter, newLightSeed, PRESET_OPTIONS, profileFaceBox, PROFILE_FRAME_Y, rangePos,
   resolveLighting, resolveTheme, Scaled, themes, type BannerSpec, type BannerSpecInput, type BrandPalette, type HeadlinePart,
 } from "@banner/templates";
 import { Button } from "@/components/ui/button";
@@ -20,7 +20,7 @@ import { LIMITS, textToHeadline } from "@/lib/studio/guardrails";
 import type { About, PhotoAsset, StudioDoc } from "@/lib/studio/types";
 import { cn } from "@/lib/utils";
 import { PhotoFlow } from "../photo-flow";
-import { useWidth } from "../shared";
+import { CompareSlider, useWidth } from "../shared";
 import { AccentPicker, SuggestionButton } from "./canvas";
 import type { StudioStore } from "./store";
 
@@ -383,11 +383,14 @@ export function PhotoPanel({ store, spec, projectId, photo, onPhoto, addRequest 
   addRequest?: number;
 }) {
   const t = useTranslations("studio.photo");
+  const tw = useTranslations("photo");
   const [swap, setSwap] = React.useState(false);
   React.useEffect(() => { if (addRequest > 0) setSwap(true); }, [addRequest]);
   const [touch, setTouch] = React.useState(false);
   const adj = spec.photoAdjust ?? { dx: 0, dy: 0, zoom: 1 };
-  const light = spec.photoLight ?? { relight: 1, rim: true };
+  const light = { rim: spec.photoLight?.rim ?? true, match: spec.photoLight?.match ?? false };
+  const matchId = `match-${React.useId().replace(/[^a-zA-Z0-9_-]/g, "")}`;
+  const gains = matchLightingGains(spec.style, getTheme(spec.style).polarity);
   const p = photo?.processed;
   const setAdj = (patch: Partial<typeof adj>, key: string) => store.update((d) => ({ ...d, banner: { ...d.banner, photoAdjust: { ...adj, ...patch } } }), key);
   const setLight = (patch: Partial<typeof light>, key?: string) => store.update((d) => ({ ...d, banner: { ...d.banner, photoLight: { ...light, ...patch } } }), key);
@@ -408,25 +411,33 @@ export function PhotoPanel({ store, spec, projectId, photo, onPhoto, addRequest 
           <Section title={t("title")} action={<Button size="sm" variant="ghost" onClick={() => setSwap(true)}><RefreshCw />{t("swap")}</Button>}>
             <div className="flex items-center gap-3">
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={p.files.profile_400 ?? p.files.relit} alt={t("yours")} className="size-14 rounded-full border border-line-strong object-cover" />
+              <img src={p.files.profile_400 ?? p.files.cutout} alt={t("yours")} className="size-14 rounded-full border border-line-strong object-cover" />
               <div className="min-w-0 text-xs text-subtle">
                 <p className="text-sm font-medium text-fg">{t("ready")}</p>
-                <p>{t("facePx", { px: p.face?.sizePx ?? 0 })}{p.face?.upscaled ? ` · ${t("enhanced")}` : ""}</p>
+                <p>{t("facePx", { px: p.face?.sizePx ?? 0 })}</p>
               </div>
             </div>
-            {p.warnings.map((w) => <Callout key={w.code} tone="warning">{w.message}</Callout>)}
+            {p.warnings.map((w) => <Callout key={w.code} tone="warning">{tw.has(`warnBody.${w.code}` as never) ? tw(`warnBody.${w.code}` as never) : w.message}</Callout>)}
             {!spec.photo && <Button variant="secondary" size="sm" onClick={() => applyPhoto(photo)}>{t("useOnBanner")}</Button>}
           </Section>
           <Section title={t("light")}>
-            <div className="flex flex-col gap-2">
-              <div className="flex items-center justify-between"><Label>{t("relight")}</Label><span className="text-xs tabular-nums text-subtle">{Math.round(light.relight * 100)}%</span></div>
-              <Slider aria-label={t("relight")} min={0} max={1} step={0.01} value={[light.relight]} onValueChange={([v]) => setLight({ relight: v }, "relight")} />
+            {/* Photo-fidelity rule: the person is never edited. Studio light is drawn BEHIND them. */}
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="studio-light">{t("studioLight")}</Label>
+              <Switch id="studio-light" checked={light.rim} onCheckedChange={(v) => setLight({ rim: v })} />
             </div>
-            <div className="flex items-center justify-between">
-              <Label htmlFor="rim">{t("rim")}</Label>
-              <Switch id="rim" checked={light.rim} disabled={!p.files.relit_norim} onCheckedChange={(v) => setLight({ rim: v })} />
+            <p className="text-xs text-subtle">{t("studioLightHint")}</p>
+            <Separator />
+            <div className="flex items-center justify-between gap-3">
+              <Label htmlFor="match-light">{t("match")}</Label>
+              <Switch id="match-light" checked={light.match} onCheckedChange={(v) => setLight({ match: v })} />
             </div>
-            {!p.files.relit_norim && <p className="text-xs text-subtle">{t("rimOld")}</p>}
+            <p className="text-xs text-subtle">{t("matchHint")}</p>
+            <CompareSlider before={p.files.cutout} after={p.files.cutout} beforeLabel={t("matchBefore")} afterLabel={t("matchAfter")}
+              label={t("matchCompare")} className="aspect-[4/5] max-w-[220px] bg-elevated" imgClassName="object-contain"
+              afterStyle={{ filter: `url(#${matchId})` }}>
+              <MatchLightFilter id={matchId} gains={gains} />
+            </CompareSlider>
           </Section>
           <Section title={t("position")} action={<Button size="sm" variant="ghost" disabled={adj.dx === 0 && adj.dy === 0 && adj.zoom === 1} onClick={() => setAdj({ dx: 0, dy: 0, zoom: 1 }, "reset")}><Undo2 />{t("ideal")}</Button>}>
             {([["zoom", 0.85, 1.2, 0.01], ["dx", -90, 90, 1], ["dy", -40, 60, 1]] as const).map(([k, min, max, step]) => (

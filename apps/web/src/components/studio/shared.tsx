@@ -154,17 +154,24 @@ export function StepList({ steps }: { steps: { id: string; label: string; state:
 
 /* ── Before / after wipe ───────────────────────────────────── */
 
-export function CompareSlider({ before, after, beforeLabel, afterLabel, label, className }: {
+export function CompareSlider({ before, after, beforeLabel, afterLabel, label, className, imgClassName, afterStyle, children }: {
   before: string; after: string; beforeLabel: string; afterLabel: string; label: string; className?: string;
+  /** Extra classes for both images (e.g. object-top for a portrait). */
+  imgClassName?: string;
+  /** Style for the "after" image only (Match lighting preview applies its filter here). */
+  afterStyle?: React.CSSProperties;
+  /** Extra nodes (e.g. an SVG filter definition the after image references). */
+  children?: React.ReactNode;
 }) {
   const [pos, setPos] = React.useState(50);
   return (
     <div className={cn("relative aspect-square w-full select-none overflow-hidden rounded-2xl border border-line bg-sunken", className)}>
+      {children}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={after} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+      <img src={after} alt="" className={cn("absolute inset-0 size-full object-cover", imgClassName)} style={afterStyle} draggable={false} />
       <div className="absolute inset-0" style={{ clipPath: `inset(0 ${100 - pos}% 0 0)` }}>
         {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img src={before} alt="" className="absolute inset-0 size-full object-cover" draggable={false} />
+        <img src={before} alt="" className={cn("absolute inset-0 size-full object-cover", imgClassName)} draggable={false} />
       </div>
       <div aria-hidden className="pointer-events-none absolute inset-y-0 w-px bg-white/80 shadow-[0_0_12px_rgb(0_0_0/0.5)]" style={{ left: `${pos}%` }}>
         <span className="absolute top-1/2 left-1/2 grid size-8 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full border border-white/40 bg-black/50 text-white backdrop-blur">

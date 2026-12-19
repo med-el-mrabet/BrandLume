@@ -8,7 +8,7 @@
  * "text-center" (Text only), + the "text-left" QA fixture that must fail the safe-zone check.
  * Every placement uses logical properties, so RTL mirrors everything.
  */
-import PHOTO_LIGHT from "./themes/photo-light.json";
+import { cutoutCanvas, cutoutSrc, Person, personLoadKeys, photoLightOptions } from "./photo";
 import { useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import type { Theme } from "./themes/types";
 import { BANNER_H, BANNER_W } from "./canvas";
@@ -71,55 +71,35 @@ export function layoutGeometry(layout: BannerSpec["layout"], hasPhoto: boolean):
 }
 
 /**
- * `start` = distance from the inline-start edge. The relit cutout is lit from the right (its rim
- * faces the text when the person stands left of it); whenever the person stands on the OTHER side
- * of the text (RTL, or Spotlight), it's mirrored — unless the vision service supplied `relit_rtl`.
+ * `start` = distance from the inline-start edge. The cutout is placed as it is: never mirrored,
+ * relit or filtered (photo-fidelity rule, see photo.tsx), only scaled and positioned.
  */
-type PhotoLayout = {
-  src: string; start: number; top: number; width: number; height: number; flip: boolean;
-  /** Plain cutout under the relit one when relight < 1 (Studio "Relight intensity"). */
-  base?: string; relight: number;
-};
+type PhotoLayout = { src: string; start: number; top: number; width: number; height: number };
 
-type PhotoLightEntry = { rim?: string; direction?: "right" | "top" | "front"; rimStrength?: number };
-
-/**
- * Rim light, drawn by the template: the relit cutout's own rim disappears once composited on a deep
- * background, so a thin light edge in the style's rim colour (photo-light.json) is added on the lit
- * side (the side facing the text). Dark styles only: on light styles it would read as a smudge.
- */
-function rimFilter(style: string, polarity: "light" | "dark", textSide: 1 | -1, off?: boolean): string {
-  const e = (PHOTO_LIGHT as Record<string, PhotoLightEntry>)[style];
-  if (off || polarity === "light" || !e?.rim || !e.direction || e.direction === "front") return "";
-  const n = parseInt(e.rim.slice(1), 16);
-  const a = Math.min(0.85, 0.45 + (e.rimStrength ?? 0.5) * 0.55);
-  const rgba = `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${a.toFixed(2)})`;
-  return e.direction === "top" ? `drop-shadow(0 -3px 2px ${rgba}) ` : `drop-shadow(${3 * textSide}px -1px 2px ${rgba}) `;
-}
-
-function photoLayout(photo: Photo, dir: Dir, eyesXAt: number, photoEnd: boolean, adj?: BannerSpec["photoAdjust"], light?: BannerSpec["photoLight"]): PhotoLayout {
-  const g = typeof photo === "string"
-    ? { width: 1024, height: 1280, eyesY: 0.38, headTopY: 0.12, eyesX: 0.5 }
-    : photo.canvas;
-  // Light must come from the text side: physical text side is right in LTR-classic, left otherwise.
-  const textOnLeft = (dir === "rtl") !== photoEnd;
-  const rtlSrc = textOnLeft && typeof photo !== "string" ? photo.files.relit_rtl : undefined;
-  const noRim = light?.rim === false && typeof photo !== "string" ? photo.files.relit_norim : undefined;
-  const src = rtlSrc ?? noRim ?? (typeof photo === "string" ? photo : photo.files.relit);
-  const flip = textOnLeft && !rtlSrc;
-  // Mirrored image (physically) → the eyes sit at (1 - eyesX) of its width from the PHYSICAL left.
-  // `start` is logical, so convert: physical-left eyes fraction → inline-start fraction.
-  const physEyes = flip ? 1 - g.eyesX : g.eyesX;
-  const eyesX = dir === "rtl" ? 1 - physEyes : physEyes;
+function photoLayout(photo: Photo, dir: Dir, eyesXAt: number, adj?: BannerSpec["photoAdjust"]): PhotoLayout {
+  const g = cutoutCanvas(photo);
+  // `start` is logical: in RTL the inline start is the physical right, so mirror the eye fraction.
+  const eyesX = dir === "rtl" ? 1 - g.eyesX : g.eyesX;
   // Studio nudge: zoom around the eyes, then move (dx is physical: + = right).
   const zoom = adj?.zoom ?? 1;
   const eyesAtX = eyesXAt + (adj?.dx ?? 0) * (dir === "rtl" ? -1 : 1);
   const eyesAtY = PHOTO_EYES + (adj?.dy ?? 0);
   const height = ((PHOTO_EYES - PHOTO_HEAD_TOP) / (g.eyesY - g.headTopY)) * zoom;
   const width = height * (g.width / g.height);
-  const relight = light?.relight ?? 1;
-  const base = relight < 1 && typeof photo !== "string" ? photo.files.cutout : undefined;
-  return { src, height, width, flip, top: eyesAtY - g.eyesY * height, start: eyesAtX - eyesX * width, base, relight };
+  return { src: cutoutSrc(photo), height, width, top: eyesAtY - g.eyesY * height, start: eyesAtX - eyesX * width };
+}
+
+/**
+ * Where the person lands on the 1584×396 canvas (PHYSICAL CSS px), or null without a photo.
+ * Same maths as the template; the photo-fidelity test uses it to compare the exported person
+ * with the original cutout pixel for pixel.
+ */
+export function personBox(spec: BannerSpec): { left: number; top: number; width: number; height: number; src: string } | null {
+  const geo = layoutGeometry(spec.layout, !!spec.photo);
+  if (!spec.photo || geo.eyesX === null) return null;
+  const dir = specDir(spec);
+  const p = photoLayout(spec.photo, dir, geo.eyesX, spec.photoAdjust);
+  return { left: dir === "rtl" ? BANNER_W - p.start - p.width : p.start, top: p.top, width: p.width, height: p.height, src: p.src };
 }
 
 /**
@@ -162,18 +142,20 @@ export function BannerTemplate({ data, theme, debug }: Props) {
   const sp = data.spacing ?? 1;
   /** Classic + photo: the head fills the top-left zone (x ≥ ~500 at y < 90): no role pill there. */
   const personTopLeft = !!data.photo && geo.eyesX !== null && !geo.photoEnd;
-  const avatarsAt: "lead" | "row" = personTopLeft ? "row" : content.avatarsAt;
+  // Avatars lead the column only when the top-left role pill has room: with a photo, Classic puts
+  // the head there and Spotlight starts the column at x 580 (a long role pill would run under it).
+  const avatarsAt: "lead" | "row" = personTopLeft || (!!data.photo && geo.photoEnd) ? "row" : content.avatarsAt;
   // Fewer chips when the row also carries stats/avatars + CTA, so it never crowds.
   const rowBusy = (content.stats || (content.avatars && avatarsAt === "row")) && content.cta;
   const chipsMax = content.chips.slice(0, Math.min(data.maxChips ?? 4, rowBusy ? 2 : 3));
   const [chipCount, setChipCount] = useState(chipsMax.length);
-  const photo = data.photo && geo.eyesX !== null ? photoLayout(data.photo, dir, geo.eyesX, geo.photoEnd, data.photoAdjust, data.photoLight) : null;
+  const photo = data.photo && geo.eyesX !== null ? photoLayout(data.photo, dir, geo.eyesX, data.photoAdjust) : null;
   // Renderer waits for data-ready: fonts fitted AND photo decoded (no half-loaded screenshots).
   const [loadedSrcs, setLoadedSrcs] = useState<ReadonlySet<string>>(() => new Set());
-  const markLoaded = (src: string) => setLoadedSrcs((s) => (s.has(src) ? s : new Set(s).add(src)));
-  const photoDone = !photo || (loadedSrcs.has(photo.src) && (!photo.base || loadedSrcs.has(photo.base)));
-  const photoLoaded = (el: HTMLImageElement | null) => { if (el?.complete && el.getAttribute("src")) markLoaded(el.getAttribute("src")!); };
-  const onPhoto = (e: { currentTarget: HTMLImageElement }) => markLoaded(e.currentTarget.getAttribute("src")!);
+  const markLoaded = (key: string) => setLoadedSrcs((s) => (s.has(key) ? s : new Set(s).add(key)));
+  const photoShadow = light ? 0.18 : 0.45;
+  const photoDone = !photo || personLoadKeys(photo.src, photoShadow > 0).every((k) => loadedSrcs.has(k));
+  const photoOpts = photoLightOptions(data);
   // Brand logo: "ok" once decoded (only then is it measured), "error" if it can't load, so a
   // required-but-broken logo fails the art director's required-elements check.
   const [logoState, setLogoState] = useState<"loading" | "ok" | "error">(data.brand?.logo ? "loading" : "error");
@@ -333,30 +315,19 @@ export function BannerTemplate({ data, theme, debug }: Props) {
           spec={data} colStart={geo.colStart} photoEnd={geo.photoEnd} hasPhoto={!!photo} onReady={setDecorReady} />
       )}
 
+      {/* Grain kills gradient banding. It sits BEHIND the person and the text (fidelity rule:
+          nothing is drawn on top of the person). */}
+      <GrainLayer lighting={lighting} />
+
       {/* Content layer: the renderer hides it to measure the bare lighting behind the text. */}
       <div data-layer="content" style={{ position: "absolute", inset: 0 }}>
-        {/* Relight < 1: the plain cutout shows through under the relit one (no extra shadow). */}
-        {photo?.base && (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={photo.base} src={photo.base} alt="" ref={photoLoaded} onLoad={onPhoto} onError={onPhoto}
-            style={{
-              position: "absolute", insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height,
-              transform: photo.flip ? "scaleX(-1)" : undefined, opacity: 1 - photo.relight,
-            }} />
-        )}
+        {/* The person: backdrop (seat shadow + Studio light) behind, the untouched cutout on top. */}
         {photo && (
-          // Relit cutout already carries the style's light + rim; only seat it with a soft shadow.
-          // eslint-disable-next-line @next/next/no-img-element
-          <img key={photo.src} src={photo.src} alt="" data-photo="" ref={photoLoaded}
-            onLoad={onPhoto} onError={onPhoto}
-            style={{
-              position: "absolute", insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height,
-              filter: `${rimFilter(data.style, theme.polarity,
-                // Lit side = text side; the filter runs before the mirror transform, so pre-flip it.
-                (((dir === "rtl") !== geo.photoEnd ? -1 : 1) * (photo.flip ? -1 : 1)) as 1 | -1, data.photoLight?.rim === false)}drop-shadow(0 18px 40px rgba(0,0,0,${light ? 0.18 : 0.45}))`,
-              transform: photo.flip ? "scaleX(-1)" : undefined,
-              opacity: photo.base ? photo.relight : undefined,
-            }} />
+          <Person key={photo.src} src={photo.src} style={data.style} polarity={theme.polarity}
+            box={{ insetInlineStart: photo.start, top: photo.top, width: photo.width, height: photo.height }}
+            studioLight={photoOpts.studioLight} match={photoOpts.match} shadow={photoShadow}
+            textSide={(dir === "rtl") !== geo.photoEnd ? -1 : 1}
+            onLoadKey={(k, el) => { if (el) markLoaded(k); }} />
         )}
 
         {/* ── Top-left zone (free space above the profile photo) ── */}
@@ -429,8 +400,6 @@ export function BannerTemplate({ data, theme, debug }: Props) {
         </div>
       </div>
 
-      {/* Grain on top of everything — kills gradient banding. */}
-      <GrainLayer lighting={lighting} />
 
       {debug && <SafeZoneOverlay dir={dir} />}
     </div>

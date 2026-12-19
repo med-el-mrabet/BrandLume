@@ -204,7 +204,7 @@
         },
         "data": {
           "q": "What happens to my photo?",
-          "a": "It is cut out and relit by our own open-source models, stored with your project and used only to make your designs. It is never sold or used for training, and deleting the project deletes it."
+          "a": "It is cut out by our own open-source models (background removal only: we never retouch your face), stored with your project and used only to make your designs. It is never sold or used for training, and deleting the project deletes it."
         },
         "kit": {
           "a": "A 1584×396 banner (plus an HD version), a matching 800×800 profile photo, Featured section cards and an upload guide — all in one ZIP with clear file names."
@@ -269,7 +269,7 @@
         },
         "s3": {
           "h": "Where it is processed",
-          "p": "Photos are cut out and relit by open-source models on our own servers. Copy suggestions come from a model we host ourselves. No third-party AI service receives your content."
+          "p": "Photos are cut out (background removal only, the person is never retouched) by open-source models on our own servers. Copy suggestions come from a model we host ourselves. No third-party AI service receives your content."
         },
         "s4": {
           "h": "Cookies",
@@ -328,7 +328,7 @@
       "pdfPrivacy": "We read only the file you upload to fill this form, and don't keep it. We never connect to LinkedIn or read your profile online."
     },
     "photo": {
-      "lede": "Any photo works, even a selfie. We cut you out, straighten your face and relight you to match your banner, automatically."
+      "lede": "Any photo works, even a selfie. We remove the background and place you in your banner, automatically. Your face, skin and colours stay exactly as in your photo."
     },
     "results": {
       "layoutCentered": "Centred layout",
@@ -342,9 +342,15 @@
   "photo": {
     "sampleAlt": "Sample person (illustration)",
     "sampleTitle": "This is a sample person",
-    "sampleBody": "Upload your own photo to see yourself in every style. We cut you out, align your face and match the light automatically.",
+    "sampleBody": "Upload your own photo to see yourself in every style. We remove the background and centre you automatically, without retouching you.",
     "sampleUpload": "Upload my photo",
-    "workingHint": "About a minute for a phone selfie. You can keep going: your banner updates when it's ready."
+    "workingHint": "About a minute for a phone selfie. You can keep going: your banner updates when it's ready.",
+    "doneBody": "Background removed and centred. You look exactly like your photo. You can fine-tune the position in the Studio.",
+    "warnBody": {
+      "tight_crop": "Your photo is cropped close to your face. A photo that shows your shoulders looks better on a banner.",
+      "strong_tilt": "Your head is tilted a lot, so we straightened the photo. A straighter photo will look more natural.",
+      "low_resolution": "Your photo is a little small, so it may look soft in the HD files. We never retouch or upscale your face: for the sharpest result, upload a larger photo where your face fills more of the frame."
+    }
   },
   "studio": {
     "style": {
@@ -443,6 +449,17 @@
     "deliver": {
       "issuesTitle": "{count, plural, one {Deliver with # open issue?} other {Deliver with # open issues?}}",
       "issuesBody": "The live check found something LinkedIn would hide or make hard to read. Most issues have a one-click “Fix it”."
+    },
+    "photo": {
+      "ready": "Background removed",
+      "studioLight": "Studio light",
+      "studioLightHint": "A soft glow in your style's colour, behind you. Your photo itself is never changed.",
+      "match": "Match lighting",
+      "matchHint": "Off by default. A very subtle exposure and white-balance shift toward your style's light. Compare below before you decide.",
+      "matchBefore": "Original",
+      "matchAfter": "Matched",
+      "matchCompare": "Compare your original photo with matched lighting",
+      "dialogHint": "We remove the background and place you in your design. We never retouch your face."
     }
   },
   "designs": {

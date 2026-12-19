@@ -11,10 +11,10 @@ import type { About, ProcessedPhotoResult, VariantDTO } from "@/lib/studio/types
 /** Photo fields the template reads (extra vision fields are dropped). */
 export function specPhoto(p?: ProcessedPhotoResult): BannerSpecInput["photo"] {
   if (!p) return undefined;
-  const { cutout, relit, relit_norim, aligned, profile_400, profile_800 } = p.files;
+  const { cutout, aligned, profile_400, profile_800 } = p.files;
   return {
     id: p.id,
-    files: { cutout, relit, ...(relit_norim ? { relit_norim } : {}), ...(aligned ? { aligned } : {}), ...(profile_800 ? { profile_800 } : {}), ...(profile_400 ? { profile_400 } : {}) },
+    files: { cutout, ...(aligned ? { aligned } : {}), ...(profile_800 ? { profile_800 } : {}), ...(profile_400 ? { profile_400 } : {}) },
     canvas: { width: p.canvas.width, height: p.canvas.height, eyesY: p.canvas.eyesY, headTopY: p.canvas.headTopY, eyesX: p.canvas.eyesX ?? 0.5 },
   };
 }
@@ -54,7 +54,8 @@ export async function generateTop3(
  */
 export function fallbackVariants(input: { about: About; copy: Copy; style: string; brand?: BrandInput; photo?: ProcessedPhotoResult; lightSeed?: number }): VariantDTO[] {
   const all = generateVariants(toProfile(input.about, input.style), input.copy, { hasPhoto: !!input.photo });
-  return ["R1", "C1", "R2"].flatMap((id) => {
+  // Two layouts × the first headlines: with a photo the second layout is "photo-right" (S), not "text-center" (C).
+  return ["R1", input.photo ? "S1" : "C1", "R2"].flatMap((id) => {
     const v = all.find((x) => x.id === id);
     if (!v) return [];
     const spec = {

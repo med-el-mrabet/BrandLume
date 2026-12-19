@@ -164,7 +164,7 @@
         },
         "two": {
           "title": "Choisissez votre style",
-          "body": "Chaque style est rendu en direct avec vos mots et votre photo — détourée, cadrée et ré-éclairée selon la lumière."
+          "body": "Chaque style est rendu en direct avec vos mots et votre photo : détourée et cadrée, jamais retouchée."
         },
         "three": {
           "title": "Exportez votre kit",
@@ -244,7 +244,7 @@
         },
         "data": {
           "q": "Que devient ma photo ?",
-          "a": "Elle est détourée et ré-éclairée par nos propres modèles open source, stockée avec votre projet et utilisée uniquement pour vos créations. Elle n'est jamais revendue ni utilisée pour l'entraînement, et supprimer le projet la supprime."
+          "a": "Elle est détourée par nos propres modèles open source (arrière-plan retiré uniquement : nous ne retouchons jamais votre visage), stockée avec votre projet et utilisée uniquement pour vos créations. Elle n'est jamais revendue ni utilisée pour l'entraînement, et supprimer le projet la supprime."
         }
       }
     },
@@ -380,7 +380,7 @@
     },
     "photo": {
       "title": "Ajoutez votre <em>photo</em>",
-      "lede": "N'importe quelle photo convient, même un selfie. Nous vous détourons, redressons et rééclairons pour votre bannière, automatiquement.",
+      "lede": "N'importe quelle photo convient, même un selfie. Nous retirons l'arrière-plan et vous plaçons dans votre bannière, automatiquement. Votre visage, votre peau et vos couleurs restent exactement comme sur votre photo.",
       "skip": "Passer, sans photo",
       "continueWhile": "Continuer pendant le traitement"
     },
@@ -444,17 +444,15 @@
     "steps": {
       "upload": "Envoi",
       "detect": "Détection du visage",
-      "enhance": "Amélioration des détails",
       "background": "Suppression du fond",
       "align": "Redressement et centrage",
-      "relight": "Éclairage assorti au style",
       "profile": "Création de la photo de profil"
     },
     "before": "Avant",
     "after": "Après",
     "compareLabel": "Comparer avant et après",
     "doneTitle": "Votre photo est prête",
-    "doneBody": "Détourée, centrée et éclairée comme votre bannière. Vous pourrez l'ajuster dans le Studio.",
+    "doneBody": "Arrière-plan retiré et cadrage centré. Vous êtes exactement comme sur votre photo. Ajustez la position dans le Studio.",
     "warn": {
       "tight_crop": "Cadrage serré",
       "strong_tilt": "Tête inclinée",
@@ -468,8 +466,13 @@
     "another": "Utiliser une autre photo",
     "sampleAlt": "Personne exemple (illustration)",
     "sampleTitle": "Ceci est une personne exemple",
-    "sampleBody": "Importez votre photo pour vous voir dans chaque style. Nous vous détourons, alignons votre visage et ajustons la lumière automatiquement.",
-    "sampleUpload": "Importer ma photo"
+    "sampleBody": "Importez votre photo pour vous voir dans chaque style. Nous retirons l'arrière-plan et vous centrons automatiquement, sans vous retoucher.",
+    "sampleUpload": "Importer ma photo",
+    "warnBody": {
+      "tight_crop": "Votre photo est cadrée très près du visage. Une photo qui montre vos épaules rend mieux sur une bannière.",
+      "strong_tilt": "Votre tête est très inclinée, nous avons redressé la photo. Une photo plus droite paraîtra plus naturelle.",
+      "low_resolution": "Votre photo est un peu petite : elle peut paraître floue dans les fichiers HD. Nous ne retouchons ni n'agrandissons jamais votre visage. Pour un rendu net, importez une photo plus grande où votre visage occupe davantage le cadre."
+    }
   },
   "brand": {
     "title": "Utiliser les couleurs de votre marque",
@@ -720,14 +723,10 @@
       "add": "Ajouter une photo",
       "swap": "Changer de photo",
       "yours": "Votre photo",
-      "ready": "Traitée et rééclairée",
+      "ready": "Arrière-plan retiré",
       "facePx": "Visage {px} px",
-      "enhanced": "améliorée",
       "useOnBanner": "Utiliser sur la bannière",
       "light": "Lumière",
-      "relight": "Intensité de l'éclairage",
-      "rim": "Liseré lumineux",
-      "rimOld": "Renvoyez votre photo pour activer ce réglage.",
       "position": "Position",
       "ideal": "Idéale",
       "zoom": "Zoom",
@@ -751,8 +750,15 @@
       "touchupLoadFailed": "Impossible de charger votre photo pour la retouche.",
       "remove": "Retirer",
       "removeFromBanner": "Retirer la photo de la bannière",
-      "dialogHint": "Nous vous détourons et vous rééclairons selon votre style.",
-      "swapped": "Photo mise à jour partout"
+      "dialogHint": "Nous retirons l'arrière-plan et vous plaçons dans votre design. Nous ne retouchons jamais votre visage.",
+      "swapped": "Photo mise à jour partout",
+      "studioLight": "Lumière studio",
+      "studioLightHint": "Une lueur douce aux couleurs du style, derrière vous. Votre photo n'est jamais modifiée.",
+      "match": "Accorder la lumière",
+      "matchHint": "Désactivé par défaut. Un très léger ajustement d'exposition et de balance des blancs vers la lumière du style. Comparez ci-dessous avant de décider.",
+      "matchBefore": "Original",
+      "matchAfter": "Accordé",
+      "matchCompare": "Comparer votre photo originale avec la lumière accordée"
     },
     "profile": {
       "background": "Fond",
@@ -1099,7 +1105,7 @@
         },
         "s3": {
           "h": "Où elles sont traitées",
-          "p": "Les photos sont détourées et ré-éclairées par des modèles open source sur nos propres serveurs. Les suggestions de texte viennent d'un modèle que nous hébergeons nous-mêmes. Aucun service d'IA tiers ne reçoit votre contenu."
+          "p": "Les photos sont détourées (arrière-plan retiré uniquement, la personne n'est jamais retouchée) par des modèles open source sur nos propres serveurs. Les suggestions de texte viennent d'un modèle que nous hébergeons nous-mêmes. Aucun service d'IA tiers ne reçoit votre contenu."
         },
         "s4": {
           "h": "Cookies",

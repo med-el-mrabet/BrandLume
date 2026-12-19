@@ -1,10 +1,11 @@
-"""Vision service — turns a user photo into a studio-quality cutout lit by the banner's light.
+"""Vision service — turns a user photo into a clean, faithful cutout placed for the banner.
 
 All models run locally (no paid APIs). POST /process-photo  (multipart)
   photo:  image file (JPG/PNG/WebP/HEIC-as-JPEG), ≤ 15 MB
   style:  style id, e.g. "midnight-glow"
   tokens: optional JSON overriding the style's LightTokens (glow colour, direction, …)
-→ JSON PhotoResult with URLs to cutout.png, relit.png, profile_800.png, profile_400.png
+→ JSON PhotoResult with URLs to cutout.png, aligned.png, profile_800.png, profile_400.png
+(the person is never relit, restored or upscaled: see the photo-fidelity rule in CLAUDE.md)
   plus the crop box (in original-photo pixels) and canvas geometry.
 """
 
@@ -86,7 +87,7 @@ async def process_stream(
 ) -> StreamingResponse:
     """Same as /process-photo, streamed as server-sent events:
     `event: step` {step, state} as each stage runs, then `event: result` (the PhotoResult) or
-    `event: error` {status, message}. Stages: detect, enhance, background, align, relight, profile."""
+    `event: error` {status, message}. Stages: detect, background, align, profile."""
     data = await photo.read(MAX_UPLOAD + 1)
     loop = asyncio.get_running_loop()
     q: asyncio.Queue = asyncio.Queue()
