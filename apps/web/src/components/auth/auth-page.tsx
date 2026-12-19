@@ -2,8 +2,7 @@ import Image from "next/image";
 import { getLocale, getTranslations } from "next-intl/server";
 import { sampleImage } from "@banner/templates";
 import { Check } from "lucide-react";
-import { Link } from "@/i18n/navigation";
-import { Wordmark } from "@/components/site/brand";
+import { Logo } from "@/components/brand/logo";
 import { AuthForm } from "./auth-form";
 
 /** Split layout: form on the start side, a real banner + what you get on the end side. */
@@ -13,7 +12,7 @@ export async function AuthPage({ mode, next }: { mode: "signin" | "signup"; next
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)]">
       <main id="main" className="flex flex-col px-6 py-8 sm:px-10">
-        <Link href="/" aria-label={t("home")} className="self-start rounded-md"><Wordmark /></Link>
+        <div className="self-start"><Logo href="/" linkLabel={t("home")} height={20} /></div>
         <div className="mx-auto flex w-full max-w-sm flex-1 flex-col justify-center py-12">
           <h1 className="text-title font-semibold tracking-[-0.035em]">
             {t.rich(mode === "signup" ? "signupTitle" : "signinTitle", { em: (c) => <em className="accent-serif">{c}</em> })}

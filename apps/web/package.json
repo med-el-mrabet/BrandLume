@@ -9,7 +9,8 @@
     "lint": "eslint src",
     "typecheck": "tsc --noEmit",
     "test:audit": "playwright test dead-buttons",
-    "test:e2e": "playwright test studio-e2e"
+    "test:e2e": "playwright test studio-e2e",
+    "brand:build": "node scripts/brand/build.mjs"
   },
   "dependencies": {
     "@banner/art-director": "workspace:*",
@@ -37,12 +38,15 @@
   "devDependencies": {
     "@eslint/eslintrc": "^3",
     "@playwright/test": "1.66.0",
+    "@resvg/resvg-js": "^2.6.2",
     "@tailwindcss/postcss": "^4",
     "@types/node": "^24.19.5",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",
     "eslint-config-next": "15.5.29",
+    "opentype.js": "^2.0.2",
+    "svgo": "^4.1.0",
     "tailwindcss": "^4",
     "typescript": "^5"
   }

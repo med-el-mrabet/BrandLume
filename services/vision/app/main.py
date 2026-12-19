@@ -30,7 +30,7 @@ from .styles import style_lights
 
 MAX_UPLOAD = 15 * 1024 * 1024
 
-app = FastAPI(title="Banner Studio — vision", version="0.2.0")
+app = FastAPI(title="BrandLume — vision", version="0.2.0")
 app.add_middleware(CORSMiddleware, allow_origins=["http://localhost:3000"], allow_methods=["*"], allow_headers=["*"])
 DATA_DIR.mkdir(parents=True, exist_ok=True)
 app.mount("/files", StaticFiles(directory=DATA_DIR), name="files")

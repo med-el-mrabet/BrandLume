@@ -1,6 +1,6 @@
 import { getTranslations } from "next-intl/server";
 import { Link } from "@/i18n/navigation";
-import { Wordmark } from "./brand";
+import { Logo } from "@/components/brand/logo";
 
 export async function SiteFooter() {
   const t = await getTranslations("landing.footer");
@@ -11,7 +11,7 @@ export async function SiteFooter() {
     <footer className="border-t border-line">
       <div className="mx-auto grid max-w-6xl gap-10 px-4 py-14 sm:px-6 md:grid-cols-[1.4fr_1fr_1fr_1fr]">
         <div>
-          <Wordmark />
+          <Logo href="/" linkLabel={n("home")} height={22} />
           <p className="mt-4 max-w-xs text-sm text-muted">{t("tagline")}</p>
         </div>
         <div className={col}>

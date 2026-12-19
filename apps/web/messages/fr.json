@@ -1,7 +1,8 @@
 {
   "meta": {
-    "title": "Banner Studio",
-    "description": "Des bannières LinkedIn et kits de profil haut de gamme, conçus à partir de votre histoire. 12 styles de designer, gratuit pour commencer."
+    "title": "BrandLume",
+    "description": "Des bannières LinkedIn et kits de profil haut de gamme, conçus à partir de votre histoire. 12 styles de designer, gratuit pour commencer.",
+    "ogAlt": "BrandLume — Your profile, in its best light."
   },
   "nav": {
     "gallery": "Galerie",
@@ -16,7 +17,7 @@
     "lightMode": "Passer en mode clair",
     "darkMode": "Passer en mode sombre",
     "skip": "Aller au contenu",
-    "home": "Accueil Banner Studio",
+    "home": "Accueil BrandLume",
     "primary": "Principale",
     "signin": "Connexion",
     "signout": "Se déconnecter",
@@ -30,7 +31,7 @@
     "ar": "Arabe"
   },
   "gallery": {
-    "title": "Banner Studio",
+    "title": "BrandLume",
     "intro": "Styles × fiches de test. Chaque cadre est la route de rendu 1584×396 en direct.",
     "previewLink": "Aperçu du profil (ordinateur / mobile)",
     "bannerLanguage": "Langue de la bannière",
@@ -79,7 +80,7 @@
       "cta": "Créer ma bannière — gratuit",
       "secondary": "Parcourir les 12 styles",
       "note": "Compte gratuit · Bannière + kit de profil complet · Environ 10 minutes",
-      "marquee": "Bannières créées avec Banner Studio (profils d'exemple fictifs)",
+      "marquee": "Bannières créées avec BrandLume (profils d'exemple fictifs)",
       "pause": "Mettre l'animation en pause",
       "play": "Relancer l'animation",
       "demo": "Essayer avec un profil exemple",
@@ -257,7 +258,7 @@
       "resources": "Ressources",
       "preview": "Aperçu de profil",
       "disclaimer": "Non affilié à LinkedIn ni approuvé par LinkedIn. Les profils d'exemple sont fictifs.",
-      "rights": "© {year} Banner Studio",
+      "rights": "© {year} BrandLume",
       "legal": "Mentions",
       "privacy": "Confidentialité",
       "terms": "Conditions",
@@ -486,7 +487,7 @@
   "studio": {
     "bar": {
       "skip": "Aller au canevas",
-      "home": "Accueil Banner Studio",
+      "home": "Accueil BrandLume",
       "myDesigns": "Mes designs",
       "name": "Nom du projet",
       "renameFailed": "Impossible de renommer le projet.",
@@ -1046,7 +1047,7 @@
     "designs": "Mes designs"
   },
   "auth": {
-    "home": "Accueil Banner Studio",
+    "home": "Accueil BrandLume",
     "signinMetaTitle": "Connexion",
     "signupMetaTitle": "Créer votre compte gratuit",
     "signinTitle": "Bon <em>retour</em>.",
@@ -1128,7 +1129,7 @@
         },
         "s4": {
           "h": "LinkedIn",
-          "p": "Banner Studio n'est ni affilié à LinkedIn ni approuvé par LinkedIn. Nous ne nous connectons jamais à LinkedIn et ne le moissonnons pas ; vous mettez vos fichiers en ligne vous-même."
+          "p": "BrandLume n'est ni affilié à LinkedIn ni approuvé par LinkedIn. Nous ne nous connectons jamais à LinkedIn et ne le moissonnons pas ; vous mettez vos fichiers en ligne vous-même."
         },
         "s5": {
           "h": "Le service",
@@ -1138,5 +1139,8 @@
     },
     "contactTitle": "Contact",
     "contactBody": "Questions, export de données ou suppression de compte :"
+  },
+  "splash": {
+    "loading": "Chargement de BrandLume…"
   }
 }

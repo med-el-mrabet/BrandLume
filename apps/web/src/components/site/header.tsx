@@ -8,7 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogTrigger } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
 import { StartButton } from "./start-button";
-import { Wordmark } from "./brand";
+import { Logo } from "@/components/brand/logo";
 import { LocaleToggle, ThemeToggle } from "./toggles";
 import { AccountControl } from "./account";
 import { PILL } from "@/components/landing/pills";
@@ -41,7 +41,7 @@ export function SiteHeader({ night = false }: { night?: boolean }) {
         scrolled ? "border-line bg-bg/75 backdrop-blur-xl" : "border-transparent",
       )}>
         <div className={cn("mx-auto flex items-center gap-8 px-4 sm:px-6", night ? "h-[72px] max-w-[1120px]" : "h-16 max-w-6xl")}>
-          <Link href="/" aria-label={t("home")} className="rounded-md"><Wordmark /></Link>
+          <Logo href="/" linkLabel={t("home")} height={night ? 20 : 18} />
           <nav aria-label={t("primary")} className="hidden items-center gap-1 lg:flex">
             {SECTIONS.map((s) => (
               <Link key={s} href={{ pathname: "/", hash: s }} className={cn("whitespace-nowrap rounded-md px-3 py-1.5 transition-colors hover:text-fg", night ? "text-[13.5px] text-fg/80" : "text-[13px] text-muted")}>
@@ -62,6 +62,7 @@ export function SiteHeader({ night = false }: { night?: boolean }) {
                 <Button variant="ghost" size="icon-sm" aria-label={t("menu")} className="lg:hidden"><Menu /></Button>
               </DialogTrigger>
               <DialogContent variant="sheet" title={t("menu")}>
+                <Logo height={18} className="mb-5" />
                 <nav aria-label={t("primary")} className="flex flex-col">
                   {SECTIONS.map((s) => (
                     <Link key={s} href={{ pathname: "/", hash: s }} className="border-b border-line py-3.5 text-[15px] text-fg" onClick={() => setMenuOpen(false)}>

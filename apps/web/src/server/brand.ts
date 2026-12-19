@@ -57,7 +57,7 @@ async function guardedFetch(raw: string, accept: string): Promise<Response> {
     const host = url.hostname.replace(/^\[|\]$/g, "");
     const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
     if (!addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error("That address isn't reachable.");
-    const r = await fetch(url, { redirect: "manual", headers: { Accept: accept, "User-Agent": "BannerStudio/1.0" }, signal: AbortSignal.timeout(8000) });
+    const r = await fetch(url, { redirect: "manual", headers: { Accept: accept, "User-Agent": "BrandLume/1.0" }, signal: AbortSignal.timeout(8000) });
     if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location")!, url); continue; }
     return r;
   }

@@ -1,7 +1,8 @@
 {
   "meta": {
-    "title": "Banner Studio",
-    "description": "Premium LinkedIn banners and profile kits, designed from your own story. 12 designer styles, free to start."
+    "title": "BrandLume",
+    "description": "Premium LinkedIn banners and profile kits, designed from your own story. 12 designer styles, free to start.",
+    "ogAlt": "BrandLume — Your profile, in its best light."
   },
   "nav": {
     "gallery": "المعرض",
@@ -20,7 +21,7 @@
     "ar": "العربية"
   },
   "gallery": {
-    "title": "Banner Studio",
+    "title": "BrandLume",
     "intro": "الأنماط × نماذج الاختبار. كل إطار هو مسار العرض المباشر بمقاس 1584×396.",
     "previewLink": "معاينة الملف الشخصي (حاسوب / جوال)",
     "bannerLanguage": "لغة اللافتة",
@@ -62,7 +63,7 @@
     "fullBanner": "اللافتة كاملة — الأحمر = مقصوص أو مغطّى على الجوال (وصورة الحاسوب)"
   },
   "auth": {
-    "home": "الصفحة الرئيسية لـ Banner Studio",
+    "home": "الصفحة الرئيسية لـ BrandLume",
     "signinMetaTitle": "تسجيل الدخول",
     "signupMetaTitle": "أنشئ حسابك المجاني",
     "signinTitle": "مرحبًا <em>بعودتك</em>.",
@@ -298,7 +299,7 @@
         },
         "s4": {
           "h": "LinkedIn",
-          "p": "Banner Studio is not affiliated with or endorsed by LinkedIn. We never log in to or scrape LinkedIn; you upload your files yourself."
+          "p": "BrandLume is not affiliated with or endorsed by LinkedIn. We never log in to or scrape LinkedIn; you upload your files yourself."
         },
         "s5": {
           "h": "The service",
@@ -541,5 +542,8 @@
       "stat": "Stat post",
       "profile": "Profile photo"
     }
+  },
+  "splash": {
+    "loading": "Loading BrandLume…"
   }
 }

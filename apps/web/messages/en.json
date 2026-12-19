@@ -1,7 +1,8 @@
 {
   "meta": {
-    "title": "Banner Studio",
-    "description": "Premium LinkedIn banners and profile kits, designed from your own story. 12 designer styles, free to start."
+    "title": "BrandLume",
+    "description": "Premium LinkedIn banners and profile kits, designed from your own story. 12 designer styles, free to start.",
+    "ogAlt": "BrandLume — Your profile, in its best light."
   },
   "nav": {
     "gallery": "Gallery",
@@ -16,7 +17,7 @@
     "lightMode": "Switch to light mode",
     "darkMode": "Switch to dark mode",
     "skip": "Skip to content",
-    "home": "Banner Studio home",
+    "home": "BrandLume home",
     "primary": "Main",
     "signin": "Sign in",
     "signout": "Sign out",
@@ -30,7 +31,7 @@
     "ar": "Arabic"
   },
   "gallery": {
-    "title": "Banner Studio",
+    "title": "BrandLume",
     "intro": "Style presets × QA fixtures. Each frame is the live 1584×396 render route.",
     "previewLink": "Profile preview (desktop / mobile)",
     "bannerLanguage": "Banner language",
@@ -79,7 +80,7 @@
       "cta": "Design my banner — free",
       "secondary": "Browse the 12 styles",
       "note": "Free account · Banner + full profile kit · About 10 minutes",
-      "marquee": "Banners made with Banner Studio (fictional sample profiles)",
+      "marquee": "Banners made with BrandLume (fictional sample profiles)",
       "pause": "Pause animation",
       "play": "Play animation",
       "demo": "Try with a sample profile",
@@ -257,7 +258,7 @@
       "resources": "Resources",
       "preview": "Profile preview",
       "disclaimer": "Not affiliated with or endorsed by LinkedIn. Sample profiles are fictional.",
-      "rights": "© {year} Banner Studio",
+      "rights": "© {year} BrandLume",
       "legal": "Legal",
       "privacy": "Privacy",
       "terms": "Terms",
@@ -486,7 +487,7 @@
   "studio": {
     "bar": {
       "skip": "Skip to canvas",
-      "home": "Banner Studio home",
+      "home": "BrandLume home",
       "myDesigns": "My designs",
       "name": "Project name",
       "renameFailed": "We couldn't rename the project.",
@@ -1046,7 +1047,7 @@
     "designs": "My designs"
   },
   "auth": {
-    "home": "Banner Studio home",
+    "home": "BrandLume home",
     "signinMetaTitle": "Sign in",
     "signupMetaTitle": "Create your free account",
     "signinTitle": "Welcome <em>back</em>.",
@@ -1128,7 +1129,7 @@
         },
         "s4": {
           "h": "LinkedIn",
-          "p": "Banner Studio is not affiliated with or endorsed by LinkedIn. We never log in to or scrape LinkedIn; you upload your files yourself."
+          "p": "BrandLume is not affiliated with or endorsed by LinkedIn. We never log in to or scrape LinkedIn; you upload your files yourself."
         },
         "s5": {
           "h": "The service",
@@ -1138,5 +1139,8 @@
     },
     "contactTitle": "Contact",
     "contactBody": "Questions, data export or account deletion:"
+  },
+  "splash": {
+    "loading": "Loading BrandLume…"
   }
 }

@@ -1,9 +1,10 @@
 @import "tailwindcss";
 
 /*
- * Banner Studio — app design tokens (single source; see CLAUDE.md "App design system").
+ * BrandLume — app design tokens (single source; see CLAUDE.md "App design system" + "Brand").
+ * Brand: Lume Blue #2A5BFF (#4C7BFF on dark) · Ink #0E1116 · Paper #F6F6F3 · Night #0B0D12.
  * Dark-first studio UI: neutral near-black so the users' banners are the only colour.
- * One UI accent (electric blue) for primary actions, focus and active states — used rarely.
+ * One UI accent (Lume Blue) for primary actions, focus and active states — used rarely.
  * Theme switch: next-themes sets data-theme="dark|light" on <html>.
  */
 
@@ -12,10 +13,10 @@
 :root,
 [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0a0b;
-  --panel: #111113;
-  --elevated: #18181b;
-  --sunken: #070708;
+  --bg: #0b0d12; /* Night */
+  --panel: #111319;
+  --elevated: #181a21;
+  --sunken: #07080b;
   --line: rgb(255 255 255 / 0.08);
   --line-strong: rgb(255 255 255 / 0.14);
   --fg: #ededef;
@@ -23,47 +24,56 @@
   --subtle: #8b8b94; /* 5.6:1 on bg — smallest text allowed */
   --hover: rgb(255 255 255 / 0.05);
   --press: rgb(255 255 255 / 0.08);
-  --accent: #3b6ef5; /* white text on it: 4.6:1 */
-  --accent-hover: #2f5fe0;
-  --accent-ink: #7b9cff; /* accent used AS text on bg: 6.6:1 */
-  --accent-soft: rgb(59 110 245 / 0.14);
+  --accent: #2a5bff; /* Lume Blue — white text on it: 5.2:1 */
+  --accent-hover: #1f4ee6;
+  --accent-ink: #7b9bff; /* Lume Blue tint AS text: ≥ 5.4:1 on bg/panel/elevated/soft */
+  --accent-soft: rgb(42 91 255 / 0.14);
   --on-accent: #ffffff;
   --success: #3ecf8e;
   --warning: #f5b544;
   --danger: #f2555a;
   --danger-soft: rgb(242 85 90 / 0.12);
-  --ring: rgb(59 110 245 / 0.55);
+  --ring: rgb(42 91 255 / 0.55);
   --shadow-pop: 0 1px 0 rgb(255 255 255 / 0.04) inset, 0 16px 40px -12px rgb(0 0 0 / 0.6);
-  --glow: rgb(59 110 245 / 0.22);
+  --glow: rgb(42 91 255 / 0.22);
+  /* Logo (components/brand/logo.tsx, theme "auto") */
+  --logo-circle: #4c7bff;
+  --logo-bar: #ffffff;
+  --logo-brand: #ffffff;
+  --logo-lume: #4c7bff;
   --skeleton: rgb(255 255 255 / 0.045);
   --skeleton-shine: rgb(255 255 255 / 0.09);
 }
 
 [data-theme="light"] {
   color-scheme: light;
-  --bg: #fafafa;
+  --bg: #f6f6f3; /* Paper */
   --panel: #ffffff;
   --elevated: #ffffff;
-  --sunken: #f2f2f3;
+  --sunken: #ededea;
   --line: rgb(10 10 11 / 0.08);
   --line-strong: rgb(10 10 11 / 0.15);
-  --fg: #0a0a0b;
-  --muted: #52525b; /* 7.7:1 */
-  --subtle: #6b6b74; /* 5.2:1 */
+  --fg: #0e1116; /* Ink */
+  --muted: #52525b; /* 7.2:1 on bg */
+  --subtle: #64646d; /* 5.2:1 on bg, 4.8:1 on sunken */
   --hover: rgb(10 10 11 / 0.04);
   --press: rgb(10 10 11 / 0.07);
-  --accent: #3b6ef5;
-  --accent-hover: #2f5fe0;
-  --accent-ink: #2556d9; /* 5.9:1 on bg */
-  --accent-soft: rgb(59 110 245 / 0.1);
+  --accent: #2a5bff; /* Lume Blue — white text on it: 5.2:1 */
+  --accent-hover: #1f4ee6;
+  --accent-ink: #2150e6; /* Lume Blue deepened for small text: ≥ 5.3:1 on bg/sunken/soft */
+  --accent-soft: rgb(42 91 255 / 0.1);
   --on-accent: #ffffff;
   --success: #0b7a48; /* 5.3:1 */
   --warning: #925c0e; /* 5.6:1 */
   --danger: #d92d36;
   --danger-soft: rgb(217 45 54 / 0.08);
-  --ring: rgb(59 110 245 / 0.45);
+  --ring: rgb(42 91 255 / 0.45);
   --shadow-pop: 0 1px 2px rgb(10 10 11 / 0.06), 0 16px 40px -16px rgb(10 10 11 / 0.18);
-  --glow: rgb(59 110 245 / 0.16);
+  --glow: rgb(42 91 255 / 0.16);
+  --logo-circle: #2a5bff;
+  --logo-bar: #0e1116;
+  --logo-brand: #0e1116;
+  --logo-lume: #2a5bff;
   --skeleton: rgb(10 10 11 / 0.055);
   --skeleton-shine: rgb(10 10 11 / 0.02);
 }
@@ -124,17 +134,15 @@
   --animate-fade-up: fade-up 240ms var(--ease-out) both;
 }
 
-/* Landing page: always "night" — near-black navy with electric-blue light (marketing look).
-   Scoped to the landing wrapper, so the app keeps the user's theme. */
 /* Landing: dark night look by default; follows the light/dark switch. Elements marked
    data-theme="dark" inside it (the product window, the final CTA) stay dark in both themes. */
 .landing-night,
 .landing-night [data-theme="dark"] {
   color-scheme: dark;
-  --bg: #03050b;
-  --panel: #080c17;
-  --elevated: #0e1424;
-  --sunken: #05080f;
+  --bg: #0b0d12; /* Night */
+  --panel: #0f121a;
+  --elevated: #151925;
+  --sunken: #080a0f;
   --line: rgb(150 175 255 / 0.1);
   --line-strong: rgb(150 175 255 / 0.18);
   --fg: #f2f5fc;
@@ -142,25 +150,25 @@
   --subtle: #8b96ae; /* 6.6:1 on bg */
   --hover: rgb(150 175 255 / 0.07);
   --press: rgb(150 175 255 / 0.11);
-  --accent: #2f62f5;
-  --accent-hover: #2556e6;
-  --accent-ink: #86a6ff;
-  --accent-soft: rgb(47 98 245 / 0.18);
-  --glow: rgb(47 98 245 / 0.32);
+  --accent: #2a5bff;
+  --accent-hover: #1f4ee6;
+  --accent-ink: #84a2ff;
+  --accent-soft: rgb(42 91 255 / 0.18);
+  --glow: rgb(42 91 255 / 0.32);
   /* Hero copy */
   --hero-lede: rgb(195 205 230 / 0.85);
   --hero-note: rgb(255 255 255 / 0.55);
-  --badge-new-bg: rgb(61 107 255 / 0.35);
+  --badge-new-bg: rgb(76 123 255 / 0.35);
   --badge-new-ring: rgb(156 184 255 / 0.3);
   /* LinkedIn logo in the hero title: white "Linked" on the night sky */
   --li-word: #ffffff;
   /* Pills (landing/pills.ts): primary = white, glass = blue glass, quiet = ink */
   --pill-primary-bg: #ffffff;
   --pill-primary-hover: rgb(255 255 255 / 0.9);
-  --pill-primary-fg: #05070d;
+  --pill-primary-fg: #0e1116;
   --pill-primary-shadow: 0 8px 30px -8px rgb(120 160 255 / 0.6);
-  --pill-glass-bg: rgb(61 107 255 / 0.25);
-  --pill-glass-hover: rgb(61 107 255 / 0.35);
+  --pill-glass-bg: rgb(76 123 255 / 0.25);
+  --pill-glass-hover: rgb(76 123 255 / 0.35);
   --pill-glass-fg: #ffffff;
   --pill-glass-line: rgb(156 184 255 / 0.3);
   --pill-glass-line-hover: rgb(156 184 255 / 0.45);
@@ -176,7 +184,7 @@
     radial-gradient(34% 40% at 2% 88%, rgb(170 205 255 / 0.85), rgb(90 140 255 / 0.35) 45%, transparent 72%),
     radial-gradient(34% 40% at 98% 88%, rgb(170 205 255 / 0.85), rgb(90 140 255 / 0.35) 45%, transparent 72%),
     radial-gradient(60% 40% at 50% 0%, rgb(30 64 175 / 0.35), transparent 70%),
-    #03050b;
+    #0b0d12;
   color: var(--fg);
 }
 .landing-night {
@@ -186,47 +194,47 @@
    near-white (contrast measured on the rendered page). */
 [data-theme="light"] .landing-night {
   color-scheme: light;
-  --bg: #f7f9fd;
+  --bg: #f6f6f3; /* Paper */
   --panel: #ffffff;
   --elevated: #ffffff;
-  --sunken: #eef2f9;
+  --sunken: #ededea;
   --line: rgb(15 30 80 / 0.09);
   --line-strong: rgb(15 30 80 / 0.16);
-  --fg: #0a0f1f;
-  --muted: #4a5570; /* 7.3:1 on bg */
-  --subtle: #5d6880; /* 5.6:1 on bg */
+  --fg: #0e1116; /* Ink */
+  --muted: #4a5570; /* 7.2:1 on bg */
+  --subtle: #596379; /* 5.9:1 on bg, 4.8:1 on accent-soft */
   --hover: rgb(15 30 80 / 0.04);
   --press: rgb(15 30 80 / 0.07);
-  --accent: #2f62f5;
-  --accent-hover: #2556e6;
-  --accent-ink: #1f4fd8;
-  --accent-soft: rgb(47 98 245 / 0.1);
-  --glow: rgb(47 98 245 / 0.18);
+  --accent: #2a5bff;
+  --accent-hover: #1f4ee6;
+  --accent-ink: #2150e6;
+  --accent-soft: rgb(42 91 255 / 0.1);
+  --glow: rgb(42 91 255 / 0.18);
   --hero-lede: #3f4a63;
   --hero-note: #5d6880;
-  --badge-new-bg: #2f62f5;
+  --badge-new-bg: #2a5bff;
   --badge-new-ring: transparent;
   --li-word: #0a66c2;
-  --pill-primary-bg: #0a0f1f;
-  --pill-primary-hover: #1a2133;
+  --pill-primary-bg: #0e1116;
+  --pill-primary-hover: #1c2029;
   --pill-primary-fg: #ffffff;
-  --pill-primary-shadow: 0 10px 30px -10px rgb(10 15 31 / 0.45);
+  --pill-primary-shadow: 0 10px 30px -10px rgb(14 17 22 / 0.45);
   --pill-glass-bg: rgb(255 255 255 / 0.7);
   --pill-glass-hover: #ffffff;
-  --pill-glass-fg: #1a3fb4;
-  --pill-glass-line: rgb(47 98 245 / 0.28);
-  --pill-glass-line-hover: rgb(47 98 245 / 0.45);
+  --pill-glass-fg: #1c45d0;
+  --pill-glass-line: rgb(42 91 255 / 0.28);
+  --pill-glass-line-hover: rgb(42 91 255 / 0.45);
   --pill-quiet-bg: #ffffff;
-  --pill-quiet-hover: #f1f4fa;
-  --pill-quiet-fg: #0a0f1f;
+  --pill-quiet-hover: #f1f1ed;
+  --pill-quiet-fg: #0e1116;
   --pill-quiet-line: rgb(15 30 80 / 0.14);
   --sky:
     radial-gradient(36% 40% at 50% 84%, rgb(64 120 255 / 0.62), rgb(90 140 255 / 0.26) 45%, transparent 74%),
-    radial-gradient(70% 46% at 50% 104%, rgb(47 98 245 / 0.5), rgb(120 160 255 / 0.18) 50%, transparent 78%),
+    radial-gradient(70% 46% at 50% 104%, rgb(42 91 255 / 0.5), rgb(120 160 255 / 0.18) 50%, transparent 78%),
     radial-gradient(30% 36% at 0% 92%, rgb(150 190 255 / 0.55), transparent 72%),
     radial-gradient(30% 36% at 100% 92%, rgb(150 190 255 / 0.55), transparent 72%),
     radial-gradient(60% 34% at 50% 0%, rgb(205 220 255 / 0.6), transparent 70%),
-    #f7f9fd;
+    #f6f6f3;
 }
 .night-sky {
   background: var(--sky);
@@ -338,4 +346,10 @@ html[lang="ar"] body {
 /* Render route: canvas only, no page chrome. */
 body:has(.render-root) {
   background: transparent;
+}
+
+/* Route splash (app/[locale]/loading.tsx): opacity only, the logo itself never moves or scales. */
+@keyframes splash {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.45; }
 }

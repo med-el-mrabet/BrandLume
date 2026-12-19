@@ -235,9 +235,9 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
         {/* ── Final CTA ──────────────────────────────────── */}
         <section className="mx-auto max-w-6xl px-4 pb-20 sm:px-6 sm:pb-28">
           {/* Dark in both themes: the night sky closes the page. */}
-          <div data-theme="dark" className="relative isolate overflow-hidden rounded-[28px] border border-[#9cb8ff]/20 bg-[#03050b] px-6 py-16 text-center sm:py-24">
+          <div data-theme="dark" className="relative isolate overflow-hidden rounded-[28px] border border-[#9cb8ff]/20 bg-[#0b0d12] px-6 py-16 text-center sm:py-24">
             <div aria-hidden className="night-sky absolute inset-0 -z-10 opacity-90" />
-            <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_50%_0%,#03050b,transparent)]" />
+            <div aria-hidden className="absolute inset-0 -z-10 bg-[radial-gradient(60%_60%_at_50%_0%,#0b0d12,transparent)]" />
             <h2 className="relative mx-auto max-w-2xl text-[clamp(2.2rem,1.4rem+2.8vw,3.6rem)] font-medium leading-[1.02] tracking-[-0.045em] text-white text-balance">{t.rich("final.title", { em })}</h2>
             <p className="relative mt-4 text-(--hero-lede)">{t("final.lede")}</p>
             <div className="relative mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">

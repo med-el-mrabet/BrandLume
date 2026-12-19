@@ -1,4 +1,4 @@
-# Banner Studio
+# BrandLume
 
 Premium LinkedIn banners and complete profile kits for people who aren't designers. 12 designer
 styles (each with curated colour palettes, font voices, layouts and lighting) are hand-built in code; the

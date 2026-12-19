@@ -1,4 +1,4 @@
-# Banner Studio — the whole product on one machine: docker compose up --build → http://localhost:3000
+# BrandLume — the whole product on one machine: docker compose up --build → http://localhost:3000
 # web     Next.js app (UI, API, SQLite + files in the `studio-data` volume)
 # engine  Playwright renders + scoring + art director. Shares web's network namespace, so the URLs the
 #         app writes into specs (APP_ORIGIN = http://localhost:3000) resolve inside the engine too.

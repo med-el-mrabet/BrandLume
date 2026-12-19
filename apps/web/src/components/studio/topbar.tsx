@@ -4,7 +4,7 @@ import * as React from "react";
 import { useTranslations } from "next-intl";
 import { LayoutGrid } from "lucide-react";
 import { Link } from "@/i18n/navigation";
-import { LogoMark } from "@/components/site/brand";
+import { Logo } from "@/components/brand/logo";
 import { ThemeToggle } from "@/components/site/toggles";
 import { Tooltip } from "@/components/ui/primitives";
 import { cn } from "@/lib/utils";
@@ -17,7 +17,7 @@ export function StudioTopBar({ projectName, nameSlot, center, right, className, 
   return (
     <header className={cn("sticky top-0 z-40 flex h-14 shrink-0 items-center gap-3 border-b border-line bg-bg/85 px-3 backdrop-blur-md sm:px-4", className)}>
       <a href="#main" className="sr-only z-[60] rounded-lg bg-accent px-3 py-2 text-sm text-on-accent focus:not-sr-only focus:fixed focus:start-4 focus:top-3">{t("skip")}</a>
-      <Link href="/" aria-label={t("home")} className="rounded-md"><LogoMark /></Link>
+      <Logo variant="mark" href="/" linkLabel={t("home")} height={17} />
       <span aria-hidden className="h-5 w-px bg-line-strong" />
       {!hideDesigns && <Tooltip content={t("myDesigns")}>
         <Link href="/studio" aria-label={t("myDesigns")} className="grid size-8 place-items-center rounded-md text-muted transition-colors hover:bg-hover hover:text-fg"><LayoutGrid className="size-4" /></Link>

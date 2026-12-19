@@ -6,6 +6,7 @@ import { useTranslations } from "next-intl";
 import { Check, Download, LayoutTemplate, Smartphone, Monitor, SunMedium } from "lucide-react";
 import { LINKEDIN } from "@banner/templates";
 import { cn } from "@/lib/utils";
+import { Logo } from "@/components/brand/logo";
 
 export type HeroStyle = {
   id: string;
@@ -61,6 +62,7 @@ export function HeroStudio({ styles }: { styles: HeroStyle[] }) {
             <span className="flex gap-1.5" aria-hidden>
               <i className="size-2.5 rounded-full bg-white/15" /><i className="size-2.5 rounded-full bg-white/15" /><i className="size-2.5 rounded-full bg-white/15" />
             </span>
+            <Logo variant="lockup" theme="dark" height={13} decorative className="ms-1 hidden sm:block" />
             <div className="mx-auto hidden items-center gap-1 rounded-lg bg-white/[0.04] p-0.5 text-[12px] sm:flex" aria-hidden>
               {(["banner", "photo", "featured"] as const).map((k, i) => (
                 <span key={k} className={cn("rounded-md px-2.5 py-1", i === 0 ? "bg-white/10 text-white" : "text-white/45")}>{t(`tabs.${k}`)}</span>
@@ -69,7 +71,7 @@ export function HeroStudio({ styles }: { styles: HeroStyle[] }) {
             <span className="ms-auto flex items-center gap-1.5 text-white/40 sm:ms-0" aria-hidden>
               <Monitor className="size-3.5 text-white/80" /><Smartphone className="size-3.5" />
             </span>
-            <span aria-hidden className="hidden items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11.5px] font-medium text-[#05070d] sm:inline-flex">
+            <span aria-hidden className="hidden items-center gap-1.5 rounded-full bg-white px-3 py-1 text-[11.5px] font-medium text-[#0e1116] sm:inline-flex">
               <Download className="size-3" />{t("deliver")}
             </span>
           </div>
@@ -157,7 +159,7 @@ export function HeroStudio({ styles }: { styles: HeroStyle[] }) {
                     <p className="truncate text-[clamp(11px,1.2vw,13px)] text-white/55">{s.person.title}</p>
                   </div>
                   <span aria-hidden className="hidden shrink-0 gap-1.5 sm:flex">
-                    <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#05070d]">{t("connect")}</span>
+                    <span className="rounded-full bg-white px-3 py-1 text-[11px] font-medium text-[#0e1116]">{t("connect")}</span>
                     <span className="rounded-full border border-white/15 px-3 py-1 text-[11px] font-medium text-white/70">{t("message")}</span>
                   </span>
                 </div>

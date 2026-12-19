@@ -3,7 +3,7 @@
 The showcase profiles (`packages/templates/src/showcase.ts`) are **fictional**: invented names, roles
 and companies. The faces are free stock portraits under the [Pexels licence](https://www.pexels.com/license/)
 (free for commercial use, no attribution required). The people in them are models: they are not the
-profiles shown and do not endorse Banner Studio. The site says "fictional sample profiles" wherever
+profiles shown and do not endorse BrandLume. The site says "fictional sample profiles" wherever
 they appear.
 
 Each file here is a cutout made by `services/vision` (background removed, aligned to the photo

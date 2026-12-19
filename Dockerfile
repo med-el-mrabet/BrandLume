@@ -1,5 +1,5 @@
 # syntax=docker/dockerfile:1.7
-# Banner Studio — two images from one build context:
+# BrandLume — two images from one build context:
 #   docker build --target web    -t banner-studio-web .      Next.js app (:3000)
 #   docker build --target engine -t banner-studio-engine .   Playwright renders + art director (:4200)
 # The photo service has its own image: services/vision/Dockerfile. All three: docker compose up.

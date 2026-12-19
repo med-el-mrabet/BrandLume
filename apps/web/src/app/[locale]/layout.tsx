@@ -14,13 +14,40 @@ export function generateStaticParams() {
 export async function generateMetadata({ params }: { params: Promise<{ locale: string }> }): Promise<Metadata> {
   const { locale } = await params;
   const t = await getTranslations({ locale: isLocale(locale) ? locale : "en", namespace: "meta" });
-  return { title: { default: t("title"), template: `%s · ${t("title")}` }, description: t("description") };
+  const og = locale === "fr" ? "fr_FR" : "en_US";
+  return {
+    metadataBase: ORIGIN,
+    title: { default: t("title"), template: `%s · ${t("title")}` },
+    description: t("description"),
+    applicationName: "BrandLume",
+    manifest: "/site.webmanifest",
+    // Generated from the brand SVGs by scripts/brand/build.mjs.
+    icons: {
+      icon: [
+        { url: "/favicon.ico", sizes: "16x16 32x32 48x48" },
+        { url: "/favicon.svg", type: "image/svg+xml" },
+      ],
+      apple: [{ url: "/apple-touch-icon.png", sizes: "180x180" }],
+    },
+    openGraph: {
+      type: "website",
+      siteName: "BrandLume",
+      title: t("title"),
+      description: t("description"),
+      locale: og,
+      images: [{ url: "/og.png", width: 1200, height: 630, alt: t("ogAlt") }],
+    },
+    twitter: { card: "summary_large_image", title: t("title"), description: t("description"), images: ["/og.png"] },
+  };
 }
+
+/** Absolute base for OG/Twitter image URLs (APP_ORIGIN in production). */
+const ORIGIN = new URL(process.env.APP_ORIGIN ?? "http://localhost:3000");
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0a0a0b" },
-    { media: "(prefers-color-scheme: light)", color: "#fafafa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d12" },
+    { media: "(prefers-color-scheme: light)", color: "#f6f6f3" },
   ],
 };
 

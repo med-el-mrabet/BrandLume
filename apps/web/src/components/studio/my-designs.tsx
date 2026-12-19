@@ -3,7 +3,7 @@
 import * as React from "react";
 import { useFormatter, useTranslations } from "next-intl";
 import { toast } from "sonner";
-import { Copy, LayoutGrid, PencilLine, Trash2 } from "lucide-react";
+import { Copy, PencilLine, Trash2 } from "lucide-react";
 import { BannerSpec } from "@banner/templates";
 import { Link, useRouter } from "@/i18n/navigation";
 import { Button } from "@/components/ui/button";
@@ -14,6 +14,7 @@ import { api, ApiError } from "@/lib/studio/client";
 import type { ProjectDTO } from "@/lib/studio/types";
 import { FitBanner } from "./shared";
 import { StudioTopBar } from "./topbar";
+import { Logo } from "@/components/brand/logo";
 
 export function MyDesigns({ initial, serverNow }: { initial: ProjectDTO[]; serverNow: number }) {
   const t = useTranslations("designs");
@@ -67,7 +68,7 @@ export function MyDesigns({ initial, serverNow }: { initial: ProjectDTO[]; serve
           </div>
         </div>
         {projects.length === 0 ? (
-          <EmptyState className="mt-10" icon={<LayoutGrid />} title={t("emptyTitle")} description={t("emptyBody")} action={<StartButton>{t("emptyCta")}</StartButton>} />
+          <EmptyState className="mt-10" icon={<Logo variant="mark" decorative />} title={t("emptyTitle")} description={t("emptyBody")} action={<StartButton>{t("emptyCta")}</StartButton>} />
         ) : (
           <ul className="mt-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
             {projects.map((p) => {
