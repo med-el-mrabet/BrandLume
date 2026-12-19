@@ -226,3 +226,7 @@ Placeholder SVGs + generator removed. All 30 sample banners (EN + FR) re-rendere
   islands and stay dark in both themes. Light hero contrast measured on the render: lede 8.4:1, note 5.3:1.
 - Checks: tsc + eslint clean; dead-button audit (all 17 pages) and studio-e2e pass. With 4 workers on a loaded machine
   the audit times out (server answers > 10–30 s); `--workers=2` or 1 is reliable.
+- Hero title shows the LinkedIn logo in place of the word (owner's decision on 2026-12-19, after being told LinkedIn's
+  brand rules forbid the logo in a headline; remove before a commercial launch if LinkedIn objects). Inline SVG traced
+  from the official logo (`landing/linkedin-logo.tsx`), sized to the cap height and baseline; dark = white "Linked" +
+  blue box, light = all LinkedIn blue (`--li-word`). Accessible name stays "LinkedIn"; the comma never wraps alone.

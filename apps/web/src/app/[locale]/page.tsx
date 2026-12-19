@@ -15,9 +15,15 @@ import { StyleGallery } from "@/components/landing/style-gallery";
 import { TeamContact } from "@/components/landing/team-contact";
 import { HeroStudio, type HeroStyle } from "@/components/landing/hero-studio";
 import { PILL } from "@/components/landing/pills";
+import { LinkedInLogo } from "@/components/landing/linkedin-logo";
 import { cn } from "@/lib/utils";
 
 const em = (chunks: ReactNode) => <em className="accent-serif">{chunks}</em>;
+/** `<logo>LinkedIn,</logo>` in the hero title: the logo, with any trailing punctuation kept on its line. */
+const logo = (chunks: ReactNode) => {
+  const [, name, punct] = String(chunks).match(/^(.*?)([,.;:!?]*)$/)!;
+  return <span className="whitespace-nowrap"><LinkedInLogo label={name} />{punct}</span>;
+};
 const initials = (name: string) => name.split(" ").map((p) => p[0]).join("").slice(0, 2);
 const FAQ = ["free", "ai", "hidden", "need", "data", "linkedin", "kit"] as const;
 
@@ -69,7 +75,7 @@ export default async function Landing({ params }: { params: Promise<{ locale: st
               <span className="text-start leading-snug text-balance sm:truncate">{t("hero.newText")}</span>
             </a>
             <h1 className="mx-auto mt-7 max-w-4xl animate-fade-up text-[clamp(2.9rem,1.1rem+5.4vw,5.75rem)] font-medium leading-[0.98] tracking-[-0.05em] text-fg text-balance [animation-delay:60ms]">
-              {t.rich("hero.title", { em })}
+              {t.rich("hero.title", { em, logo })}
             </h1>
             <p className="mx-auto mt-6 max-w-2xl animate-fade-up text-[17px] leading-relaxed text-(--hero-lede) text-pretty [animation-delay:120ms] sm:text-lg">
               {t("hero.lede")}

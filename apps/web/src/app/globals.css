@@ -152,6 +152,8 @@
   --hero-note: rgb(255 255 255 / 0.55);
   --badge-new-bg: rgb(61 107 255 / 0.35);
   --badge-new-ring: rgb(156 184 255 / 0.3);
+  /* LinkedIn logo in the hero title: white "Linked" on the night sky */
+  --li-word: #ffffff;
   /* Pills (landing/pills.ts): primary = white, glass = blue glass, quiet = ink */
   --pill-primary-bg: #ffffff;
   --pill-primary-hover: rgb(255 255 255 / 0.9);
@@ -204,6 +206,7 @@
   --hero-note: #5d6880;
   --badge-new-bg: #2f62f5;
   --badge-new-ring: transparent;
+  --li-word: #0a66c2;
   --pill-primary-bg: #0a0f1f;
   --pill-primary-hover: #1a2133;
   --pill-primary-fg: #ffffff;
