@@ -259,3 +259,15 @@ Placeholder SVGs + generator removed. All 30 sample banners (EN + FR) re-rendere
 - Showcase people rebuilt with the faithful pipeline (lossless WebP, PEOPLE_V 5); 30 landing samples re-rendered at
   WebP q92 (all pass the art director).
 - Open question for the owner: hard straight edges where a photo ends (frame/canvas cut) — fades are now forbidden.
+
+## Client logos fix (2026-12-20)
+- Bug (reported): uploaded logos never showed. The Studio guardrails cut every logo entry to 24 chars, so an uploaded
+  logo's URL became `http://localhost:3300/ap` → 404 → empty row in the panel, nothing in the banner. Image URLs now
+  stay whole (`isLogoImage` shared by template, panel and guardrails); a broken image says so in the panel.
+- Found while testing all 12 styles: long names ran into the eyebrow/headline (4 logos) or behind the head (Classic +
+  photo); Editorial Blush's arc marker sat on the logo row. Now the row is fitted (trailing logos hidden, Studio message),
+  the arc drops below a used top-left zone, logos are a little larger (24 px type / 32 px images, ~65 %).
+- Proof: e2e/studio-logos.spec.ts (upload → visible, loaded, URL whole, survives reload, no 404; long names never reach
+  the text column + message), 84-render logo matrix (12 styles × 7 cases) all pass and reviewed, render:test 228/228,
+  landing samples re-rendered (30/30).
+

@@ -18,7 +18,7 @@ import { baseBackground, GrainLayer, LightingLayers } from "./lighting/Backgroun
 import { adjustLighting, resolveLighting, type Lighting } from "./lighting/engine";
 import type { Dir, Lang } from "./i18n";
 import { isolateDir, scriptTypography, typeset, type ScriptTypography } from "./typography";
-import { bannerContent, type AvatarsContent, type StatItem } from "./content";
+import { bannerContent, isLogoImage, type AvatarsContent, type StatItem } from "./content";
 import { SpecialDecorLayer } from "./decor";
 
 type Props = { data: BannerSpec; theme: Theme; debug?: boolean };
@@ -160,7 +160,9 @@ export function BannerTemplate({ data, theme, debug }: Props) {
   // required-but-broken logo fails the art director's required-elements check.
   const [logoState, setLogoState] = useState<"loading" | "ok" | "error">(data.brand?.logo ? "loading" : "error");
   const [decorReady, setDecorReady] = useState(true);
-  const ready = fitted && photoDone && decorReady && (!data.brand?.logo || logoState !== "loading");
+  /** The top-left client-logo row has been fitted (images decoded, trailing logos that don't fit hidden). */
+  const [logosFitted, setLogosFitted] = useState(!content.logos);
+  const ready = fitted && photoDone && decorReady && logosFitted && (!data.brand?.logo || logoState !== "loading");
   const textLeft = data.layout === "text-left";
   // Seeded lighting (no seed → the preset's canonical look). The engine reasons in a frame where
   // the person is at the start and the text at the end: mirrored for RTL, mirrored again for
@@ -312,7 +314,8 @@ export function BannerTemplate({ data, theme, debug }: Props) {
       {/* ── Style-specific decor: part of the BACKGROUND (measured by the light/contrast check). ── */}
       {theme.special && !textLeft && (
         <SpecialDecorLayer kind={theme.special.kind} intensity={theme.special.intensity} theme={theme} lighting={lighting}
-          spec={data} colStart={geo.colStart} photoEnd={geo.photoEnd} hasPhoto={!!photo} onReady={setDecorReady} />
+          spec={data} colStart={geo.colStart} photoEnd={geo.photoEnd} hasPhoto={!!photo} onReady={setDecorReady}
+          topLeft={!!(content.logos || data.brand?.logo || (avatarsAt === "lead" && content.avatars))} />
       )}
 
       {/* Grain kills gradient banding. It sits BEHIND the person and the text (fidelity rule:
@@ -332,7 +335,7 @@ export function BannerTemplate({ data, theme, debug }: Props) {
 
         {/* ── Top-left zone (free space above the profile photo) ── */}
         {!textLeft && <TopLeft data={data} theme={theme} ty={ty} logos={content.logos} rolePill={avatarsAt === "lead" && !!content.avatars} narrow={personTopLeft}
-          logoState={logoState} onLogo={setLogoState} />}
+          maxWidth={personTopLeft ? TOP_LEFT_NARROW : geo.colStart - TOP_LEFT_X - TOP_LEFT_GAP} logoState={logoState} onLogo={setLogoState} onLogosFitted={setLogosFitted} />}
 
         {/* ── Text column ──────────────────────────────────────── */}
         <div ref={columnRef} data-column="" style={{
@@ -558,17 +561,54 @@ const AVATAR_FILLS = [
 ];
 
 /** Company logo (brand lock), then the client-logos row or the role pill. */
-function TopLeft({ data, theme, ty, logos, rolePill, narrow, logoState, onLogo }: {
+function TopLeft({ data, theme, ty, logos, rolePill, narrow, maxWidth, logoState, onLogo, onLogosFitted }: {
   data: BannerSpec; theme: Theme; ty: ScriptTypography; logos?: string[]; rolePill: boolean;
   /** The person's head shares the zone (Classic + photo): at most 2 logos, ≤ 270 px. */
   narrow?: boolean;
+  /** Room before the text column (or the head): the row never runs into the eyebrow/headline. */
+  maxWidth: number;
   logoState: "loading" | "ok" | "error"; onLogo: (s: "ok" | "error") => void;
+  onLogosFitted: (fitted: boolean) => void;
 }) {
   const logo = data.brand?.logo;
-  const rest = logos ? <LogoRow items={narrow ? logos.slice(0, data.brand?.logo ? 1 : 2) : logos} theme={theme} narrow={narrow} /> : rolePill ? <RolePill data={data} theme={theme} ty={ty} /> : null;
-  if (!logo) return rest && <div style={TOP_LEFT_BOX}>{rest}</div>;
+  const items = logos ? (narrow ? logos.slice(0, data.brand?.logo ? 1 : 2) : logos).slice(0, 4) : undefined;
+  const boxRef = useRef<HTMLDivElement>(null);
+  // Client-logo images report when they've decoded (or failed): only then are widths final.
+  // Keyed by URL (not index), so a cached image that settles during the first render is never forgotten.
+  const [settled, setSettled] = useState<ReadonlySet<string>>(() => new Set());
+  const onImg = (src: string) => setSettled((s) => (s.has(src) ? s : new Set(s).add(src)));
+  const imgsDone = (items ?? []).filter(isLogoImage).every((src) => settled.has(src));
+  const itemsKey = items?.join("\u0001") ?? "";
+  const [shown, setShown] = useState(items?.length ?? 0);
+  // Fit: drop trailing logos (never the first) until the row fits `maxWidth`, like the chips row.
+  useLayoutEffect(() => {
+    if (!items) { onLogosFitted(true); return; }
+    if (!imgsDone) { onLogosFitted(false); return; }
+    let cancelled = false;
+    onLogosFitted(false);
+    (async () => {
+      await document.fonts.ready;
+      const box = boxRef.current;
+      if (cancelled || !box) return;
+      const els = Array.from(box.querySelectorAll<HTMLElement>("[data-logo-item]"));
+      els.forEach((el) => (el.style.display = ""));
+      // Unscaled layout widths (offsetWidth ignores CSS transforms: correct in scaled previews too).
+      const over = () => box.scrollWidth > maxWidth + 1;
+      let k = els.length;
+      while (k > 1 && over()) els[--k].style.display = "none";
+      setShown(k);
+      onLogosFitted(true);
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [itemsKey, imgsDone, maxWidth, narrow, !!logo, logoState]);
+  const rest = items ? <LogoRow items={items} shown={shown} theme={theme} narrow={narrow} onImg={onImg} maxItem={maxWidth} />
+    : rolePill ? <RolePill data={data} theme={theme} ty={ty} /> : null;
+  // data-logos-shown: the Studio tells the user when trailing logos were hidden (they didn't fit).
+  const shownAttr = items ? { "data-logos-shown": shown, "data-logos-total": items.length } : {};
+  if (!logo) return rest && <div ref={boxRef} {...shownAttr} style={{ ...TOP_LEFT_BOX, maxWidth: items ? maxWidth : undefined }}>{rest}</div>;
   return (
-    <div style={{ ...TOP_LEFT_BOX, gap: 20 }}>
+    <div ref={boxRef} {...shownAttr} style={{ ...TOP_LEFT_BOX, gap: 20 }}>
       {logoState !== "error" && (
         // eslint-disable-next-line @next/next/no-img-element
         <img src={logo} alt={data.brand?.name ?? ""} {...(logoState === "ok" ? qa("brand-logo", "box") : {})}
@@ -583,22 +623,34 @@ function TopLeft({ data, theme, ty, logos, rolePill, narrow, logoState, onLogo }
   );
 }
 
+/** Classic + photo: the head starts at x ≈ 500 at the logo row's height. */
+const TOP_LEFT_NARROW = 270;
+/** Air between the top-left row and the text column. */
+const TOP_LEFT_GAP = 28;
 const TOP_LEFT_BOX: CSSProperties = { position: "absolute", insetInlineStart: TOP_LEFT_X, top: 46, display: "flex", alignItems: "center" };
 
-/** Client logos as one-colour silhouettes at ~60 % (white on dark styles, ink on light ones). */
-function LogoRow({ items, theme, narrow }: { items: string[]; theme: Theme; narrow?: boolean }) {
+/** Client logos as one-colour silhouettes at ~65 % (white on dark styles, ink on light ones). */
+function LogoRow({ items, shown, theme, narrow, onImg, maxItem }: {
+  items: string[]; shown: number; theme: Theme; narrow?: boolean; onImg: (src: string) => void;
+  /** A single name longer than the room is cut with an ellipsis (it never runs into the text). */
+  maxItem: number;
+}) {
   const light = theme.polarity === "light";
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 28, maxWidth: narrow ? 270 : undefined }}>
-      {items.slice(0, 4).map((l, i) => /^(https?:|data:)/.test(l) ? (
+    <div style={{ display: "flex", alignItems: "center", gap: 24 }}>
+      {items.map((l, i) => isLogoImage(l) ? (
         // eslint-disable-next-line @next/next/no-img-element
-        <img key={i} src={l} alt="" {...qa("logo", "box")} style={{
-          height: 30, width: "auto", maxWidth: narrow ? 120 : 150, objectFit: "contain", display: "block",
-          filter: light ? "brightness(0)" : "brightness(0) invert(1)", opacity: light ? 0.55 : 0.62,
+        <img key={i} src={l} alt="" data-logo-item {...qa("logo", "box")}
+          // complete is also true for an image that settled before hydration (onLoad never fires then).
+          ref={(el) => { if (el?.complete) onImg(l); }} onLoad={() => onImg(l)} onError={() => onImg(l)}
+          style={{ display: i >= shown ? "none" : "block",
+          height: 32, width: "auto", maxWidth: narrow ? 110 : 140, objectFit: "contain", flexShrink: 0,
+          filter: light ? "brightness(0)" : "brightness(0) invert(1)", opacity: light ? 0.62 : 0.7,
         }} />
       ) : (
-        <bdi key={i} dir={isolateDir(l)} {...qa("logo", "text")} style={{
-          fontSize: 22, fontWeight: 700, letterSpacing: isolateDir(l) === "rtl" ? 0 : "-0.035em", color: theme.colors.text, opacity: light ? 0.6 : 0.66, whiteSpace: "nowrap",
+        <bdi key={i} dir={isolateDir(l)} data-logo-item {...qa("logo", "text")} style={{
+          display: i >= shown ? "none" : "block", flexShrink: 0, maxWidth: maxItem, overflow: "hidden", textOverflow: "ellipsis",
+          fontSize: narrow ? 22 : 24, fontWeight: 700, letterSpacing: isolateDir(l) === "rtl" ? 0 : "-0.035em", color: theme.colors.text, opacity: light ? 0.66 : 0.72, whiteSpace: "nowrap",
         }}>{l}</bdi>
       ))}
     </div>

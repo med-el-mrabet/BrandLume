@@ -24,6 +24,9 @@ export type BannerContent = {
   avatarsAt: "lead" | "row";
 };
 
+/** A client logo is an uploaded/linked IMAGE (http(s) or data:image URL) or else a NAME set in type. */
+export const isLogoImage = (s: string) => /^(https?:\/\/|data:image\/)/i.test(s.trim());
+
 /** The user's content, whatever the style (legacy `proof` merged in). */
 export function rawContent(spec: Pick<BannerSpec, "proof" | "avatars" | "logos" | "stats">) {
   const p = spec.proof;

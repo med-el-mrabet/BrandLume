@@ -7,7 +7,7 @@ import {
   ArrowDown, ArrowUp, Brush, Eraser, Globe, ImagePlus, Plus, RefreshCw, RotateCcw, Shuffle, Sparkles, Trash2, Undo2, Upload, X,
 } from "lucide-react";
 import {
-  adjustLighting, Banner, BANNER_H, BANNER_W, generateColors, getTheme, matchLightingGains, MatchLightFilter, newLightSeed, PRESET_OPTIONS, profileFaceBox, PROFILE_FRAME_Y, rangePos,
+  adjustLighting, Banner, BANNER_H, BANNER_W, generateColors, getTheme, isLogoImage, matchLightingGains, MatchLightFilter, newLightSeed, PRESET_OPTIONS, profileFaceBox, PROFILE_FRAME_Y, rangePos,
   resolveLighting, resolveTheme, Scaled, themes, type BannerSpec, type BannerSpecInput, type BrandPalette, type HeadlinePart,
 } from "@banner/templates";
 import { Button } from "@/components/ui/button";
@@ -183,8 +183,45 @@ export function ContentPanel({ store, projectId, about, focus }: { store: Studio
   );
 }
 
+/** An uploaded logo in the list: shown as it will appear (one colour), or a clear "couldn't load" state. */
+function LogoImageRow({ src }: { src: string }) {
+  const t = useTranslations("studio.content");
+  const [broken, setBroken] = React.useState(false);
+  return (
+    <div className={cn("flex h-9 min-w-0 flex-1 items-center gap-2 rounded-lg border px-2.5", broken ? "border-danger/50 bg-danger/10" : "border-line-strong bg-[#101320]")}>
+      {broken ? (
+        <span className="truncate text-xs text-danger">{t("logoBroken")}</span>
+      ) : (
+        // eslint-disable-next-line @next/next/no-img-element
+        <img src={src} alt={t("logoImage")} onError={() => setBroken(true)} className="h-5 w-auto max-w-[140px] object-contain opacity-70 [filter:brightness(0)_invert(1)]" />
+      )}
+      <span className={cn("ms-auto shrink-0 text-2xs", broken ? "text-danger/80" : "text-white/50")}>{t("logoImage")}</span>
+    </div>
+  );
+}
+
+/** How many client logos the banner on the stage actually shows (trailing ones are hidden when they don't fit). */
+function useLogosShown(): { shown: number; total: number } | null {
+  const [v, setV] = React.useState<{ shown: number; total: number } | null>(null);
+  React.useEffect(() => {
+    // Observe the whole document: the stage may mount after this panel.
+    const read = () => {
+      const el = document.querySelector<HTMLElement>('[data-testid="banner-stage"] [data-logos-shown]');
+      const next = el ? { shown: Number(el.dataset.logosShown), total: Number(el.dataset.logosTotal) } : null;
+      setV((p) => (p?.shown === next?.shown && p?.total === next?.total ? p : next));
+    };
+    read();
+    const mo = new MutationObserver(read);
+    mo.observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ["data-logos-shown", "data-logos-total"] });
+    return () => mo.disconnect();
+  }, []);
+  return v;
+}
+
 function LogosEditor({ store, projectId }: { store: StudioStore; projectId: string }) {
   const t = useTranslations("studio.content");
+  const fit = useLogosShown();
+  const hidden = fit && fit.total === (store.doc.banner.proof as { items: string[] }).items.filter((s) => s.trim()).length ? fit.total - fit.shown : 0;
   const proof = store.doc.banner.proof as { type: "logos"; items: string[] };
   const [busy, setBusy] = React.useState(false);
   const set = (items: string[]) => store.update((d) => ({ ...d, banner: { ...d.banner, proof: items.length ? { type: "logos", items } : undefined } }), "logos");
@@ -205,13 +242,7 @@ function LogosEditor({ store, projectId }: { store: StudioStore; projectId: stri
     <div id="panel-logos" className="flex flex-col gap-1.5">
       {proof.items.map((l, i) => (
         <div key={i} className="flex items-center gap-1.5">
-          {/^https?:/.test(l) ? (
-            <div className="flex h-9 flex-1 items-center gap-2 rounded-lg border border-line-strong bg-[#101320] px-2.5">
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src={l} alt="" className="h-5 w-auto max-w-[120px] object-contain opacity-60 [filter:brightness(0)_invert(1)]" />
-              <span className="ms-auto text-2xs text-white/50">{t("logoImage")}</span>
-            </div>
-          ) : (
+          {isLogoImage(l) ? <LogoImageRow src={l} /> : (
             <Input aria-label={t("logoN", { n: i + 1 })} value={l} maxLength={LIMITS.logo} className="h-9" onChange={(e) => set(proof.items.map((x, k) => (k === i ? e.target.value : x)))} />
           )}
           <Button size="icon-sm" variant="ghost" aria-label={t("removeLogo")} onClick={() => set(proof.items.filter((_, k) => k !== i))}><Trash2 /></Button>
@@ -228,6 +259,9 @@ function LogosEditor({ store, projectId }: { store: StudioStore; projectId: stri
             </span>
           </label>
         </div>
+      )}
+      {hidden > 0 && (
+        <p role="status" className="rounded-lg border border-warning/40 bg-warning/10 px-2.5 py-2 text-xs text-fg">{t("logosHidden", { n: hidden })}</p>
       )}
       <p className="text-xs text-subtle">{t("logosHint")}</p>
     </div>

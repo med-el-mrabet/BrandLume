@@ -33,7 +33,7 @@ export default defineConfig({
     { name: "audit", testMatch: /dead-buttons\.spec/, grepInvert: /my designs/ },
     // My designs deletes projects: it runs after the other audit pages, never alongside them.
     { name: "audit-designs", testMatch: /dead-buttons\.spec/, grep: /my designs/, dependencies: ["audit"] },
-    { name: "e2e", testMatch: /(studio-e2e|quickstart-404|studio-keys)\.spec/ },
+    { name: "e2e", testMatch: /(studio-e2e|quickstart-404|studio-keys|studio-logos)\.spec/ },
   ],
   webServer: [
     {

@@ -460,6 +460,11 @@
       "matchAfter": "Matched",
       "matchCompare": "Compare your original photo with matched lighting",
       "dialogHint": "We remove the background and place you in your design. We never retouch your face."
+    },
+    "content": {
+      "logosHint": "Logos are shown in one colour (white on dark styles, ink on light ones) so every brand sits together. For an image, a PNG with a transparent background works best. Logos that don't fit are hidden, never squeezed.",
+      "logoBroken": "This logo couldn't load: delete it and upload it again.",
+      "logosHidden": "{n, plural, one {# logo doesn't fit next to your text, so it's hidden.} other {# logos don't fit next to your text, so they're hidden.}} Shorter names or fewer logos show them all."
     }
   },
   "designs": {

@@ -129,6 +129,11 @@ Adding / changing a style:
 ### Layout zones (learned from references/Banners)
 - **Top-left** (x 214, y 46: inside the mobile crop, above the photo): logo row (`proof.type = "logos"`) or the role as a glass pill
   (when `proof.type = "avatars"`). Never empty space if there's something to put there.
+  Client logos = names (24 px type) or uploaded images (`isLogoImage`: http(s)/data:image URL, 32 px tall), one colour at
+  ~65 %. The row is FITTED like the chips: it must end 28 px before the text column (270 px max when the head shares the
+  zone); trailing logos that don't fit are hidden (never the first; a single too-long name gets an ellipsis), reported as
+  `data-logos-shown/total` and explained in the Studio. Guardrails cap names at 24 chars but never cut an image URL.
+  Decor keeps clear of a used top-left zone (`topLeft` prop; Editorial's arc frame drops below it).
 - **Above the headline**: avatar proof line ("+50 TEAMS SUPPORTED") when present, otherwise the eyebrow.
 - **Bottom row**: chips → stats grouped in ONE glass bar → CTA.
 - Lighting reads as a wide soft band of light through the gap between avatar and text, not a thin streak;

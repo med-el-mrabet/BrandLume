@@ -6,7 +6,7 @@ export * from "./typography";
 export { Banner } from "./Banner";
 export { BannerTemplate, BannerMidnightGlow, layoutGeometry, personBox, type Geometry } from "./BannerTemplate";
 export { cutoutSrc, cutoutCanvas, photoLightOptions, matchLightingGains, MatchLightFilter, Person, personLoadKeys } from "./photo";
-export { bannerContent, rawContent, isDecorOn, type BannerContent } from "./content";
+export { bannerContent, rawContent, isDecorOn, isLogoImage, type BannerContent } from "./content";
 export * from "../styles";
 export { themes, getTheme, PRESET_OPTIONS, type PresetOptions, type PresetPalette } from "./themes";
 export type { Theme } from "./themes/types";

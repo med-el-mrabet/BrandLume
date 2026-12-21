@@ -615,11 +615,13 @@
       "uploadFailed": "Impossible d'envoyer ce logo.",
       "logoImage": "Image",
       "logoNew": "Entreprise",
-      "logosHint": "Les logos sont affichés en blanc à 60 % pour que toutes les marques s'accordent.",
+      "logosHint": "Les logos sont affichés d'une seule couleur (blanc sur les styles sombres, encre sur les clairs) pour que toutes les marques s'accordent. Pour une image, un PNG à fond transparent donne le meilleur résultat. Les logos qui ne tiennent pas sont masqués, jamais écrasés.",
       "cta": "Bouton",
       "ctaToggle": "Afficher un bouton",
       "ctaLabel": "Texte du bouton",
-      "ctaOff": "Pas de bouton. Un appel à l'action clair aide souvent."
+      "ctaOff": "Pas de bouton. Un appel à l'action clair aide souvent.",
+      "logoBroken": "Ce logo n'a pas pu se charger : supprimez-le et importez-le à nouveau.",
+      "logosHidden": "{n, plural, one {# logo ne tient pas à côté de votre texte : il est masqué.} other {# logos ne tiennent pas à côté de votre texte : ils sont masqués.}} Des noms plus courts ou moins de logos les affichent tous."
     },
     "style": {
       "preset": "Style",

@@ -5,7 +5,7 @@
  * auto-fit (78→34 px, ≤ 2 lines), locked hierarchy, chips dropped until the row fits, text
  * column fixed outside every hidden zone, and the theme generator lifting colours to contrast.
  */
-import type { BannerSpecInput, HeadlinePart } from "@banner/templates";
+import { isLogoImage, type BannerSpecInput, type HeadlinePart } from "@banner/templates";
 import type { StudioDoc } from "./types";
 
 /** A note = i18n key under "studio.guard" + values. */
@@ -73,7 +73,9 @@ function guardBanner(b: BannerSpecInput, notes: GuardNote[]): BannerSpecInput {
   if (chips.length > LIMITS.chips) notes.push({ key: "chipsMax", values: { max: LIMITS.chips } });
   out.chips = [...new Set(chips)].slice(0, LIMITS.chips).map((c) => trim(c, LIMITS.chip, "chip", notes)!);
   if (out.proof?.type === "logos") {
-    const items = out.proof.items.map((s) => s.trim()).filter(Boolean).slice(0, 4).map((s) => s.slice(0, LIMITS.logo));
+    // Names are capped; an uploaded logo is a URL and must stay whole (cutting it broke the image).
+    const items = out.proof.items.map((s) => s.trim()).filter(Boolean).slice(0, 4)
+      .map((s) => (isLogoImage(s) ? s.slice(0, 2048) : s.slice(0, LIMITS.logo)));
     out.proof = items.length ? { type: "logos", items } : undefined;
   } else if (out.proof?.type === "stats") {
     const items = out.proof.items.filter((s) => s.value.trim() || s.label.trim()).slice(0, 3)

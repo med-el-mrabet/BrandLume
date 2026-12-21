@@ -29,6 +29,8 @@ type DecorProps = {
   photoEnd: boolean;
   /** A cutout stands in the banner (at the inline start unless photoEnd). */
   hasPhoto: boolean;
+  /** Something (client logos, brand logo, role pill) sits in the top-left zone: decor keeps clear of it. */
+  topLeft?: boolean;
   onReady: (ready: boolean) => void;
 };
 
@@ -509,22 +511,27 @@ function Collage({ theme, lighting, intensity, colStart, spec, hasPhoto, photoEn
 
 /* ── Editorial (Editorial Blush): hairline rules, an arc frame and annotation dots ── */
 
-function Editorial({ theme, lighting, intensity, colStart, spec, hasPhoto, photoEnd }: DecorProps) {
+function Editorial({ theme, lighting, intensity, colStart, spec, hasPhoto, photoEnd, topLeft }: DecorProps) {
   const k = lightColors(theme, lighting);
   const ink = theme.polarity === "light" ? "rgba(60, 14, 28," : "rgba(255,255,255,";
-  const cx = hasPhoto && !photoEnd ? 600 : 400;
+  const photoStart = hasPhoto && !photoEnd;
+  const cx = photoStart ? 600 : 400;
+  // Without a person at the start the frame's top (and its marker) would cut through the top-left
+  // logo row / role pill (y 46–80): drop the frame below it, a little smaller.
+  const low = !photoStart && topLeft;
+  const cy = low ? 292 : 236, r = low ? 168 : 190, r2 = low ? 202 : 232;
   const a = 0.55 + 0.45 * intensity;
   return (
     <svg width={BANNER_W} height={BANNER_H} viewBox={`0 0 ${BANNER_W} ${BANNER_H}`}
       style={{ position: "absolute", inset: 0, ...mirror(spec), ...fadeBefore(colStart, 200) }}>
       <g opacity={a} fill="none">
-        <circle cx={cx} cy={236} r={190} stroke={`${ink}0.22)`} strokeWidth={1.2} />
-        <path d={`M ${cx - 190} 236 A 190 190 0 0 1 ${cx} 46`} stroke={k.accent} strokeWidth={2} opacity={0.6} />
-        <circle cx={cx} cy={236} r={232} stroke={`${ink}0.16)`} strokeWidth={1} strokeDasharray="2 6" />
+        <circle cx={cx} cy={cy} r={r} stroke={`${ink}0.22)`} strokeWidth={1.2} />
+        <path d={`M ${cx - r} ${cy} A ${r} ${r} 0 0 1 ${cx} ${cy - r}`} stroke={k.accent} strokeWidth={2} opacity={0.6} />
+        <circle cx={cx} cy={cy} r={r2} stroke={`${ink}0.16)`} strokeWidth={1} strokeDasharray="2 6" />
         <line x1={0} y1={30} x2={colStart} y2={30} stroke={`${ink}0.12)`} strokeWidth={1} />
         <line x1={0} y1={BANNER_H - 22} x2={colStart} y2={BANNER_H - 22} stroke={`${ink}0.1)`} strokeWidth={1} />
         {/* Marker at the END of the accent arc (reads as its endpoint, never as a stray dot). */}
-        <circle cx={cx} cy={46} r={4.5} fill={k.accent} stroke="none" opacity={0.85} />
+        <circle cx={cx} cy={cy - r} r={4.5} fill={k.accent} stroke="none" opacity={0.85} />
       </g>
     </svg>
   );

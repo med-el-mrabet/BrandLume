@@ -615,11 +615,13 @@
       "uploadFailed": "We couldn't upload that logo.",
       "logoImage": "Image",
       "logoNew": "Company",
-      "logosHint": "Logos are shown in white at 60% so every brand sits together.",
+      "logosHint": "Logos are shown in one colour (white on dark styles, ink on light ones) so every brand sits together. For an image, a PNG with a transparent background works best. Logos that don't fit are hidden, never squeezed.",
       "cta": "Button",
       "ctaToggle": "Show a button",
       "ctaLabel": "Button text",
-      "ctaOff": "No button. A clear call to action usually helps."
+      "ctaOff": "No button. A clear call to action usually helps.",
+      "logoBroken": "This logo couldn't load: delete it and upload it again.",
+      "logosHidden": "{n, plural, one {# logo doesn't fit next to your text, so it's hidden.} other {# logos don't fit next to your text, so they're hidden.}} Shorter names or fewer logos show them all."
     },
     "style": {
       "preset": "Style",
