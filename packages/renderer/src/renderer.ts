@@ -29,6 +29,20 @@ export type RendererOptions = {
 };
 
 /**
+ * The render browser may only load the web app itself (BASE_URL, and the public APP_ORIGIN that
+ * file URLs in specs use). Every other host goes to a closed proxy port and fails at once, so a
+ * spec can't make the engine fetch internal services or the cloud metadata endpoint.
+ * Loopback is always direct in Chromium (it is the web app's own address in our setups).
+ */
+export function renderProxy(baseUrl: string) {
+  const hosts = new Set<string>([new URL(baseUrl).host, new URL(baseUrl).hostname]);
+  for (const o of [process.env.APP_ORIGIN, ...(process.env.RENDER_ALLOWED_ORIGINS ?? "").split(",")]) {
+    try { if (o?.trim()) { const u = new URL(o.trim()); hosts.add(u.host); hosts.add(u.hostname); } } catch { /* ignore a bad entry */ }
+  }
+  return { server: "http://127.0.0.1:9", bypass: [...hosts].join(",") };
+}
+
+/**
  * Spec JSON → PNG at 2×. Output is content-addressed: identical specs (same templates)
  * return the cached file without launching a page.
  */
@@ -51,7 +65,7 @@ export class Renderer {
   private async getPage(): Promise<Page> {
     if (this.page) return this.page;
     if (this.autoStart) this.server = await ensureWebServer(this.baseUrl);
-    this.browser = await chromium.launch();
+    this.browser = await chromium.launch({ proxy: renderProxy(this.baseUrl) });
     this.page = await this.browser.newPage({
       viewport: { width: BANNER_W, height: BANNER_H },
       deviceScaleFactor: RENDER_SCALE,

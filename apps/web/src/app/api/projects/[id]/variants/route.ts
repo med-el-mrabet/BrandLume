@@ -4,6 +4,7 @@ import { updateProject } from "@/server/projects";
 import { writeCopy } from "@/server/copy";
 import { fallbackVariants, generateTop3 } from "@/server/variants";
 import { sse, withProject } from "@/server/http";
+import { limit } from "@/server/security";
 import { EngineDown, engineUrlFor } from "@/server/engine";
 import { headlineParts } from "@/lib/studio/copy";
 import { checkCopy, CopyDraft, type Copy } from "@banner/art-director";
@@ -20,6 +21,8 @@ export const maxDuration = 300;
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
+  const limited = limit(req, "heavy");
+  if (limited) return limited;
   const about = p.about;
   const body = (await req.json().catch(() => ({}))) as { style?: string; brand?: BrandInput; lightSeed?: number; copy?: Copy };
   // Copy the client already fetched (quick start prefetch) is reused if it still passes the rules.

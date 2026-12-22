@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { writeCopy } from "@/server/copy";
 import { fail, withProject } from "@/server/http";
+import { limit } from "@/server/security";
 import type { About } from "@/lib/studio/types";
 import { headlineParts } from "@/lib/studio/copy";
 
@@ -14,6 +15,8 @@ export const maxDuration = 180;
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
+  const limited = limit(req, "heavy");
+  if (limited) return limited;
   const body = (await req.json().catch(() => ({}))) as { about?: About; style?: string };
   const about = body.about ?? p.about;
   if (!about) return fail(400, "no_profile", "Tell us a little about you first.");

@@ -1,6 +1,8 @@
 import "server-only";
-import { lookup } from "node:dns/promises";
-import { isIP } from "node:net";
+import { lookup as lookupCb, type LookupAddress } from "node:dns";
+import http from "node:http";
+import https from "node:https";
+import { isIP, type LookupFunction } from "node:net";
 import sharp from "sharp";
 
 /** Brand colours from a logo image (or a website's icon / theme colour) → theme generator input. */
@@ -44,48 +46,109 @@ export async function paletteFromImage(buf: Buffer): Promise<{ base: string; acc
 
 /* ── Website → icon / theme colour, with an SSRF guard ─────────────── */
 
-function privateIp(ip: string) {
-  if (ip.includes(":")) return ip === "::1" || /^f[cd]/i.test(ip) || /^fe80/i.test(ip) || ip.startsWith("::ffff:127.");
+/** Message safe to show the user (anything else becomes a generic message). */
+export class BrandFetchError extends Error {}
+
+/** Loopback, private, link-local, CGNAT, multicast, reserved, and IPv4-mapped forms of these. */
+export function privateIp(ip: string): boolean {
+  const v = isIP(ip);
+  if (v === 6) {
+    const x = ip.toLowerCase();
+    const mapped = /^(?:0*:)*:?ffff:(\d+\.\d+\.\d+\.\d+)$/.exec(x)?.[1];
+    if (mapped) return privateIp(mapped);
+    const hexMapped = /^(?:0*:)*:?ffff:([0-9a-f]{1,4}):([0-9a-f]{1,4})$/.exec(x);
+    if (hexMapped) {
+      const n = (parseInt(hexMapped[1], 16) << 16) | parseInt(hexMapped[2], 16);
+      return privateIp([n >>> 24, (n >>> 16) & 255, (n >>> 8) & 255, n & 255].join("."));
+    }
+    return x === "::" || x === "::1" || /^f[cd]/.test(x) || /^fe[89ab]/.test(x) || /^ff/.test(x) || /^64:ff9b:/.test(x) || /^2001:(db8|0?:)/.test(x) || x.startsWith("::");
+  }
+  if (v !== 4) return true;
   const [a, b] = ip.split(".").map(Number);
-  return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || a >= 224;
+  return a === 0 || a === 10 || a === 127 || (a === 100 && b >= 64 && b <= 127) || (a === 169 && b === 254)
+    || (a === 172 && b >= 16 && b <= 31) || (a === 192 && b === 168) || (a === 192 && b === 0)
+    || (a === 198 && (b === 18 || b === 19)) || a >= 224;
 }
 
-async function guardedFetch(raw: string, accept: string): Promise<Response> {
-  let url = new URL(raw);
-  for (let hop = 0; hop < 4; hop++) {
-    if (!/^https?:$/.test(url.protocol)) throw new Error("Only http(s) links are supported.");
+/** DNS answer checked at CONNECT time (no rebinding between the check and the request). */
+const guardedLookup: LookupFunction = (host, opts, cb) => {
+  lookupCb(host, { ...opts, all: true }, (err, addrs) => {
+    if (err) return cb(err, "", 4);
+    const list = addrs as LookupAddress[];
+    if (!list.length || list.some((a) => privateIp(a.address))) return cb(new BrandFetchError("That address isn't reachable."), "", 4);
+    if ((opts as { all?: boolean }).all) return (cb as unknown as (e: null, a: LookupAddress[]) => void)(null, list);
+    cb(null, list[0].address, list[0].family);
+  });
+};
+
+type Fetched = { status: number; url: URL; type: string; body: Buffer; truncated: boolean };
+
+/** One GET with the guard, a timeout and a size cap; redirects are followed by the caller. */
+function getOnce(url: URL, accept: string, maxBytes: number): Promise<Fetched & { location?: string }> {
+  return new Promise((resolveP, reject) => {
     const host = url.hostname.replace(/^\[|\]$/g, "");
-    const addrs = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-    if (!addrs.length || addrs.some((a) => privateIp(a.address))) throw new Error("That address isn't reachable.");
-    const r = await fetch(url, { redirect: "manual", headers: { Accept: accept, "User-Agent": "BrandLume/1.0" }, signal: AbortSignal.timeout(8000) });
-    if (r.status >= 300 && r.status < 400 && r.headers.get("location")) { url = new URL(r.headers.get("location")!, url); continue; }
+    if (isIP(host) && privateIp(host)) return reject(new BrandFetchError("That address isn't reachable."));
+    const mod = url.protocol === "https:" ? https : http;
+    const req = mod.get(url, { headers: { Accept: accept, "User-Agent": "BrandLume/1.0" }, lookup: guardedLookup, timeout: 8000 }, (res) => {
+      const chunks: Buffer[] = [];
+      let size = 0, settled = false;
+      const done = (truncated: boolean) => {
+        if (settled) return;
+        settled = true;
+        resolveP({ status: res.statusCode ?? 0, url, type: String(res.headers["content-type"] ?? ""), body: Buffer.concat(chunks), truncated, location: res.headers.location });
+      };
+      res.on("data", (c: Buffer) => {
+        if (settled) return;
+        if (size + c.length > maxBytes) { chunks.push(c.subarray(0, maxBytes - size)); done(true); req.destroy(); return; }
+        size += c.length;
+        chunks.push(c);
+      });
+      res.on("end", () => done(false));
+      res.on("close", () => done(!res.complete));
+      res.on("error", (e) => { if (!settled) reject(e); });
+    });
+    req.on("timeout", () => req.destroy(new BrandFetchError("That site took too long to answer.")));
+    req.on("error", (e) => reject(e));
+  });
+}
+
+async function guardedFetch(raw: string, accept: string, maxBytes: number): Promise<Fetched> {
+  let url: URL;
+  try { url = new URL(raw); } catch { throw new BrandFetchError("That doesn't look like a website address."); }
+  for (let hop = 0; hop < 4; hop++) {
+    if (!/^https?:$/.test(url.protocol)) throw new BrandFetchError("Only http(s) links are supported.");
+    if (url.port && !["80", "443", "8080", "8443"].includes(url.port)) throw new BrandFetchError("That address isn't reachable.");
+    const r = await getOnce(url, accept, maxBytes);
+    if (r.status >= 300 && r.status < 400 && r.location) { url = new URL(r.location, url); continue; }
     return r;
   }
-  throw new Error("Too many redirects.");
+  throw new BrandFetchError("Too many redirects.");
 }
 
 export async function brandFromUrl(raw: string): Promise<{ base: string; accent: string; colors: string[]; logo?: Buffer } | null> {
-  const page = await guardedFetch(raw.startsWith("http") ? raw : `https://${raw}`, "text/html");
-  const html = (await page.text()).slice(0, 400_000);
+  const page = await guardedFetch(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`, "text/html", 400_000);
+  const html = page.body.toString("utf8");
   const attr = (tag: string, name: string) => new RegExp(`${name}\\s*=\\s*["']([^"']+)["']`, "i").exec(tag)?.[1];
   const tags = html.match(/<(meta|link)\b[^>]*>/gi) ?? [];
   const themeColor = tags.map((t) => (/name=["']theme-color["']/i.test(t) ? attr(t, "content") : undefined)).find((c) => c && /^#[0-9a-f]{6}$/i.test(c));
-  const iconHref = tags
-    .filter((t) => /rel=["'][^"']*(apple-touch-icon|icon)[^"']*["']/i.test(t))
-    .map((t) => attr(t, "href")).find(Boolean)
-    ?? tags.map((t) => (/property=["']og:image["']/i.test(t) ? attr(t, "content") : undefined)).find(Boolean)
-    ?? "/favicon.ico";
+  // Raster icons first (largest first: apple-touch-icon), SVG/ICO last (sharp can't read them), then og:image.
+  const icons = tags.filter((t) => /rel=["'][^"']*(apple-touch-icon|icon)[^"']*["']/i.test(t))
+    .map((t) => ({ href: attr(t, "href"), vector: /svg|\.ico\b/i.test(t), touch: /apple-touch-icon/i.test(t) }))
+    .filter((i): i is { href: string; vector: boolean; touch: boolean } => !!i.href && !i.vector)
+    .sort((a, b) => Number(b.touch) - Number(a.touch));
+  const ogImage = tags.map((t) => (/property=["']og:image["']/i.test(t) ? attr(t, "content") : undefined)).find(Boolean);
+  const candidates = [...new Set([...icons.map((i) => i.href), ...(ogImage ? [ogImage] : []), "/favicon.ico"])].slice(0, 3);
   let logo: Buffer | undefined;
   let fromIcon: Awaited<ReturnType<typeof paletteFromImage>> = null;
-  try {
-    const r = await guardedFetch(new URL(iconHref, page.url || raw).toString(), "image/*");
-    const type = r.headers.get("content-type") ?? "";
-    const len = Number(r.headers.get("content-length") ?? 0);
-    if (r.ok && /image\//.test(type) && !/svg|icon/.test(type) && len < 5_000_000) {
-      logo = Buffer.from(await r.arrayBuffer());
-      fromIcon = await paletteFromImage(logo);
-    }
-  } catch { /* icon is optional */ }
+  for (const href of candidates) {
+    try {
+      const r = await guardedFetch(new URL(href, page.url).toString(), "image/*", 5_000_000);
+      if (r.status === 200 && /image\//.test(r.type) && !/svg|icon/.test(r.type) && !r.truncated) {
+        fromIcon = await paletteFromImage(r.body);
+        if (fromIcon) { logo = r.body; break; }
+      }
+    } catch { /* this icon is optional: try the next one */ }
+  }
   if (fromIcon) return { ...fromIcon, base: themeColor ?? fromIcon.base, logo };
   if (themeColor) return { base: themeColor, accent: themeColor, colors: [themeColor] };
   return null;

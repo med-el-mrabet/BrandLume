@@ -3,17 +3,23 @@
 # engine  Playwright renders + scoring + art director. Shares web's network namespace, so the URLs the
 #         app writes into specs (APP_ORIGIN = http://localhost:3000) resolve inside the engine too.
 # vision  Photo pipeline (local open-source models, downloaded once into `vision-models`).
+# caddy   (profile "https") HTTPS in front of web, automatic Let's Encrypt certificate for $DOMAIN.
 # Optional: AI copy via Ollama (OLLAMA_URL); without it, copy is built from the user's own words.
+#
+# Public server: DOMAIN=banner.example.com APP_ORIGIN=https://banner.example.com WEB_BIND=127.0.0.1 \
+#                docker compose --profile https up -d --build
+# Only web (behind Caddy) is reachable from outside; engine and vision are never published.
 services:
   web:
     build: { context: ., target: web }
-    ports: ["3000:3000"]
+    # Behind Caddy set WEB_BIND=127.0.0.1 so port 3000 isn't reachable from outside.
+    ports: ["${WEB_BIND:-0.0.0.0}:3000:3000"]
     env_file: [{ path: .env, required: false }]
     environment:
       APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
       CONTACT_EMAIL: ${CONTACT_EMAIL:-}
       STORAGE_DIR: /data
-      ENGINE_URL: http://localhost:4200
+      ENGINE_URL: http://127.0.0.1:4200
       VISION_URL: http://vision:8100
     volumes: ["studio-data:/data"]
     depends_on: [vision]
@@ -25,6 +31,10 @@ services:
     environment:
       WEB_URL: http://localhost:3000
       ENGINE_PORT: "4200"
+      ENGINE_HOST: 127.0.0.1
+      # The render browser may load only the app (WEB_URL + APP_ORIGIN); outputs only inside /data.
+      APP_ORIGIN: ${APP_ORIGIN:-http://localhost:3000}
+      STORAGE_DIR: /data
     # Variants and kit exports are written straight into project storage: same volume, same path.
     volumes: ["studio-data:/data"]
     depends_on: [web]
@@ -38,7 +48,19 @@ services:
     volumes: ["vision-data:/data", "vision-models:/models"]
     restart: unless-stopped
 
+  caddy:
+    image: caddy:2
+    profiles: ["https"]
+    ports: ["80:80", "443:443", "443:443/udp"]
+    environment:
+      DOMAIN: ${DOMAIN:-localhost}
+    volumes: ["./deploy/Caddyfile:/etc/caddy/Caddyfile:ro", "caddy-data:/data", "caddy-config:/config"]
+    depends_on: [web]
+    restart: unless-stopped
+
 volumes:
+  caddy-data:
+  caddy-config:
   studio-data:
   vision-data:
   vision-models:

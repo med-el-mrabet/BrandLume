@@ -1,0 +1,18 @@
+# HTTPS front for BrandLume (docker compose --profile https). Certificate: automatic (Let's Encrypt).
+{$DOMAIN} {
+	encode zstd gzip
+	# Largest upload is a 15 MB photo; anything bigger is refused here, before the app.
+	request_body {
+		max_size 20MB
+	}
+	# Caddy writes the real client address into X-Forwarded-For (the app's rate limits use it).
+	reverse_proxy web:3000 {
+		# Progress streams (designs, photo, export) must not be buffered.
+		flush_interval -1
+	}
+}
+
+# Optional: redirect www to the bare domain.
+www.{$DOMAIN} {
+	redir https://{$DOMAIN}{uri} permanent
+}

@@ -2,6 +2,7 @@ import "server-only";
 import sharp from "sharp";
 import { fileUrl, storage } from "./storage";
 import { queue } from "./queue";
+import { projectKeyOf } from "./security";
 import type { PhotoAsset, ProcessedPhotoResult } from "@/lib/studio/types";
 
 export const VISION_URL = (process.env.VISION_URL ?? "http://localhost:8100").replace(/\/$/, "");
@@ -36,6 +37,7 @@ export async function processPhoto(
   projectId: string, asset: PhotoAsset, style: string, onStep: (e: StepEvent) => void, signal?: AbortSignal,
 ): Promise<ProcessedPhotoResult> {
   return queue("photo").enqueue(async () => {
+    if (!asset.originalKey.startsWith(`projects/${projectId}/`)) throw new PhotoError(410, "The uploaded photo is missing. Please upload it again.");
     const original = await storage.get(asset.originalKey);
     if (!original) throw new PhotoError(410, "The uploaded photo is missing. Please upload it again.");
     const form = new FormData();
@@ -45,7 +47,7 @@ export async function processPhoto(
     try {
       res = await fetch(`${VISION_URL}/process-photo/stream`, { method: "POST", body: form, signal });
     } catch {
-      throw new PhotoError(503, "The photo service isn't running. Start it with `pnpm dev`, or skip the photo for now.");
+      throw new PhotoError(503, "The photo service isn't available right now. Try again in a moment, or skip the photo for now.");
     }
     if (!res.ok || !res.body) throw new PhotoError(502, "Photo processing failed. Please try again.");
     let result: ProcessedPhotoResult | null = null;
@@ -98,7 +100,8 @@ export async function* readSSE(body: ReadableStream<Uint8Array>): AsyncGenerator
  * Erased areas become transparent; restored areas take their pixels from the aligned photo.
  */
 export async function applyTouchUp(projectId: string, p: ProcessedPhotoResult, mask: Buffer): Promise<ProcessedPhotoResult> {
-  const keyOf = (u?: string) => (u ? decodeURIComponent(new URL(u).pathname.replace(/^\/api\/files\//, "")) : null);
+  // Only this project's own files are ever read back.
+  const keyOf = (u?: string) => projectKeyOf(projectId, u);
   const load = async (u?: string) => {
     const k = keyOf(u);
     const b = k ? await storage.get(k) : null;

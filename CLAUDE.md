@@ -422,6 +422,21 @@ strings in `messages/en.json` + `fr.json` (same keys). Review loop: `studio-shot
 - In the app always `<Logo variant theme height />` (`src/components/brand/logo.tsx`, inline SVG, `theme="auto"` follows
   light/dark through `--logo-*` tokens, `href` makes it a link). `/design` → Brand shows every file, the rule and do/don't.
 
+## Public app security (apps/web — never weaken; `e2e/security.spec.ts` must stay green)
+- Every new API route: ownership via `withProject`/`ownedProject` (someone else's project = 404), a body
+  cap (`tooLarge`) before reading uploads, and a budget from `server/security.ts` (`limit(req, kind)`) for
+  anything that uploads, renders, processes or fetches. Client IP = `clientIp()` only (proxy-written hop).
+- The middleware refuses cross-site API changes (Origin check); don't exclude routes from it.
+- Never trust a URL or storage key from the browser: photo/file references must pass `photoIsOwn` /
+  `projectKeyOf` (this project's own files or a built-in sample). Server reads only `projects/<id>/…` keys.
+- Outbound fetches of user URLs go through `server/brand.ts` `guardedFetch` (public IPs checked at connect
+  time, ports 80/443/8080/8443, size + time caps). Error messages shown to users are our own wording only.
+- The engine listens on 127.0.0.1; its Chromium uses a dead proxy except for the app's own hosts
+  (`renderProxy`), and it writes only inside `STORAGE_DIR`. Don't add `--no-sandbox`-style shortcuts or
+  open it to other hosts.
+- Test hooks (`STUDIO_TEST_HOOKS`) work only outside production builds (`TEST_HOOKS`). Headers live in
+  `next.config.ts`; `/api/files` keeps its own sandbox CSP.
+
 ## Product constraints
 - Never scrape LinkedIn. Intake = user form or the user's own LinkedIn profile PDF export.
 - Users download and upload images to LinkedIn themselves (no API for member banners).

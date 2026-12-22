@@ -7,3 +7,6 @@ onlyBuiltDependencies:
   - unrs-resolver
 publicHoistPattern:
   - "*eslint*"
+# Security: Next pins an older PostCSS (build-time only, but keep the audit clean).
+overrides:
+  postcss: ^8.5.23

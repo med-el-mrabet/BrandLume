@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import { sse, withProject, fail } from "@/server/http";
+import { limit } from "@/server/security";
 import { EngineDown } from "@/server/engine";
 import { buildKit, cachedKit } from "@/server/export";
 
@@ -21,6 +22,8 @@ export async function POST(req: Request, { params }: { params: Promise<{ id: str
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
   if (!p.doc) return fail(409, "no_design", "Pick a design in the quick start first.");
+  const limited = limit(req, "heavy");
+  if (limited) return limited;
   const { force } = (await req.json().catch(() => ({}))) as { force?: boolean };
   return sse(async (send, signal) => {
     const cached = force ? null : await cachedKit(p);

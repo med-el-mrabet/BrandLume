@@ -2,6 +2,7 @@ import { NextResponse } from "next/server";
 import sharp from "sharp";
 import { fileUrl, storage } from "@/server/storage";
 import { fail, withProject } from "@/server/http";
+import { limit, tooLarge } from "@/server/security";
 
 export const runtime = "nodejs";
 
@@ -9,6 +10,9 @@ export const runtime = "nodejs";
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
+  if (tooLarge(req, 6 * 1024 * 1024)) return fail(413, "too_large", "That image is larger than 5 MB.");
+  const limited = limit(req, "upload");
+  if (limited) return limited;
   const file = (await req.formData().catch(() => null))?.get("file");
   if (!(file instanceof File)) return fail(400, "no_file", "Choose an image.");
   if (file.size > 5 * 1024 * 1024) return fail(413, "too_large", "That image is larger than 5 MB.");

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { createUser, findUserByEmail, rateLimited, signInAs, validEmail } from "@/server/auth";
 import { fail } from "@/server/http";
+import { clientIp } from "@/server/security";
 
 export const runtime = "nodejs";
 
 /** POST { name, email, password } → 201 { user }. Error codes: invalid_name|invalid_email|weak_password|email_taken|rate_limited. */
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = clientIp(req.headers);
   if (rateLimited(`signup:${ip}`)) return fail(429, "rate_limited", "Too many attempts. Please wait a few minutes.");
   const b = (await req.json().catch(() => ({}))) as { name?: string; email?: string; password?: string };
   const name = String(b.name ?? "").trim(), email = String(b.email ?? "").trim(), password = String(b.password ?? "");

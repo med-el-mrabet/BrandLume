@@ -1,6 +1,6 @@
 import {
   Alexandria, Anton, Aref_Ruqaa, Big_Shoulders, Bricolage_Grotesque, Cormorant_Garamond, DM_Sans, DM_Serif_Display, Fraunces, Geist,
-  IBM_Plex_Sans_Arabic, Instrument_Serif, Inter, Inter_Tight, Manrope, Newsreader, Outfit, Playfair_Display, Plus_Jakarta_Sans,
+  IBM_Plex_Sans_Arabic, Instrument_Serif, Inter, Inter_Tight, Manrope, Outfit, Playfair_Display, Plus_Jakarta_Sans,
   Sora, Space_Grotesk,
 } from "next/font/google";
 import localFont from "next/font/local";
@@ -36,7 +36,15 @@ const sora = Sora({ variable: "--font-sora", subsets: ["latin", "latin-ext"], we
 const outfit = Outfit({ variable: "--font-outfit", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700", "800"], preload: false });
 const bricolage = Bricolage_Grotesque({ variable: "--font-bricolage", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700", "800"], preload: false });
 const cormorant = Cormorant_Garamond({ variable: "--font-cormorant", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], style: ["normal", "italic"], preload: false });
-const newsreader = Newsreader({ variable: "--font-newsreader", subsets: ["latin", "latin-ext"], weight: ["400", "500", "600", "700"], style: ["normal", "italic"], preload: false });
+// Self-hosted (OFL, fonts/OFL-Newsreader.txt): Google Fonts sometimes serves Newsreader from extension-less
+// URLs that next/font can't parse, which failed production builds at random. Latin subset (EN/FR).
+const newsreader = localFont({
+  variable: "--font-newsreader", display: "swap", preload: false,
+  src: [
+    { path: "./fonts/Newsreader-Variable.woff2", weight: "200 800", style: "normal" },
+    { path: "./fonts/Newsreader-Variable-Italic.woff2", weight: "200 800", style: "italic" },
+  ],
+});
 
 /** Arabic display (headlines): geometric, heavy weights, clean joins at large sizes. */
 const arDisplay = Alexandria({ variable: "--font-ar-display", subsets: ["arabic", "latin"], weight: ["500", "600", "700", "800"] });

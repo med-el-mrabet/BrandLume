@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { extractAbout, pdfToText } from "@/server/prefill";
 import { fail, withProject } from "@/server/http";
+import { limit, tooLarge } from "@/server/security";
 
 export const runtime = "nodejs";
 export const maxDuration = 120;
@@ -9,6 +10,9 @@ export const maxDuration = 120;
 export async function POST(req: Request, { params }: { params: Promise<{ id: string }> }) {
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
+  if (tooLarge(req, 11 * 1024 * 1024)) return fail(413, "too_large", "That PDF is larger than 10 MB.");
+  const limited = limit(req, "upload");
+  if (limited) return limited;
   let text = "";
   const type = req.headers.get("content-type") ?? "";
   try {

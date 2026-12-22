@@ -32,18 +32,23 @@ export async function getProject(id: string): Promise<ProjectDTO | null> {
   return rows[0] ? toDTO(rows[0]) : null;
 }
 
-/** Projects of these owners (+ legacy ownerless rows); `owners = "all"` only for test hooks. */
 /** Owner of a project (never sent to the client: the visitor id is an httpOnly cookie value). */
 export async function projectOwner(id: string): Promise<string | null | undefined> {
   const rows = await db.select({ owner: projects.owner }).from(projects).where(eq(projects.id, id)).limit(1);
   return rows[0] ? rows[0].owner : undefined;
 }
 
+/** Ownerless rows (local data from before accounts) are listed in development only. */
+const LEGACY_VISIBLE = process.env.NODE_ENV !== "production";
+
+/** Projects of these owners (+ legacy ownerless rows in dev); `owners = "all"` only for test hooks. */
 export async function listProjects(owners: string[] | "all"): Promise<ProjectDTO[]> {
   const q = db.select().from(projects);
   const rows = owners === "all"
     ? await q.orderBy(desc(projects.updatedAt))
-    : await q.where(owners.length ? or(inArray(projects.owner, owners), isNull(projects.owner)) : isNull(projects.owner)).orderBy(desc(projects.updatedAt));
+    : await q.where(LEGACY_VISIBLE
+      ? (owners.length ? or(inArray(projects.owner, owners), isNull(projects.owner)) : isNull(projects.owner))
+      : inArray(projects.owner, owners.length ? owners : ["-"])).orderBy(desc(projects.updatedAt));
   return rows.map(toDTO);
 }
 

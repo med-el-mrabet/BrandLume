@@ -271,3 +271,23 @@ Placeholder SVGs + generator removed. All 30 sample banners (EN + FR) re-rendere
   the text column + message), 84-render logo matrix (12 styles × 7 cases) all pass and reviewed, render:test 228/228,
   landing samples re-rendered (30/30).
 
+
+
+## Security hardening for public hosting (2026-12-22)
+Audit of every route, the engine and the Docker setup before hosting. Fixed:
+- **Cross-site requests**: middleware now guards `/api/*` (Origin check, 20 MB body cap).
+- **Ownership holes**: `/api/brand` logo upload wrote into ANY project id → now owner-only. PATCH accepted a
+  forged `photo` (any storage key/URL, later read by processing/touch-up) → only the project's own files.
+- **SSRF**: website colour lookup now checks IPs at connect time (DNS rebinding), blocks CGNAT/IPv4-mapped/
+  reserved ranges and odd ports, caps size/time, hides network errors. Engine Chromium can't reach anything
+  but the app (dead proxy); engine binds 127.0.0.1 and writes only inside `STORAGE_DIR`.
+- **Abuse limits** per client address (proxy hop, not the spoofable first X-Forwarded-For entry) on project
+  creation, uploads, generation, photo, export, score, website lookups; limiter map can't grow unbounded.
+- **Headers**: nosniff, frame options, referrer, permissions, COOP, page CSP, HSTS on https, no X-Powered-By.
+- Test hooks off in production builds; ownerless legacy projects hidden in production; error texts no
+  longer mention `pnpm dev` or internal details.
+- Dependencies: PostCSS override, fflate 0.8.3 → `pnpm audit --prod`: no known vulnerabilities.
+- Hosting: `docker compose --profile https` adds Caddy (auto HTTPS, 20 MB cap, SSE unbuffered); README guide.
+- Bonus: website colours try raster icons, then og:image (Stripe used to fail on its SVG favicon).
+- Tests: `e2e/security.spec.ts` (7 tests) in the e2e project; render:test 228/228; LAN-address block
+  verified by a hit counter (loopback served, LAN never contacted).

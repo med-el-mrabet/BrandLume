@@ -54,29 +54,54 @@ service download once into `services/vision/.assets/` (sha256-pinned).
 
 ## Deploy
 
-The product is three services. Build them from this repository:
+The product is three services: **web** (Next.js), **engine** (Chromium renders) and **vision** (photo
+pipeline). Only web is ever reachable from the internet.
+
+### One server with HTTPS (recommended)
+
+Needs a Linux server with Docker, ~6 GB RAM (vision ~3 GB, engine ~1 GB), ports 80 and 443 open, and a
+domain name whose DNS `A` record points at the server.
 
 ```bash
-docker build --target web    -t banner-studio-web .
-docker build --target engine -t banner-studio-engine .
-docker build -t banner-studio-vision services/vision
+git clone https://github.com/med-el-mrabet/banner-studio.git && cd banner-studio
+cp .env.example .env            # then edit: APP_ORIGIN=https://your-domain, CONTACT_EMAIL=…
+DOMAIN=your-domain APP_ORIGIN=https://your-domain WEB_BIND=127.0.0.1 \
+  docker compose --profile https up -d --build
 ```
 
-Or run all three on one machine: `docker compose up --build`, then open http://localhost:3000.
+Caddy (`deploy/Caddyfile`) gets the HTTPS certificate automatically, caps uploads at 20 MB, streams progress
+events unbuffered and writes the real client address into `X-Forwarded-For`. `WEB_BIND=127.0.0.1` keeps
+port 3000 closed to the outside. Back up the `studio-data` volume (SQLite database + project files).
+
+Try it on one machine without HTTPS: `docker compose up --build`, then open http://localhost:3000.
+
+### Services
 
 | Service | Port | Needs | Configuration |
 |---|---|---|---|
-| web | 3000 | a persistent volume at `/data` | `APP_ORIGIN` (public https URL), `STORAGE_DIR=/data`, `ENGINE_URL`, `VISION_URL`, `CONTACT_EMAIL` (shown on the legal pages) |
-| engine | 4200 | Chromium (included: Playwright image), ~1 GB RAM, the web app's `/data` volume (same path) | `WEB_URL` (where it can load the web app's `/render` pages) |
+| web | 3000 | a persistent volume at `/data` | `APP_ORIGIN` (public https URL), `STORAGE_DIR=/data`, `ENGINE_URL`, `VISION_URL`, `CONTACT_EMAIL` (shown on the legal pages), `TRUSTED_IP_HEADER` (optional) |
+| engine | 4200 (127.0.0.1) | Chromium (included: Playwright image), ~1 GB RAM, the web app's `/data` volume (same path) | `WEB_URL`, `APP_ORIGIN`, `STORAGE_DIR`, `ENGINE_HOST` |
 | vision | 8100 | ~3 GB RAM, volumes `/data` + `/models`; CPU works, a GPU is faster | `VISION_PUBLIC_URL` (reachable by the web app) |
 
-Notes for a public deployment:
-- Put the web app behind HTTPS and set `APP_ORIGIN=https://…`: session cookies become `Secure`.
-- The engine must be able to fetch the URLs the web app writes into designs (`APP_ORIGIN/api/files/…`):
-  either the public URL, or share the web container's network as `docker-compose.yml` does.
-- Keep the engine and vision services private (no public port); only the web app is exposed.
-- Back up the `/data` volume (SQLite database + project files). `STORAGE_DIR` and `DB_PATH` move them.
-- See `.env.example` for every variable. No third-party API keys are required.
+### Security checklist (built in, verified by `e2e/security.spec.ts`)
+
+- **HTTPS**: `APP_ORIGIN=https://…` makes session cookies `Secure` and turns on HSTS.
+- **Headers** on every answer: `nosniff`, `X-Frame-Options`, `Referrer-Policy`, `Permissions-Policy`, a page
+  CSP (`frame-ancestors`, `object-src`, `base-uri`, `form-action`); uploaded files are served sandboxed.
+- **Cross-site requests**: API changes sent from another website are refused (Origin check), cookies are
+  `HttpOnly` + `SameSite=Lax`.
+- **Ownership**: a project (and its uploads) answers only its owner; file references the browser sends back
+  must point at the project's own files.
+- **Abuse limits per client address**: sign-in/sign-up, new projects, uploads, design generation, photo
+  processing, export, website colour lookups. The address comes from the proxy (last `X-Forwarded-For` hop,
+  or `TRUSTED_IP_HEADER`, e.g. `cf-connecting-ip` behind Cloudflare). **Always run behind a proxy**: exposed
+  directly, a client could forge that header. Limits are in memory: run one web instance.
+- **Outbound fetches** ("colours from my website"): public addresses only, checked at connect time (no DNS
+  rebinding), standard ports, size and time capped.
+- **Engine**: listens on 127.0.0.1 only; its browser loads nothing but the app itself (no internal
+  services, no cloud metadata); it writes only inside `STORAGE_DIR`.
+- **Never set `STUDIO_TEST_HOOKS` in production** (and test hooks are off in production builds anyway).
+- Dependencies: `pnpm audit --prod` must report no known vulnerabilities before a release.
 
 ## Tests
 

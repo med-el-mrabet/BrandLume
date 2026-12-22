@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server";
 import { addVersion, listVersions } from "@/server/projects";
 import { fail, withProject } from "@/server/http";
+import { limit, tooLarge } from "@/server/security";
 import type { StudioDoc } from "@/lib/studio/types";
 
 export const runtime = "nodejs";
@@ -16,6 +17,9 @@ export async function GET(_: Request, { params }: Ctx) {
 export async function POST(req: Request, { params }: Ctx) {
   const p = await withProject((await params).id);
   if (p instanceof NextResponse) return p;
+  if (tooLarge(req, 3_000_000)) return fail(413, "too_large", "This design is too large to save.");
+  const limited = limit(req, "score");
+  if (limited) return limited;
   const body = (await req.json().catch(() => null)) as { name?: string; doc?: StudioDoc; kind?: "manual" | "auto" } | null;
   const doc = body?.doc ?? p.doc;
   if (!doc) return fail(400, "no_doc", "Nothing to snapshot yet.");

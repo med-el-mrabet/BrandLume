@@ -1,11 +1,12 @@
 import "server-only";
 import type { CriterionDTO } from "@/lib/studio/types";
+import { TEST_HOOKS } from "./security";
 
 /**
  * Client for the studio engine (packages/art-director/src/service.ts): Playwright renders, the
  * deterministic scorer and the art-director variant loop run there, outside the Next bundle.
  */
-export const ENGINE_URL = (process.env.ENGINE_URL ?? "http://localhost:4200").replace(/\/$/, "");
+export const ENGINE_URL = (process.env.ENGINE_URL ?? "http://127.0.0.1:4200").replace(/\/$/, "");
 
 export type ScoreDTO = {
   overall: number;
@@ -24,7 +25,7 @@ export class EngineDown extends Error {}
  */
 export function engineUrlFor(req: Request): string {
   const o = req.headers.get("x-test-engine-url");
-  return process.env.STUDIO_TEST_HOOKS === "1" && o && /^http:\/\/localhost:\d+$/.test(o) ? o : ENGINE_URL;
+  return TEST_HOOKS && o && /^http:\/\/localhost:\d+$/.test(o) ? o : ENGINE_URL;
 }
 
 export async function engine(path: string, body: unknown, signal?: AbortSignal, base = ENGINE_URL): Promise<Response> {
@@ -34,7 +35,7 @@ export async function engine(path: string, body: unknown, signal?: AbortSignal, 
     });
   } catch (e) {
     if ((e as Error).name === "AbortError") throw e;
-    throw new EngineDown("The design engine isn't running. Start everything with `pnpm dev`.");
+    throw new EngineDown("The design engine isn't running.");
   }
 }
 

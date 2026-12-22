@@ -9,7 +9,7 @@
  *                    stage {stage} · item {kind, done, total} · result {files, zip, guide, review} · error
  */
 import { createServer, type IncomingMessage, type ServerResponse } from "node:http";
-import { isAbsolute, join } from "node:path";
+import { isAbsolute, join, resolve, sep } from "node:path";
 import { ZodError } from "zod";
 import { BannerSpec, type BannerSpecInput, type BrandInput } from "@banner/templates";
 import { Renderer } from "@banner/renderer";
@@ -23,6 +23,12 @@ import { REPO_ROOT } from "./config";
 import { exportKit, type ExportReq } from "./export";
 
 const PORT = Number(process.env.ENGINE_PORT ?? 4200);
+/** Internal service (writes files to paths it is sent): never listen on a public interface by default. */
+const HOST = process.env.ENGINE_HOST ?? "127.0.0.1";
+/** When set (Docker: the shared /data volume), outputs may only be written inside it. */
+const OUT_ROOT = process.env.STORAGE_DIR ? resolve(process.env.STORAGE_DIR) : null;
+const outDirOk = (d: unknown) => typeof d === "string" && isAbsolute(d) && !d.split(/[\\/]/).includes("..")
+  && (!OUT_ROOT || resolve(d).startsWith(OUT_ROOT + sep));
 const WEB_URL = process.env.WEB_URL ?? "http://localhost:3000";
 const MAX_BODY = 2 * 1024 * 1024;
 const renderer = new Renderer({ baseUrl: WEB_URL, autoStartServer: false });
@@ -96,7 +102,7 @@ async function variants(req: VariantsReq, send: (event: string, data: unknown) =
 
 const server = createServer(async (req, res) => {
   const path = req.url?.split("?")[0];
-  if (req.method === "GET" && path === "/health") return json(res, 200, { ok: true, web: WEB_URL, root: REPO_ROOT });
+  if (req.method === "GET" && path === "/health") return json(res, 200, { ok: true });
   try {
     if (req.method === "POST" && path === "/score") {
       const { spec } = (await body(req)) as { spec: unknown };
@@ -105,6 +111,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "POST" && path === "/variants") {
       const input = (await body(req)) as VariantsReq;
+      if (!outDirOk(input.outDir)) return json(res, 400, { error: "outDir must be an absolute path inside storage" });
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
       const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       try {
@@ -117,7 +124,7 @@ const server = createServer(async (req, res) => {
     }
     if (req.method === "POST" && path === "/export") {
       const input = (await body(req)) as ExportReq;
-      if (!input.outDir || !isAbsolute(input.outDir)) return json(res, 400, { error: "outDir must be absolute" });
+      if (!outDirOk(input.outDir)) return json(res, 400, { error: "outDir must be an absolute path inside storage" });
       res.writeHead(200, { "Content-Type": "text/event-stream", "Cache-Control": "no-cache" });
       const send = (event: string, data: unknown) => res.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`);
       try {
@@ -133,11 +140,11 @@ const server = createServer(async (req, res) => {
   } catch (err) {
     const status = (err as { status?: number }).status ?? (err instanceof ZodError || err instanceof SyntaxError ? 400 : 500);
     if (status === 500) console.error("[engine]", err);
-    json(res, status, { error: err instanceof ZodError ? err.issues : String(err) });
+    json(res, status, { error: err instanceof ZodError ? err.issues : status === 500 ? "internal error" : String(err) });
   }
 });
 
-server.listen(PORT, () => console.log(`studio engine on http://localhost:${PORT} (renders ${WEB_URL})`));
+server.listen(PORT, HOST, () => console.log(`studio engine on http://${HOST}:${PORT} (renders ${WEB_URL}, repo ${REPO_ROOT})`));
 const shutdown = async () => {
   server.close();
   await renderer.close();

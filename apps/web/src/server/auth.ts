@@ -72,7 +72,8 @@ export async function ownerForNewProject(): Promise<string> {
 }
 
 export function canAccess(owner: string | null, viewer: Viewer): boolean {
-  if (owner === null) return true; // legacy local rows (before accounts)
+  // Legacy local rows (before accounts) stay visible in development only.
+  if (owner === null) return process.env.NODE_ENV !== "production";
   return viewer.owners.includes(owner);
 }
 
@@ -110,13 +111,5 @@ export async function signOut() {
   jar.delete(VISITOR_COOKIE);
 }
 
-/** Tiny in-memory limiter for auth attempts (per key, sliding window). Enough for one instance. */
-const hits = new Map<string, number[]>();
-export function rateLimited(key: string, max = 10, windowMs = 10 * 60_000): boolean {
-  const t = Date.now();
-  const list = (hits.get(key) ?? []).filter((x) => t - x < windowMs);
-  list.push(t);
-  hits.set(key, list);
-  return list.length > max;
-}
-
+/** Kept here for existing imports; the limiter lives in security.ts. */
+export { rateLimited } from "./security";

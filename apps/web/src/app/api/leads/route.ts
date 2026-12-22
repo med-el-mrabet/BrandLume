@@ -3,6 +3,7 @@ import { NextResponse } from "next/server";
 import { db, leads } from "@/server/db";
 import { rateLimited, validEmail } from "@/server/auth";
 import { fail } from "@/server/http";
+import { clientIp } from "@/server/security";
 
 export const runtime = "nodejs";
 
@@ -10,7 +11,7 @@ const SIZES = ["1-10", "11-50", "51-200", "201-1000", "1000+"];
 
 /** POST { name, email, company, size, message? } → 201. "For teams" enquiries. */
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = clientIp(req.headers);
   if (rateLimited(`lead:${ip}`, 5, 60 * 60_000)) return fail(429, "rate_limited", "Too many requests. Please try again later.");
   const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
   const s = (k: string, max: number) => String(b[k] ?? "").trim().slice(0, max);

@@ -1,12 +1,13 @@
 import { NextResponse } from "next/server";
 import { findUserByEmail, rateLimited, signInAs, verifyPassword } from "@/server/auth";
 import { fail } from "@/server/http";
+import { clientIp } from "@/server/security";
 
 export const runtime = "nodejs";
 
 /** POST { email, password } → { user }. Error codes: bad_credentials|rate_limited. */
 export async function POST(req: Request) {
-  const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "local";
+  const ip = clientIp(req.headers);
   const b = (await req.json().catch(() => ({}))) as { email?: string; password?: string };
   const email = String(b.email ?? "").trim();
   if (rateLimited(`signin:${ip}`, 20) || rateLimited(`signin:${email.toLowerCase()}`)) {
