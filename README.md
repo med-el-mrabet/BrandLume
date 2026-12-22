@@ -23,6 +23,72 @@ desktop and mobile layouts, so nothing ever hides behind the profile photo or th
 - **Demo mode**: "Try with a sample profile" on the landing page
 - **Accounts**: free to start without one; sign up to keep designs across devices
 
+## Use cases
+
+Every banner below was made with BrandLume: same product, different person, different goal. The text,
+the call to action and the proof (client logos, numbers, followers) come from the user; the style does the rest.
+
+### Freelancers and consultants: turn profile visits into calls
+A clear promise, the services as chips, and a call to action that matches the offer ("Book a call",
+"Get the audit", "Free clarity call").
+
+<p>
+  <img src="apps/web/public/samples/ember-noir.webp" alt="AI automation freelancer banner, Ember Noir style" width="49%">
+  <img src="apps/web/public/samples/crimson-grid.webp" alt="RevOps consultant banner, Crimson Grid style" width="49%">
+</p>
+<p>
+  <img src="apps/web/public/samples/teal-copper.webp" alt="Tax advisor banner with client logos, Teal Copper style" width="49%">
+  <img src="apps/web/public/samples/emerald-capital.webp" alt="Fundraising advisor banner, Emerald Capital style" width="49%">
+</p>
+
+### Coaches and speakers: a calm, premium presence
+Warmer, editorial styles for people who sell trust: sessions, keynotes, programmes.
+
+<p>
+  <img src="apps/web/public/samples/gold-prestige.webp" alt="Executive coach banner, Gold Prestige style" width="49%">
+  <img src="apps/web/public/samples/editorial-blush.webp" alt="Mindset coach and keynote speaker banner, Editorial Blush style" width="49%">
+</p>
+
+### Founders, agencies and creators: show proof at a glance
+Client logos in the top-left corner, an audience count or a lead magnet ("Get the playbook").
+
+<p>
+  <img src="apps/web/public/samples/deeptech-magenta.webp" alt="Deeptech communications agency banner with client logos, Deeptech Magenta style" width="49%">
+  <img src="apps/web/public/samples/violet-pulse.webp" alt="B2B acquisition studio founder banner, Violet Pulse style" width="49%">
+</p>
+<p>
+  <img src="apps/web/public/samples/periwinkle-glass.webp" alt="Creator banner with an avatar stack, Periwinkle Glass style" width="49%">
+  <img src="apps/web/public/samples/clean-light.webp" alt="E-commerce ads specialist banner, Clean Light style" width="49%">
+</p>
+
+### Experts and job seekers: say what you're great at
+A headline about results, not a job title: recruiters and hiring managers read it on desktop and mobile.
+Every design is checked against LinkedIn's layouts, so nothing hides behind the profile photo.
+
+<p>
+  <img src="apps/web/public/samples/midnight-glow.webp" alt="Senior analytics engineer banner, Midnight Glow style" width="49%">
+  <img src="apps/web/public/samples/arctic-teal.webp" alt="Freight growth partner banner, Arctic Teal style" width="49%">
+</p>
+
+### Teams: one company look, a personal banner for everyone
+The same brand colours and logo across a team, each person with their own role and message
+(teams ask for it with "Book a team demo" in the "For teams" section of the landing page).
+
+<p>
+  <img src="apps/web/public/samples/team-eng.webp" alt="Staff engineer banner for the fictional company Northwind" width="49%">
+  <img src="apps/web/public/samples/team-cs.webp" alt="Customer success lead banner for the fictional company Northwind" width="49%">
+</p>
+
+### In English or French
+The whole product, the copy suggestions and the exported upload guide work in both languages.
+
+<p>
+  <img src="apps/web/public/samples/midnight-glow.webp" alt="English banner" width="49%">
+  <img src="apps/web/public/samples/midnight-glow.fr.webp" alt="The same banner in French" width="49%">
+</p>
+
+<sub>The people and companies in these examples are fictional profiles illustrated with stock photos.</sub>
+
 ## Run locally
 
 Requirements: Node ≥ 22.5 (the database uses `node:sqlite`), pnpm 10, Python 3.13 for the photo service.
