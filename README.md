@@ -63,7 +63,7 @@ Needs a Linux server with Docker, ~6 GB RAM (vision ~3 GB, engine ~1 GB), ports 
 domain name whose DNS `A` record points at the server.
 
 ```bash
-git clone https://github.com/med-el-mrabet/banner-studio.git && cd banner-studio
+git clone https://github.com/med-el-mrabet/BrandLume.git && cd BrandLume
 cp .env.example .env            # then edit: APP_ORIGIN=https://your-domain, CONTACT_EMAIL=…
 DOMAIN=your-domain APP_ORIGIN=https://your-domain WEB_BIND=127.0.0.1 \
   docker compose --profile https up -d --build
